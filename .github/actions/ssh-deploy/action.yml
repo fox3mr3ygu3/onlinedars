@@ -38,6 +38,13 @@ inputs:
   image-tag:
     description: Image tag to deploy
     required: true
+  site-domain:
+    description: >-
+      Optional public hostname. When set, it replaces SITE_DOMAIN, WEB_URL and FILES_PUBLIC_URL
+      from env-file, so the site address can change (e.g. a temporary name before the real domain
+      works) without editing the ENV_FILE secret.
+    required: false
+    default: ''
   health-url:
     description: Public base URL checked after deploy (e.g. https://staging.onlinedars.uz)
     required: false
@@ -108,7 +115,19 @@ runs:
       env:
         ENV_FILE: ${{ inputs.env-file }}
         DIR: ${{ inputs.deploy-dir }}
+        SITE: ${{ inputs.site-domain }}
       run: |
+        if [ -n "$SITE" ]; then
+          if ! [[ "$SITE" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
+            echo "::error::site-domain '$SITE' is not a valid hostname"
+            exit 1
+          fi
+          ENV_FILE="$(printf '%s\n' "$ENV_FILE" | sed -E \
+            -e "s#^SITE_DOMAIN=.*#SITE_DOMAIN=${SITE}#" \
+            -e "s#^WEB_URL=.*#WEB_URL=https://${SITE}#" \
+            -e "s#^FILES_PUBLIC_URL=.*#FILES_PUBLIC_URL=https://${SITE}/api/v1/files#")"
+          echo "site address from variable: https://${SITE}"
+        fi
         ssh target "mkdir -p '$DIR/caddy' '$DIR/scripts' '$DIR/backups'"
         scp -q infra/docker-compose.prod.yml target:"$DIR/docker-compose.prod.yml"
         scp -q infra/caddy/Caddyfile target:"$DIR/caddy/Caddyfile"
