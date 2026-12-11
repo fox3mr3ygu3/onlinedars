@@ -737,7 +737,7 @@
       "createTitle": "Yangi talaba",
       "createSubmit": "Talabani yaratish",
       "created": "Talaba yaratildi. Login va parolni unga bering.",
-      "createHint": "Faqat administrator hisob ochadi: ro'yxatdan o'tish yopiq. Talaba siz bergan login va parol bilan kiradi. Email va telefon ixtiyoriy.",
+      "createHint": "Faqat administrator hisob ochadi: ro'yxatdan o'tish yopiq. Faqat login va parol majburiy. Ism va telefonni talaba birinchi kirganda o'zi kiritadi.",
       "usernameHint": "Lotin harfi bilan boshlanadi: harflar, raqamlar, nuqta, _ yoki -. Masalan: ali.valiyev",
       "password": "Boshlang'ich parol",
       "passwordHint": "Kamida 8 ta belgi. Talaba keyin profilida o'zgartira oladi.",
@@ -780,7 +780,15 @@
       },
       "passed": "O'tdi",
       "failed": "O'tmadi",
-      "blocked": "Bloklangan"
+      "blocked": "Bloklangan",
+      "fullNameHint": "Ixtiyoriy. Bo'sh qoldirilsa, talaba ismini o'zi kiritadi.",
+      "profileIncomplete": "Talaba hali ismini kiritmagan",
+      "resetPassword": "Parolni tiklash",
+      "resetPasswordTitle": "Yangi parol: {login}",
+      "resetPasswordHint": "Talaba barcha qurilmalardan chiqariladi va endi faqat shu parol bilan kira oladi. Yangi parolni unga bering.",
+      "newPassword": "Yangi parol",
+      "resetPasswordSubmit": "Parolni o'rnatish",
+      "resetPasswordDone": "Yangi parol o'rnatildi. Uni talabaga bering."
     },
     "accessRequests": {
       "title": "Kirish so'rovlari",
@@ -973,7 +981,8 @@
     "COURSE_NOT_AVAILABLE": "Bu kursga hozircha so'rov yuborib bo'lmaydi",
     "ACCESS_REQUEST_PENDING": "So'rovingiz allaqachon yuborilgan va ko'rib chiqilmoqda",
     "ACCESS_REQUEST_NOT_FOUND": "So'rov topilmadi",
-    "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan"
+    "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan",
+    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi."
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -1155,7 +1164,10 @@
     "currentPassword": "Joriy parol",
     "newPassword": "Yangi parol",
     "passwordChanged": "Parol o'zgartirildi",
-    "phoneHint": "Telefon raqamni o'zgartirish uchun qo'llab-quvvatlash xizmatiga murojaat qiling"
+    "phoneHint": "Telefon raqam bilan ham tizimga kirishingiz va parolni SMS orqali tiklashingiz mumkin. Yangi raqam tasdiqlanmagan bo'ladi.",
+    "completeTitle": "Profilingizni to'ldiring",
+    "completeHint": "To'liq ismingizni kiriting (u sertifikatga yoziladi). Telefon raqam ixtiyoriy. Shundan keyin kurslarga o'tishingiz mumkin.",
+    "passwordHint": "Kamida 8 ta belgi. Boshqa qurilmalardagi seanslar yopiladi."
   },
   "language": {
     "label": "Til",

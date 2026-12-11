@@ -203,6 +203,12 @@ export class ExamsService {
 
     const s = await this.state.load(userId, courseId);
     if (!s.examUnlocked) throw AppException.forbidden(ErrorCode.EXAM_LOCKED);
+    // The certificate prints the student's name: an account created without one must add it first.
+    const student = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { profileCompletedAt: true },
+    });
+    if (!student?.profileCompletedAt) throw AppException.forbidden(ErrorCode.PROFILE_INCOMPLETE);
 
     const attempt = await this.prisma.$transaction(async (tx) => {
       // Serialise concurrent starts of the same student/exam (double click, two tabs).

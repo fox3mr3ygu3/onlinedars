@@ -111,6 +111,7 @@ beforeEach(() => {
   issueForPass = vi.fn(async () => ({ id: 'cert1', publicId: 'OD-AAAA-BBBB-CCCC', created: true }));
   exams = new ExamsService(m.prisma, state, { issueForPass } as unknown as CertificatesService);
   mock.exam.findUnique.mockResolvedValue(exam);
+  mock.user.findUnique.mockResolvedValue({ profileCompletedAt: NOW });
   mock.examQuestion.findMany.mockImplementation(async (args: { select?: { options?: unknown } }) =>
     args.select?.options ? pool : pool.map((p) => ({ id: p.id })),
   );
@@ -127,6 +128,13 @@ describe('start attempt', () => {
   it('403 EXAM_LOCKED until all required lessons are complete', async () => {
     examUnlocked = false;
     await expectCode(exams.startAttempt(USER, 'c1'), ErrorCode.EXAM_LOCKED, 403);
+    expect(mock.examAttempt.create).not.toHaveBeenCalled();
+  });
+
+  it('403 PROFILE_INCOMPLETE until the student has entered their name', async () => {
+    mock.user.findUnique.mockResolvedValue({ profileCompletedAt: null });
+    await expectCode(exams.startAttempt(USER, 'c1'), ErrorCode.PROFILE_INCOMPLETE, 403);
+    expect(mock.user.findUnique.mock.calls[0]![0].where).toEqual({ id: USER });
     expect(mock.examAttempt.create).not.toHaveBeenCalled();
   });
 

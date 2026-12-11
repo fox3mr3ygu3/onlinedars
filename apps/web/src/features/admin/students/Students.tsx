@@ -1,8 +1,13 @@
 'use client';
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createStudentSchema, type CreateStudentInput } from '@onlinedars/shared';
-import { ArrowLeft, Loader2, UserPlus } from 'lucide-react';
+import {
+  adminResetPasswordSchema,
+  type AdminResetPasswordInput,
+  createStudentSchema,
+  type CreateStudentInput,
+} from '@onlinedars/shared';
+import { ArrowLeft, KeyRound, Loader2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -16,6 +21,7 @@ import {
   getStudent,
   grantEnrollment,
   listStudents,
+  resetUserPassword,
   revokeEnrollment,
 } from '@/lib/api/admin/management';
 import { ConfirmButton, Pagination } from '../common/controls';
@@ -55,11 +61,14 @@ const emptyCreateForm: CreateStudentForm = {
   courseIds: [],
 };
 
-/** Form values → API body: blank email/phone are left out; checkbox values may be a lone string. */
+/**
+ * Form values → API body: blank name/email/phone are left out (the student fills in name and phone
+ * on first sign-in); checkbox values may be a lone string.
+ */
 export function toCreateStudentInput(f: CreateStudentForm): CreateStudentInput {
   const ids = f.courseIds as string[] | string | false | undefined;
   return {
-    fullName: f.fullName.trim(),
+    fullName: f.fullName.trim() || undefined,
     username: f.username.trim().toLowerCase(),
     email: f.email.trim() || undefined,
     phone: f.phone.trim() || undefined,
@@ -70,8 +79,8 @@ export function toCreateStudentInput(f: CreateStudentForm): CreateStudentInput {
 
 /**
  * "Add student" dialog: there is no public sign-up, so this is how every student account is
- * made. The admin sets the login and a first password (what the student signs in with), optional
- * email/phone contacts, and the courses.
+ * made. Only the login and a first password are required (what the student signs in with); name,
+ * email, phone and courses are optional. A student without a name enters it on first sign-in.
  */
 export function CreateStudentDialog({
   open,
@@ -111,6 +120,7 @@ export function CreateStudentDialog({
           <p className="text-muted-foreground text-sm">{t('students.createHint')}</p>
           <Field
             label={t('students.fields.fullName')}
+            hint={t('students.fullNameHint')}
             error={vmsg(f.formState.errors.fullName?.message)}
           >
             {(id, d) => (
@@ -203,6 +213,63 @@ export function CreateStudentDialog({
               </div>
             )}
           </fieldset>
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/**
+ * ADMIN sets a new password for an account (a student who forgot theirs). The API signs the
+ * account out everywhere and audits it; the admin passes the new password on.
+ */
+export function ResetPasswordDialog({
+  open,
+  onOpenChange,
+  userId,
+  login,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  userId: string;
+  login: string;
+}) {
+  const t = useTranslations('admin');
+  const vmsg = useValidationMessage();
+  return (
+    <FormDialog<AdminResetPasswordInput, AdminResetPasswordInput>
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('students.resetPasswordTitle', { login })}
+      submitLabel={t('students.resetPasswordSubmit')}
+      schema={adminResetPasswordSchema}
+      defaultValues={{ newPassword: '' }}
+      toInput={(v) => v}
+      onSubmit={async ({ newPassword }) => {
+        await resetUserPassword(userId, newPassword);
+        toast.success(t('students.resetPasswordDone'));
+      }}
+    >
+      {(f) => (
+        <>
+          <p className="text-muted-foreground text-sm">{t('students.resetPasswordHint')}</p>
+          <Field
+            label={t('students.newPassword')}
+            hint={t('students.passwordHint')}
+            error={vmsg(f.formState.errors.newPassword?.message)}
+          >
+            {(id, d) => (
+              <Input
+                id={id}
+                type="text"
+                aria-describedby={d}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                {...f.register('newPassword')}
+              />
+            )}
+          </Field>
         </>
       )}
     </FormDialog>
@@ -322,6 +389,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   });
   const [courseId, setCourseId] = useState('');
   const [granting, setGranting] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   if (q.isPending) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -342,8 +410,27 @@ export function StudentDetail({ studentId }: { studentId: string }) {
           </Button>
         }
       />
+      <ResetPasswordDialog
+        open={resetting}
+        onOpenChange={setResetting}
+        userId={s.id}
+        login={s.username ?? s.email ?? s.phone ?? s.fullName}
+      />
       <div className="grid grid-cols-1 gap-6">
-        <Section title={t('students.profile')}>
+        <Section
+          title={t('students.profile')}
+          actions={
+            <Button variant="outline" size="sm" onClick={() => setResetting(true)}>
+              <KeyRound aria-hidden />
+              {t('students.resetPassword')}
+            </Button>
+          }
+        >
+          {!s.profileComplete && (
+            <p className="mb-3">
+              <Badge tone="warning">{t('students.profileIncomplete')}</Badge>
+            </p>
+          )}
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">{t('students.fields.username')}</dt>
             <dd>{s.username ?? '—'}</dd>

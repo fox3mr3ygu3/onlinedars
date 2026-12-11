@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAdmin } from '../test-utils';
-import { StudentsList, toCreateStudentInput } from './Students';
+import { ResetPasswordDialog, StudentsList, toCreateStudentInput } from './Students';
 
 const api = vi.hoisted(() => ({
   listStudents: vi.fn(),
@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   getStudent: vi.fn(),
   grantEnrollment: vi.fn(),
   revokeEnrollment: vi.fn(),
+  resetUserPassword: vi.fn(),
 }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/admin/management', () => api);
@@ -87,5 +88,51 @@ describe('admin creates a student with course access', () => {
       }),
     );
     await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/students/u9'));
+  });
+});
+
+describe('login + password only', () => {
+  it('leaves a blank name out of the API body', () => {
+    expect(
+      toCreateStudentInput({
+        fullName: '  ',
+        username: 'vali',
+        email: '',
+        phone: '',
+        password: 'Parol12345',
+        courseIds: [],
+      }).fullName,
+    ).toBeUndefined();
+  });
+
+  it('creates a student with only the login and password', async () => {
+    renderAdmin(<StudentsList />);
+    await userEvent.click(await screen.findByRole('button', { name: "Talaba qo'shish" }));
+    await userEvent.type(screen.getByLabelText('Login'), 'vali');
+    await userEvent.type(screen.getByLabelText("Boshlang'ich parol"), 'Parol12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Talabani yaratish' }));
+    await waitFor(() =>
+      expect(api.createStudent).toHaveBeenCalledWith(
+        expect.objectContaining({ fullName: undefined, username: 'vali', password: 'Parol12345' }),
+      ),
+    );
+  });
+});
+
+describe('admin resets a password', () => {
+  it('validates the new password, then sends it for that user', async () => {
+    api.resetUserPassword.mockReset().mockResolvedValue(undefined);
+    const onOpenChange = vi.fn();
+    renderAdmin(<ResetPasswordDialog open onOpenChange={onOpenChange} userId="u1" login="vali" />);
+    expect(screen.getByText('Yangi parol: vali')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Yangi parol'), 'short');
+    await userEvent.click(screen.getByRole('button', { name: "Parolni o'rnatish" }));
+    await waitFor(() => expect(onOpenChange).not.toHaveBeenCalled());
+    expect(api.resetUserPassword).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByLabelText('Yangi parol'));
+    await userEvent.type(screen.getByLabelText('Yangi parol'), 'YangiParol1');
+    await userEvent.click(screen.getByRole('button', { name: "Parolni o'rnatish" }));
+    await waitFor(() => expect(api.resetUserPassword).toHaveBeenCalledWith('u1', 'YangiParol1'));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });

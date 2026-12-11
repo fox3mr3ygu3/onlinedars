@@ -35,7 +35,7 @@ export function PublicHeader() {
   const accountLinks = user ? (
     <AccountBar
       user={user}
-      profileHref={isStaff(user.role) ? '/admin' : '/cabinet/profile'}
+      profileHref={isStaff(user.role) ? '/admin/profile' : '/cabinet/profile'}
       panel={
         isStaff(user.role)
           ? { href: '/admin', label: t('admin') }

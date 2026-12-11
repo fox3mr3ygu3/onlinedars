@@ -237,6 +237,26 @@ describe('create student (admin-only accounts)', () => {
     expect(notifications.deliver).toHaveBeenCalledTimes(2);
   });
 
+  it('a name given by the admin completes the profile', async () => {
+    await svc.create(input, meta);
+    const data = mock.user.create.mock.calls[0]![0].data;
+    expect(data.fullName).toBe('Vali Valiyev');
+    expect(data.profileCompletedAt).toBeInstanceOf(Date);
+  });
+
+  it('only login + password: the login stands in for the name until the student sets it', async () => {
+    await svc.create({ username: 'vali', password: 'Parol12345', courseIds: [] }, meta);
+    const data = mock.user.create.mock.calls[0]![0].data;
+    expect(data).toMatchObject({
+      fullName: 'vali',
+      profileCompletedAt: null,
+      email: null,
+      phone: null,
+    });
+    const audit = mock.auditLog.create.mock.calls[0]![0].data;
+    expect(audit.after).toMatchObject({ fullName: null, username: 'vali' });
+  });
+
   it('works without courses', async () => {
     const item = await svc.create({ ...input, courseIds: [] }, meta);
     expect(mock.course.findMany).not.toHaveBeenCalled();

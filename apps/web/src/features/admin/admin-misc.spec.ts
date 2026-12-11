@@ -40,6 +40,7 @@ describe('admin messages', () => {
       date: 'x',
       percent: 1,
       max: 'x',
+      login: 'x',
     };
     for (const k of keys(messages.admin)) {
       expect(() => t(k as never, values as never), k).not.toThrow();

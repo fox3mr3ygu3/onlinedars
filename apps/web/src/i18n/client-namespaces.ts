@@ -30,7 +30,7 @@ export const CLIENT_NAMESPACES = {
     'profile',
     'results',
   ],
-  admin: [...BASE, 'publicLayout', 'auth', 'admin', 'lesson'],
+  admin: [...BASE, 'publicLayout', 'auth', 'admin', 'lesson', 'profile'],
 } satisfies Record<string, readonly string[]>;
 
 export type ClientPanel = keyof typeof CLIENT_NAMESPACES;

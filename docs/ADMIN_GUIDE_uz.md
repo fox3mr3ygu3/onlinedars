@@ -276,11 +276,19 @@ Har bir qaror haqida talabaga bildirishnoma boradi va qaror **Audit jurnali**ga 
 > Saytda ro'yxatdan o'tish **yo'q**. Hisobni faqat Administrator ochadi; hisobi yo'q odam tizimga
 > kira olmaydi.
 
-**Yangi talaba qo'shish:** **Talabalar** → **Talaba qo'shish** → F.I.Sh., email va/yoki telefon
-raqam (login), **Boshlang'ich parol** (kamida 8 ta belgi) → **Kirish beriladigan kurslar**ni
-belgilang → **Talabani yaratish**. Talaba darhol tanlangan kurslarni ko'radi. Login va parolni
-talabaga o'zingiz bering; u parolni keyin profilida o'zgartira oladi. Hisob yaratilgani va har bir
-berilgan kurs **Audit jurnali**ga yoziladi (parol yozilmaydi).
+**Yangi talaba qo'shish:** **Talabalar** → **Talaba qo'shish** → **Login** va **Boshlang'ich parol**
+(kamida 8 ta belgi) — faqat shu ikkalasi majburiy. F.I.Sh., email, telefon va **Kirish beriladigan
+kurslar** ixtiyoriy → **Talabani yaratish**. Login va parolni talabaga o'zingiz bering. Ism
+kiritilmagan bo'lsa, talaba birinchi kirganda profil sahifasiga o'tadi va ismi (sertifikatga
+yoziladi) hamda telefon raqamini o'zi kiritadi; ismsiz imtihon boshlab bo'lmaydi. Hisob yaratilgani
+va har bir berilgan kurs **Audit jurnali**ga yoziladi (parol yozilmaydi).
+
+**Parolni tiklash:** talaba parolini unutsa, talaba sahifasida **Parolni tiklash** → yangi parol →
+**Parolni o'rnatish**. Talaba barcha qurilmalardan chiqariladi; yangi parolni unga bering. Bu ham
+**Audit jurnali**ga yoziladi.
+
+**O'z profilingiz:** yuqori o'ng burchakdagi profil menyusi → **Profil**: ism, email, telefon va
+**Parolni o'zgartirish**. Birinchi kirishdan keyin parolni albatta o'zgartiring.
 
 1. **Talabalar** bo'limida ism, telefon yoki email bo'yicha qidiring.
 2. Talabani ochsangiz: profil, **Kurslarga kirish**, **O'zlashtirish**, **Natijalar**,

@@ -50,6 +50,11 @@ export const authUserSchema = z.object({
   role: z.enum(Role),
   avatarUrl: z.string().nullable(),
   phoneVerified: z.boolean(),
+  /**
+   * False until the user has entered their own full name. An admin may create an account with
+   * only a login and password; the student then completes the profile in the cabinet.
+   */
+  profileComplete: z.boolean(),
   createdAt: z.string(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;

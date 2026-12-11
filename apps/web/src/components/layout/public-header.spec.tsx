@@ -83,14 +83,14 @@ describe('<PublicHeader /> account area', () => {
     );
   });
 
-  it('staff: the profile menu item goes to the admin panel', () => {
+  it('staff: the profile menu item goes to the staff profile page', () => {
     session.value = {
       user: { fullName: 'Admin User', role: 'ADMIN', avatarUrl: null },
       isLoading: false,
     };
     renderWithIntl(<PublicHeader />);
     fireEvent.click(screen.getByTestId('header-profile'));
-    expect(screen.getByTestId('account-menu-profile')).toHaveAttribute('href', '/admin');
+    expect(screen.getByTestId('account-menu-profile')).toHaveAttribute('href', '/admin/profile');
   });
 
   it('signed-in controls are ordered: profile menu first, then the panel link', () => {

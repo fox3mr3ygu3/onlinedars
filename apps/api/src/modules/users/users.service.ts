@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type AdminResetPasswordInput,
   type AuthPrincipal,
   type AuthUser,
   type ChangePasswordInput,
@@ -31,7 +32,16 @@ export class UsersService {
     return toAuthUser(user);
   }
 
+  /**
+   * Name, email, phone and avatar of the caller. Saving a name completes the profile (needed for
+   * the exam: the certificate prints it). A changed email or phone is unverified again.
+   */
   async updateOwnProfile(principal: AuthPrincipal, input: UpdateProfileInput): Promise<AuthUser> {
+    const current = await this.prisma.user.findUnique({
+      where: { id: principal.id },
+      select: { email: true, phone: true, profileCompletedAt: true },
+    });
+    if (!current) throw AppException.notFound();
     if (input.email) {
       const other = await this.prisma.user.findUnique({
         where: { email: input.email },
@@ -39,12 +49,25 @@ export class UsersService {
       });
       if (other && other.id !== principal.id) throw AppException.conflict(ErrorCode.EMAIL_TAKEN);
     }
+    if (input.phone) {
+      const other = await this.prisma.user.findUnique({
+        where: { phone: input.phone },
+        select: { id: true },
+      });
+      if (other && other.id !== principal.id) throw AppException.conflict(ErrorCode.PHONE_TAKEN);
+    }
+    const emailChanged = input.email !== undefined && input.email !== current.email;
+    const phoneChanged = input.phone !== undefined && input.phone !== current.phone;
     try {
       const user = await this.prisma.user.update({
         where: { id: principal.id },
         data: {
           ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
-          ...(input.email !== undefined ? { email: input.email, emailVerifiedAt: null } : {}),
+          ...(input.fullName !== undefined && current.profileCompletedAt === null
+            ? { profileCompletedAt: new Date() }
+            : {}),
+          ...(emailChanged ? { email: input.email, emailVerifiedAt: null } : {}),
+          ...(phoneChanged ? { phone: input.phone, phoneVerifiedAt: null } : {}),
           ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
         },
         select: publicUserSelect,
@@ -52,7 +75,10 @@ export class UsersService {
       return toAuthUser(user);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw AppException.conflict(ErrorCode.EMAIL_TAKEN);
+        const target = String((e.meta as { target?: unknown } | undefined)?.target ?? '');
+        throw AppException.conflict(
+          target.includes('phone') ? ErrorCode.PHONE_TAKEN : ErrorCode.EMAIL_TAKEN,
+        );
       }
       throw e;
     }
@@ -71,5 +97,39 @@ export class UsersService {
     const passwordHash = await this.passwords.hash(input.newPassword);
     await this.prisma.user.update({ where: { id: principal.id }, data: { passwordHash } });
     await this.tokens.revokeAllForUser(principal.id, 'password_change', principal.sessionId);
+  }
+
+  /**
+   * ADMIN sets a new password for any account (a student who forgot theirs, a staff member).
+   * Signs that account out everywhere and writes an audit row (never the password or its hash).
+   * Admins change their own password with the current one (`changeOwnPassword`) instead.
+   */
+  async resetPasswordByAdmin(
+    userId: string,
+    input: AdminResetPasswordInput,
+    meta: { actorId: string; ip: string | null; userAgent: string | null },
+  ): Promise<void> {
+    if (userId === meta.actorId) throw AppException.forbidden();
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true, role: true },
+    });
+    if (!user) throw AppException.notFound();
+    const passwordHash = await this.passwords.hash(input.newPassword);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.auditLog.create({
+        data: {
+          actorId: meta.actorId,
+          action: 'PASSWORD_RESET_BY_ADMIN',
+          entityType: 'User',
+          entityId: userId,
+          after: { username: user.username, role: user.role },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
+      }),
+    ]);
+    await this.tokens.revokeAllForUser(userId, 'admin_password_reset');
   }
 }

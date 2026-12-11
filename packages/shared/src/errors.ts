@@ -40,6 +40,8 @@ export const ErrorCode = {
   // learning
   LESSON_LOCKED: 'LESSON_LOCKED',
   EXAM_LOCKED: 'EXAM_LOCKED',
+  /** The student has not entered their full name yet (it is printed on the certificate). */
+  PROFILE_INCOMPLETE: 'PROFILE_INCOMPLETE',
   EXAM_TIME_OVER: 'EXAM_TIME_OVER',
   EXAM_NOT_AVAILABLE: 'EXAM_NOT_AVAILABLE',
   EXAM_ATTEMPTS_EXHAUSTED: 'EXAM_ATTEMPTS_EXHAUSTED',

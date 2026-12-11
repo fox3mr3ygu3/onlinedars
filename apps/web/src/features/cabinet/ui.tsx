@@ -1,26 +1,16 @@
 'use client';
 
-import { ErrorCode } from '@onlinedars/shared';
 import { AlertCircle, ArrowLeft, Loader2, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
+import { errorKey, useErrorMessage } from '@/lib/api/error-message';
 import { cn } from '@/lib/utils';
 
-const KNOWN = new Set<string>(Object.values(ErrorCode));
-
-/** i18n key `errors.<CODE>` for any thrown value. */
-export function errorKey(e: unknown): string {
-  if (e instanceof ApiError && KNOWN.has(e.code)) return `errors.${e.code}`;
-  return `errors.${ErrorCode.INTERNAL_ERROR}`;
-}
-
-export function useErrorMessage() {
-  const t = useTranslations();
-  return (e: unknown) => t(errorKey(e) as 'errors.INTERNAL_ERROR');
-}
+// Moved to lib so forms shared with the admin panel don't pull in the cabinet's texts.
+export { errorKey, useErrorMessage };
 
 export function Loading({ className }: { className?: string }) {
   const t = useTranslations('cabinet.state');

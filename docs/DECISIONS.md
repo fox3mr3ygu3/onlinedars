@@ -110,3 +110,15 @@
 - 2026-12-10 — Re-requesting a certificate PDF re-runs its BullMQ job if the old one already finished (completed or failed); before, BullMQ silently ignored the repeated job id, so a PDF that had to be made again stayed "being prepared". `dev:worker` restarts the worker when the API build changes (polls `dist/` mtimes; `fs.watch` looped on Windows).
 - 2026-12-10 — **Sign-in rate limits work for a classroom on one IP.** The 20/min limit was per IP on the whole auth controller (login, refresh, me, logout), so a class sharing one public address would get 429s and be shown "please sign in". Now (`common/throttle-tracker.ts`): `default` 20/min per **IP + account** (`login`/`phone` in the body) for login, OTP and password reset; `ip` 600/min per IP as a ceiling. Refresh, me and logout skip `default` (they need a valid cookie/token). Keys use Express `req.ip` (`trust proxy` 1), so a forged X-Forwarded-For can't pick its own key. The web app also retries a refresh that fails for a temporary reason (429, 5xx, network) after 1 s and 3 s before treating the user as signed out.
 - 2026-12-10 — **Production storage without MinIO.** The pinned MinIO image can no longer be pulled, so `docker-compose.prod.yml` drops `minio`/`minio-init` and FILES_DOMAIN: api and worker share the `uploads` volume (`STORAGE_DRIVER=local`, `UPLOAD_DIR=/data/uploads`), the api serves files under `/api/v1/files` and the new `FILES_PUBLIC_URL` sets the browser-facing base (API_URL is the internal address in Docker). A provider's S3 stays possible (`STORAGE_DRIVER=s3`). Nightly `files_backup.sh` packs the volume; deploy copies both backup scripts to the server. First admin on a fresh server: `node dist/cli/create-admin.js` (env ADMIN_USERNAME / ADMIN_PASSWORD), since there is no sign-up and the seed is not in the image.
+
+## 2026-12-11 — Accounts need only login + password; admin password reset
+
+- `POST /admin/students` requires only `username` and `password`. Without a name the account has
+  `User.profileCompletedAt = null` (migration 0006 adds the column with `DEFAULT now()`, so existing
+  users count as complete). The cabinet sends such a student to `/cabinet/profile` until they enter
+  their full name (and optionally phone); the API refuses an exam start with 403
+  `PROFILE_INCOMPLETE`, because the certificate prints the name.
+- Users may now change their own phone (`PATCH /users/me`); a new phone is unverified.
+- `POST /admin/users/:id/password` (ADMIN): sets a new password for any other user, revokes their
+  sessions and writes `PASSWORD_RESET_BY_ADMIN` to the audit log. An admin changes their own
+  password on `/admin/profile` (new staff profile page) with the current one.

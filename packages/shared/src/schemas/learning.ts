@@ -53,12 +53,13 @@ export const grantEnrollmentSchema = z.object({
 export type GrantEnrollmentInput = z.infer<typeof grantEnrollmentSchema>;
 
 /**
- * ADMIN creates a student account (there is no public sign-up). The admin picks the login
- * (`username`) and the first password the student signs in with, and the courses the student
- * gets access to. Email and phone are optional contacts.
+ * ADMIN creates a student account (there is no public sign-up). Only the login (`username`) and
+ * the first password are required. Without `fullName` the student enters it (and optionally a phone) in
+ * the cabinet on first sign-in; the exam stays locked until then, since the certificate prints
+ * the name. Email, phone and courses are optional.
  */
 export const createStudentSchema = z.object({
-  fullName: fullNameSchema,
+  fullName: fullNameSchema.optional(),
   username: usernameSchema,
   email: emailSchema.optional(),
   phone: phoneSchema.optional(),
@@ -447,6 +448,8 @@ export interface AdminStudentListItem {
   isActive: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  /** False while the student has not entered their own name (see `createStudentSchema`). */
+  profileComplete: boolean;
   enrollments: number;
   certificates: number;
 }

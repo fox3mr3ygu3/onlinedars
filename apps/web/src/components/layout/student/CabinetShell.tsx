@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { cabinetRoutes, qk } from '@/features/cabinet/routes';
@@ -102,6 +102,18 @@ function NavLinks({
   );
 }
 
+/**
+ * An account an admin created with only a login has no real name yet. Until the student enters it
+ * (the certificate prints it), every cabinet page sends them to the profile. The API enforces the
+ * same rule where it matters (the exam answers 403 PROFILE_INCOMPLETE).
+ */
+export function mustCompleteProfile(
+  user: { profileComplete: boolean } | undefined,
+  pathname: string,
+): boolean {
+  return user !== undefined && !user.profileComplete && pathname !== cabinetRoutes.profile;
+}
+
 /** Student cabinet layout: sidebar on ≥ lg, top bar + slide-over menu on mobile. */
 export function CabinetShell({ children }: { children: ReactNode }) {
   const t = useTranslations('cabinet');
@@ -111,6 +123,12 @@ export function CabinetShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const unread = useUnreadCount();
   const me = useMe();
+  const router = useRouter();
+  const redirectToProfile = mustCompleteProfile(me.data, pathname);
+
+  useEffect(() => {
+    if (redirectToProfile) router.replace(cabinetRoutes.profile);
+  }, [redirectToProfile, router]);
 
   useEffect(() => {
     setOpen(false);
@@ -209,7 +227,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
             <NavLinks pathname={pathname} unread={unread} />
           </nav>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">{redirectToProfile ? null : children}</main>
       </div>
     </div>
   );

@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-11 — coordinator — feat/launch-prep (accounts)
+
+- Done: creating a student needs only login + password; the student enters name and phone on
+  first sign-in (cabinet redirects to the profile; exam start answers 403 `PROFILE_INCOMPLETE`
+  without a name). Migration 0006 `User.profileCompletedAt`. Phone is now editable in the profile.
+  ADMIN resets any user's password (`POST /admin/users/:id/password`, button on the student page,
+  audited, signs them out). Staff profile page `/admin/profile` (name, phone, change password);
+  account menu links to it.
+- Next: staff accounts have no create/list UI (only the `create-admin` CLI); add if needed.
+- Blockers / questions: none.
+
 ## 2026-12-11 — coordinator — feat/launch-prep
 
 - Done: error logging for the first server. api/worker write daily-rotated JSON log files

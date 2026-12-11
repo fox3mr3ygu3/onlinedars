@@ -369,6 +369,134 @@ describe.skipIf(!hasDb)('auth e2e', () => {
           .expect(400);
       });
     });
+
+    describe('login + password only; the student completes the profile', () => {
+      const username = `bare.${String(Date.now()).slice(-7)}`;
+      const phone = `+99897${String(Date.now()).slice(-7)}`;
+      let token = '';
+
+      it('creates the account without a name; the login stands in and the profile is incomplete', async () => {
+        const res = await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ username, password: PASSWORD })
+          .expect(201);
+        expect(res.body).toMatchObject({ username, fullName: username });
+
+        const login = await http
+          .post('/api/v1/auth/login')
+          .send({ login: username, password: PASSWORD })
+          .expect(200);
+        token = login.body.accessToken as string;
+        expect(login.body.user).toMatchObject({ fullName: username, profileComplete: false });
+      });
+
+      it('the student sets their name and phone; the profile is then complete', async () => {
+        const res = await http
+          .patch('/api/v1/users/me')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ fullName: 'Bare Talaba', phone })
+          .expect(200);
+        expect(res.body).toMatchObject({
+          fullName: 'Bare Talaba',
+          phone,
+          phoneVerified: false,
+          profileComplete: true,
+        });
+        // The phone works as a login right away.
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: phone, password: PASSWORD })
+          .expect(200);
+      });
+
+      it('409 PHONE_TAKEN for a number another account uses', async () => {
+        const other = await createUserAndLogin(app, http, prisma, {
+          fullName: 'Phone Owner',
+          email: email('phoneowner'),
+          password: PASSWORD,
+        });
+        const res = await http
+          .patch('/api/v1/users/me')
+          .set('Authorization', `Bearer ${other.accessToken}`)
+          .send({ phone })
+          .expect(409);
+        expect(res.body.code).toBe(ErrorCode.PHONE_TAKEN);
+      });
+    });
+
+    describe('admin resets any password', () => {
+      let target: { id: string; token: string };
+      const newPassword = 'Yangi-Parol-2026';
+
+      beforeAll(async () => {
+        const b = await createUserAndLogin(app, http, prisma, {
+          fullName: 'Forgetful Student',
+          email: email('forgetful'),
+          password: PASSWORD,
+        });
+        target = { id: b.user.id, token: b.accessToken };
+      });
+
+      it('only an ADMIN may reset, and not their own password', async () => {
+        const url = `/api/v1/admin/users/${target.id}/password`;
+        await http.post(url).send({ newPassword }).expect(401);
+        for (const t of [studentToken, managerToken]) {
+          await http
+            .post(url)
+            .set('Authorization', `Bearer ${t}`)
+            .send({ newPassword })
+            .expect(403);
+        }
+        const me = await http
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+        await http
+          .post(`/api/v1/admin/users/${me.body.id as string}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(403);
+      });
+
+      it('400 for a too-short password, 404 for an unknown user', async () => {
+        await http
+          .post(`/api/v1/admin/users/${target.id}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword: 'short' })
+          .expect(400);
+        await http
+          .post('/api/v1/admin/users/no-such-user/password')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(404);
+      });
+
+      it('sets the new password, signs the user out and audits it', async () => {
+        await http
+          .post(`/api/v1/admin/users/${target.id}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(204);
+        await http
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${target.token}`)
+          .expect(401);
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: email('forgetful'), password: PASSWORD })
+          .expect(401);
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: email('forgetful'), password: newPassword })
+          .expect(200);
+        expect(
+          await prisma.auditLog.count({
+            where: { entityId: target.id, action: 'PASSWORD_RESET_BY_ADMIN' },
+          }),
+        ).toBe(1);
+      });
+    });
   });
 
   describe('DB-level 4×6 rule (triggers in migration 0001_init)', () => {

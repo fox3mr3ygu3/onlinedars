@@ -82,23 +82,26 @@ enum NotificationType {
 // ───────────────────────── identity ─────────────────────────
 
 model User {
-  id              String    @id @default(cuid())
+  id                 String    @id @default(cuid())
   /// Sign-in name chosen by the admin who creates the account. Stored lower-cased.
-  username        String?   @unique
+  username           String?   @unique
   /// Stored lower-cased.
-  email           String?   @unique
+  email              String?   @unique
   /// Stored as E.164, e.g. +998901234567.
-  phone           String?   @unique
-  passwordHash    String
-  fullName        String
-  role            Role      @default(STUDENT)
-  isActive        Boolean   @default(true)
-  avatarUrl       String?
-  emailVerifiedAt DateTime?
-  phoneVerifiedAt DateTime?
-  lastLoginAt     DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  phone              String?   @unique
+  passwordHash       String
+  fullName           String
+  role               Role      @default(STUDENT)
+  isActive           Boolean   @default(true)
+  avatarUrl          String?
+  emailVerifiedAt    DateTime?
+  phoneVerifiedAt    DateTime?
+  lastLoginAt        DateTime?
+  /// When the user's own full name was set. NULL only for accounts an admin created without a
+  /// name: the student must enter it in the cabinet before the exam (it is on the certificate).
+  profileCompletedAt DateTime? @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   sessions         Session[]
   enrollments      Enrollment[]

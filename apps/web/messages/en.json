@@ -737,7 +737,7 @@
       "createTitle": "New student",
       "createSubmit": "Create student",
       "created": "Student created. Give them their login and password.",
-      "createHint": "Only an administrator opens accounts: sign-up is closed. The student signs in with the login and password you set. Email and phone are optional.",
+      "createHint": "Only an administrator opens accounts: sign-up is closed. Only the login and password are required. The student enters their name and phone on first sign-in.",
       "usernameHint": "Starts with a Latin letter: letters, digits, dot, _ or -. E.g. ali.valiyev",
       "password": "Initial password",
       "passwordHint": "At least 8 characters. The student can change it later in their profile.",
@@ -780,7 +780,15 @@
       },
       "passed": "Passed",
       "failed": "Failed",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "fullNameHint": "Optional. If left empty, the student enters their name.",
+      "profileIncomplete": "The student has not entered their name yet",
+      "resetPassword": "Reset password",
+      "resetPasswordTitle": "New password: {login}",
+      "resetPasswordHint": "The student will be signed out on all devices and can only sign in with this password. Give them the new password.",
+      "newPassword": "New password",
+      "resetPasswordSubmit": "Set password",
+      "resetPasswordDone": "New password set. Give it to the student."
     },
     "accessRequests": {
       "title": "Access requests",
@@ -973,7 +981,8 @@
     "COURSE_NOT_AVAILABLE": "Requests for this course cannot be sent right now",
     "ACCESS_REQUEST_PENDING": "Your request has already been sent and is under review",
     "ACCESS_REQUEST_NOT_FOUND": "Request not found",
-    "ACCESS_REQUEST_DECIDED": "This request has already been reviewed"
+    "ACCESS_REQUEST_DECIDED": "This request has already been reviewed",
+    "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate."
   },
   "lesson": {
     "back": "Back to course",
@@ -1155,7 +1164,10 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "passwordChanged": "Password changed",
-    "phoneHint": "To change your phone number, contact support"
+    "phoneHint": "You can also sign in with your phone number and reset your password by SMS. A new number is unverified.",
+    "completeTitle": "Complete your profile",
+    "completeHint": "Enter your full name (it is printed on your certificate). The phone number is optional. Then you can go to your courses.",
+    "passwordHint": "At least 8 characters. Your other devices will be signed out."
   },
   "language": {
     "label": "Language",

@@ -148,7 +148,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               compact
               className="shrink-0"
               user={me.data}
-              profileHref="/admin"
+              profileHref="/admin/profile"
               subtitle={t(`shell.roles.${me.data.role}`)}
               panel={{ href: '/admin', label: tp('admin') }}
               panelPosition="menu"

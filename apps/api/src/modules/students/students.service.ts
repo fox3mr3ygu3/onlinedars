@@ -40,6 +40,7 @@ const listSelect = {
   isActive: true,
   createdAt: true,
   lastLoginAt: true,
+  profileCompletedAt: true,
   _count: { select: { enrollments: true, certificates: true } },
 } as const;
 
@@ -52,6 +53,7 @@ type ListRow = {
   isActive: boolean;
   createdAt: Date;
   lastLoginAt: Date | null;
+  profileCompletedAt: Date | null;
   _count: { enrollments: number; certificates: number };
 };
 
@@ -64,6 +66,7 @@ const toListItem = (u: ListRow): AdminStudentListItem => ({
   isActive: u.isActive,
   createdAt: u.createdAt.toISOString(),
   lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
+  profileComplete: u.profileCompletedAt !== null,
   enrollments: u._count.enrollments,
   certificates: u._count.certificates,
 });
@@ -127,7 +130,9 @@ export class StudentsService {
       created = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
-            fullName: input.fullName,
+            // Without a name the login stands in until the student enters theirs in the cabinet.
+            fullName: input.fullName ?? username,
+            profileCompletedAt: input.fullName ? new Date() : null,
             username,
             email: email ?? null,
             phone: phone ?? null,
@@ -144,7 +149,7 @@ export class StudentsService {
             entityId: user.id,
             // Never the password or its hash.
             after: {
-              fullName: user.fullName,
+              fullName: input.fullName ?? null,
               username: user.username,
               email: user.email,
               phone: user.phone,
