@@ -7,6 +7,7 @@ import {
   QUESTIONS_PER_PRACTICE,
   QuestionType,
   LessonMaterialType,
+  SINO_CERTIFICATE_HTML,
 } from '@onlinedars/shared';
 
 export interface SeedOption {
@@ -297,29 +298,5 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export const DEFAULT_CERTIFICATE_HTML = `<!doctype html>
-<html lang="uz">
-<head>
-<meta charset="utf-8" />
-<style>
-  @page { size: A4 landscape; margin: 0; }
-  body { font-family: 'Inter', Arial, sans-serif; margin: 0; color: #0f172a; }
-  .wrap { box-sizing: border-box; width: 297mm; height: 210mm; padding: 24mm; border: 8mm solid #2563eb; display: flex; flex-direction: column; justify-content: center; text-align: center; }
-  h1 { font-size: 40pt; margin: 0 0 8mm; letter-spacing: 2pt; }
-  .name { font-size: 30pt; font-weight: 700; margin: 6mm 0; }
-  .course { font-size: 18pt; margin-bottom: 12mm; }
-  .meta { font-size: 11pt; color: #475569; }
-</style>
-</head>
-<body>
-  <div class="wrap">
-    <h1>SERTIFIKAT</h1>
-    <div>Ushbu sertifikat</div>
-    <div class="name">{{fullName}}</div>
-    <div class="course">«{{courseTitle}}» kursini muvaffaqiyatli tamomlaganini tasdiqlaydi.</div>
-    <div class="meta">Berilgan sana: {{issuedAt}} · ID: {{certificateId}}</div>
-    <div class="meta">Tekshirish: {{verifyUrl}}</div>
-  </div>
-</body>
-</html>
-`;
+/** The seed's default template: the Sino Education certificate (see @onlinedars/shared). */
+export const DEFAULT_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;

@@ -82,6 +82,7 @@ export const me = {
   role: 'STUDENT',
   avatarUrl: null,
   phoneVerified: true,
+  profileComplete: true,
   createdAt: '2026-11-01T08:00:00.000Z',
 };
 

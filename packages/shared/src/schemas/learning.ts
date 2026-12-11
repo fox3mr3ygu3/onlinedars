@@ -8,7 +8,9 @@
  */
 import { z } from 'zod';
 import type { ExamAttemptStatus, QuestionType } from '../enums';
+import { fullNameSchema, passwordSchema } from './auth';
 import { idSchema, paginationQuerySchema } from './common';
+import { emailSchema, phoneSchema, usernameSchema } from './identity';
 import type { PublicQuestion, QuestionAnswer } from './content';
 
 /** Seconds a late exam submit is still accepted after `expiresAt` (network latency). */
@@ -49,6 +51,22 @@ export const grantEnrollmentSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 export type GrantEnrollmentInput = z.infer<typeof grantEnrollmentSchema>;
+
+/**
+ * ADMIN creates a student account (there is no public sign-up). Only the login (`username`) and
+ * the first password are required. Without `fullName` the student enters it (and optionally a phone) in
+ * the cabinet on first sign-in; the exam stays locked until then, since the certificate prints
+ * the name. Email, phone and courses are optional.
+ */
+export const createStudentSchema = z.object({
+  fullName: fullNameSchema.optional(),
+  username: usernameSchema,
+  email: emailSchema.optional(),
+  phone: phoneSchema.optional(),
+  password: passwordSchema,
+  courseIds: z.array(idSchema).max(100).default([]),
+});
+export type CreateStudentInput = z.infer<typeof createStudentSchema>;
 
 export const reportRangeQuerySchema = z.object({
   /** ISO date (inclusive). Defaults to 30 days ago. */
@@ -130,6 +148,11 @@ export interface LessonMaterialView {
   mimeType: string | null;
   sizeBytes: number | null;
   videoUrl: string | null;
+  /**
+   * Same-origin URL of an uploaded private video. It only plays with the httpOnly media cookie
+   * (POST /media/session), checked on every request; the storage key is never sent.
+   */
+  videoStreamUrl: string | null;
   position: number;
 }
 
@@ -418,11 +441,15 @@ export interface ActivityReportDay {
 export interface AdminStudentListItem {
   id: string;
   fullName: string;
+  /** Admin-chosen login; null for accounts created before logins existed. */
+  username: string | null;
   email: string | null;
   phone: string | null;
   isActive: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  /** False while the student has not entered their own name (see `createStudentSchema`). */
+  profileComplete: boolean;
   enrollments: number;
   certificates: number;
 }

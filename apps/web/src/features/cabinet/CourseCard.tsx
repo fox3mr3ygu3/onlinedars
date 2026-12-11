@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { StudentCourseItem } from '@/lib/api/learning-types';
 import { cabinetRoutes } from './routes';
 import { formatDate, ProgressBar } from './ui';
+import { RemoteImage } from '@/components/ui/remote-image';
 
 export function CourseCard({ course }: { course: StudentCourseItem }) {
   const t = useTranslations('cabinet.courses');
@@ -17,17 +18,21 @@ export function CourseCard({ course }: { course: StudentCourseItem }) {
     : cabinetRoutes.course(course.id);
 
   return (
-    <article className="bg-card flex flex-col overflow-hidden rounded-xl border">
+    <article className="bg-card shadow-soft hover:shadow-lift flex flex-col overflow-hidden rounded-2xl border transition-shadow">
       {course.coverImageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={course.coverImageUrl} alt="" className="aspect-video w-full object-cover" />
+        <div className="relative m-2 mb-0 aspect-video overflow-hidden rounded-xl">
+          <RemoteImage
+            src={course.coverImageUrl}
+            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+          />
+        </div>
       ) : (
-        <div className="bg-primary/10 text-primary flex aspect-video items-center justify-center">
-          <BookOpen className="size-10" aria-hidden="true" />
+        <div className="from-primary to-brand-sky m-2 mb-0 flex aspect-video items-center justify-center rounded-xl bg-gradient-to-br text-white">
+          <BookOpen className="size-12 opacity-90" aria-hidden="true" />
         </div>
       )}
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3 className="font-semibold">
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h3 className="text-lg font-bold leading-snug">
           <Link href={cabinetRoutes.course(course.id)} className="hover:underline">
             {course.title}
           </Link>
@@ -51,7 +56,7 @@ export function CourseCard({ course }: { course: StudentCourseItem }) {
         ) : null}
         <div className="mt-auto flex flex-wrap gap-2">
           {done ? (
-            <span className="inline-flex items-center gap-1 rounded bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
               {t('completed')}
             </span>
           ) : null}

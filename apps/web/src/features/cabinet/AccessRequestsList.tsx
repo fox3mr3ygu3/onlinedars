@@ -79,7 +79,7 @@ export function AccessRequestsList() {
               {items.map((r) => (
                 <li
                   key={r.id}
-                  className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
+                  className="bg-card shadow-soft flex flex-wrap items-start justify-between gap-3 rounded-2xl border p-4"
                   data-testid={`access-request-${r.id}`}
                 >
                   <div className="min-w-0 space-y-1">

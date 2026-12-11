@@ -81,17 +81,17 @@ export function QuestionsPanel({
             <li
               key={q.id}
               data-testid="question-row"
-              className="flex items-start gap-3 rounded-md border p-3"
+              className="bg-card hover:bg-tint/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors sm:p-4"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground text-xs">
+                  <span className="bg-primary/10 text-primary rounded-lg px-2 py-0.5 text-xs font-bold">
                     {t('questions.number', { n: i + 1 })}
                   </span>
                   <Badge tone="info">{t(`questions.types.${q.type}`)}</Badge>
                   <Badge>{t('questions.points', { points: q.points })}</Badge>
                 </div>
-                <p className="line-clamp-2 text-sm">{q.prompt}</p>
+                <p className="line-clamp-2 text-sm font-medium">{q.prompt}</p>
               </div>
               <Button
                 size="icon"

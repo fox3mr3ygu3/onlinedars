@@ -92,6 +92,8 @@ export interface AdminMaterial {
   mimeType: string | null;
   sizeBytes: number | null;
   videoUrl: string | null;
+  videoKey: string | null;
+  videoStreamUrl: string | null;
   position: number;
 }
 

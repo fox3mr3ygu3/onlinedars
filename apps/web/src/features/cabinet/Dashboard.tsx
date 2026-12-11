@@ -22,10 +22,13 @@ export function Dashboard() {
       <QueryBoundary query={query}>
         {(d) => (
           <div className="space-y-8">
-            <section className="bg-card rounded-xl border p-5">
+            <section className="bg-card shadow-soft rounded-2xl border p-5">
               <div className="flex items-end justify-between gap-4">
-                <h2 className="font-medium">{t('overallProgress')}</h2>
-                <span className="text-3xl font-bold" data-testid="overall-progress">
+                <h2 className="text-lg font-bold">{t('overallProgress')}</h2>
+                <span
+                  className="text-primary text-4xl font-extrabold"
+                  data-testid="overall-progress"
+                >
                   {Math.round(d.stats.overallProgress)}%
                 </span>
               </div>
@@ -44,16 +47,16 @@ export function Dashboard() {
                     ['certificates', d.stats.certificates],
                   ] as const
                 ).map(([key, value]) => (
-                  <div key={key}>
-                    <dt className="text-muted-foreground text-xs">{t(key)}</dt>
-                    <dd className="text-xl font-semibold">{value}</dd>
+                  <div key={key} className="bg-tint rounded-xl p-3">
+                    <dt className="text-muted-foreground text-sm">{t(key)}</dt>
+                    <dd className="text-2xl font-extrabold">{value}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
             <section>
-              <h2 className="mb-3 font-medium">{t('lastActivity')}</h2>
+              <h2 className="mb-4 text-lg font-bold">{t('lastActivity')}</h2>
               {d.lastActivity ? (
                 <Link
                   href={
@@ -61,7 +64,7 @@ export function Dashboard() {
                       ? cabinetRoutes.lesson(d.lastActivity.courseId, d.lastActivity.lessonId)
                       : cabinetRoutes.course(d.lastActivity.courseId)
                   }
-                  className="bg-card hover:border-primary flex items-center gap-3 rounded-xl border p-4 transition-colors"
+                  className="bg-card shadow-soft hover:border-primary flex items-center gap-3 rounded-2xl border p-4 transition-colors"
                 >
                   <Activity className="text-primary size-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
@@ -79,7 +82,7 @@ export function Dashboard() {
 
             <section>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-medium">{t('myCourses')}</h2>
+                <h2 className="text-lg font-bold">{t('myCourses')}</h2>
                 {d.courses.length > 0 ? (
                   <Link
                     href={cabinetRoutes.courses}

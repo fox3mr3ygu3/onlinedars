@@ -7,34 +7,76 @@ import {
   gotoReady,
   loginApi,
   raw,
-  registerStudent,
+  createStudent,
   signInBrowser,
   uid,
 } from './support';
 
-/** §13.1 register, login, view profile · §13.11 a student cannot access another user's data. */
+/**
+ * §13.1 accounts: only an admin creates them (no public sign-up) · login, view profile ·
+ * §13.11 a student cannot access another user's data.
+ */
 test.describe('accounts @fullstack', () => {
-  test('register with email in the UI, land in the cabinet, see the profile', async ({ page }) => {
+  test('admin creates a student with a course in the UI; the student signs in and has it', async ({
+    page,
+    context,
+    browser,
+    baseURL,
+  }) => {
     const fullName = `E2E Yangi ${uid('n').slice(-5)}`;
-    const email = `${uid('reg')}@test.onlinedars.uz`;
-    await gotoReady(page, '/register');
-    await page.getByRole('button', { name: 'Email orqali' }).click();
-    await page.getByLabel("To'liq ism").fill(fullName);
+    const email = `${uid('new')}@test.onlinedars.uz`;
+    const login = `new.${uid('l')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '')}`.slice(0, 32);
+    await signInBrowser(context, baseURL!, ADMIN);
+    await gotoReady(page, '/admin/students');
+    await page.getByRole('button', { name: "Talaba qo'shish" }).click();
+    await page.getByLabel('F.I.Sh.').fill(fullName);
+    await page.getByLabel('Login', { exact: true }).fill(login);
     await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Parol', { exact: true }).fill('Parol12345!');
-    await page.getByRole('button', { name: "Ro'yxatdan o'tish" }).click();
-    await expect(page).toHaveURL(/\/cabinet$/);
-    await expect(page.getByRole('heading', { name: `Xush kelibsiz, ${fullName}!` })).toBeVisible();
+    await page.getByLabel("Boshlang'ich parol").fill('Parol12345!');
+    await page.getByLabel(DEMO_COURSE.title).check();
+    await page.getByRole('button', { name: 'Talabani yaratish' }).click();
+    await expect(page).toHaveURL(/\/admin\/students\/[^/]+$/);
+    await expect(page.getByRole('heading', { name: fullName })).toBeVisible();
+    await expect(
+      page.getByRole('table').getByText(DEMO_COURSE.title, { exact: true }),
+    ).toBeVisible();
 
-    await gotoReady(page, '/cabinet/profile');
-    await expect(page.getByLabel("To'liq ism")).toHaveValue(fullName);
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+    const studentContext = await browser.newContext();
+    const s = await studentContext.newPage();
+    await gotoReady(s, '/login');
+    await s.getByLabel('Login', { exact: true }).fill(login);
+    await s.getByLabel('Parol', { exact: true }).fill('Parol12345!');
+    await s.getByRole('button', { name: 'Kirish' }).click();
+    await expect(s).toHaveURL(/\/cabinet$/);
+    await expect(s.getByRole('heading', { name: `Xush kelibsiz, ${fullName}!` })).toBeVisible();
+    await gotoReady(s, '/cabinet/profile');
+    await expect(s.getByLabel('Email', { exact: true })).toHaveValue(email);
+    await studentContext.close();
+  });
+
+  test('there is no sign-up: /register goes to login and the API refuses it', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/register');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('link', { name: /ro'yxatdan/i })).toHaveCount(0);
+    const res = await raw(request, 'POST', '/auth/register', {
+      data: {
+        fullName: 'Begona',
+        email: `${uid('x')}@test.onlinedars.uz`,
+        password: 'Parol12345!',
+      },
+    });
+    expect(res.status()).toBe(404);
   });
 
   test('login with the form; wrong password is rejected by the API', async ({ page, request }) => {
-    const user = await registerStudent(request, 'Kirish');
+    const user = await createStudent(request, 'Kirish');
     await gotoReady(page, '/login');
-    await page.getByLabel('Email yoki telefon raqam').fill(user.email);
+    await page.getByLabel('Login', { exact: true }).fill(user.username);
     await page.getByLabel('Parol', { exact: true }).fill('notmypassword1');
     await page.getByRole('button', { name: 'Kirish' }).click();
     await expect(page.locator('form [role=alert]')).toContainText("Login yoki parol noto'g'ri");
@@ -57,8 +99,8 @@ test.describe('accounts @fullstack', () => {
   }) => {
     const admin = await loginApi(request, ADMIN);
     const course = await createPublishedCourse(request, admin);
-    const owner = await registerStudent(request, 'Egasi');
-    const intruder = await registerStudent(request, 'Begona');
+    const owner = await createStudent(request, 'Egasi');
+    const intruder = await createStudent(request, 'Begona');
 
     const asked = await call(request, 'POST', '/access-requests', {
       token: owner.token,

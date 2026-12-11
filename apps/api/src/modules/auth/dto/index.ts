@@ -5,12 +5,10 @@ import {
   loginSchema,
   otpRequestResponseSchema,
   otpRequestSchema,
-  registerSchema,
   resetPasswordSchema,
 } from '@onlinedars/shared';
 import { createZodDto } from 'nestjs-zod';
 
-export class RegisterDto extends createZodDto(registerSchema) {}
 export class LoginDto extends createZodDto(loginSchema) {}
 export class OtpRequestDto extends createZodDto(otpRequestSchema) {}
 export class ForgotPasswordDto extends createZodDto(forgotPasswordSchema) {}

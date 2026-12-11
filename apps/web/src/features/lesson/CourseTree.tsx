@@ -2,13 +2,16 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Award,
+  BookOpen,
   CheckCircle2,
+  ChevronRight,
   Circle,
   CircleDot,
   GraduationCap,
+  ListOrdered,
   Lock,
+  Play,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -17,7 +20,7 @@ import { learningApi } from '@/lib/api/learning';
 import type { LessonNode, ModuleNode, StudentCourseTree } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
 import { cabinetRoutes, qk } from '../cabinet/routes';
-import { ProgressBar, QueryBoundary } from '../cabinet/ui';
+import { BackLink, IconTile, Pill, ProgressBar, QueryBoundary } from '../cabinet/ui';
 
 export function CourseTreeScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('cabinet.tree');
@@ -27,13 +30,7 @@ export function CourseTreeScreen({ courseId }: { courseId: string }) {
   });
   return (
     <div className="mx-auto max-w-4xl">
-      <Link
-        href={cabinetRoutes.courses}
-        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t('backToCourses')}
-      </Link>
+      <BackLink href={cabinetRoutes.courses}>{t('backToCourses')}</BackLink>
       <QueryBoundary query={query}>{(tree) => <CourseTree tree={tree} />}</QueryBoundary>
     </div>
   );
@@ -46,20 +43,45 @@ export function CourseTree({ tree }: { tree: StudentCourseTree }) {
 
   return (
     <div className="space-y-6">
-      <header className="bg-card space-y-3 rounded-xl border p-5">
-        <h1 className="text-2xl font-semibold">{tree.title}</h1>
-        <div className="flex items-center justify-between text-sm">
-          <span>{t('progress')}</span>
-          <span className="font-semibold">{Math.round(progress.percent)}%</span>
+      <header className="bg-card shadow-soft relative overflow-hidden rounded-3xl border p-5 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="bg-primary/10 pointer-events-none absolute -right-20 -top-24 size-72 rounded-full blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="bg-brand-sky/15 pointer-events-none absolute -bottom-24 -left-16 size-56 rounded-full blur-3xl"
+        />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+          <IconTile icon={BookOpen} size="lg" className="hidden sm:flex" />
+          <div className="min-w-0 flex-1 space-y-3">
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{tree.title}</h1>
+            <div className="flex flex-wrap gap-2">
+              <Pill tone="primary" icon={CheckCircle2}>
+                {t('lessonsDone', {
+                  done: progress.completedLessons,
+                  total: progress.totalLessons,
+                })}
+              </Pill>
+              {tree.sequentialUnlock ? <Pill icon={ListOrdered}>{t('sequential')}</Pill> : null}
+            </div>
+          </div>
         </div>
-        <ProgressBar value={progress.percent} label={t('progress')} />
-        <p className="text-muted-foreground text-sm">
-          {t('lessonsDone', { done: progress.completedLessons, total: progress.totalLessons })}
-          {tree.sequentialUnlock ? ` · ${t('sequential')}` : ''}
-        </p>
+        <div className="bg-tint relative mt-5 space-y-2 rounded-2xl p-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">{t('progress')}</span>
+            <span className="text-primary text-lg font-extrabold tabular-nums">
+              {Math.round(progress.percent)}%
+            </span>
+          </div>
+          <ProgressBar value={progress.percent} label={t('progress')} className="h-2.5" />
+        </div>
         {tree.nextLessonId ? (
-          <Button asChild>
-            <Link href={cabinetRoutes.lesson(tree.id, tree.nextLessonId)}>{t('continue')}</Link>
+          <Button asChild size="lg" className="relative mt-5 w-full sm:w-auto">
+            <Link href={cabinetRoutes.lesson(tree.id, tree.nextLessonId)}>
+              <Play aria-hidden="true" />
+              {t('continue')}
+            </Link>
           </Button>
         ) : null}
       </header>
@@ -77,26 +99,52 @@ export function CourseTree({ tree }: { tree: StudentCourseTree }) {
 
 function ModuleItem({ courseId, module: m }: { courseId: string; module: ModuleNode }) {
   const t = useTranslations('cabinet.tree');
+  const done = m.totalLessons > 0 && m.completedLessons === m.totalLessons;
   return (
     <li
-      className={cn('bg-card rounded-xl border', m.isLocked && 'opacity-75')}
+      className={cn(
+        'bg-card shadow-soft overflow-hidden rounded-2xl border',
+        m.isLocked && 'opacity-80',
+      )}
       data-testid={`module-${m.id}`}
       data-locked={m.isLocked}
     >
-      <div className="flex items-start justify-between gap-3 border-b p-4">
-        <div>
-          <p className="text-muted-foreground text-xs">{t('module', { position: m.position })}</p>
-          <h2 className="flex items-center gap-2 font-semibold">
-            {m.isLocked ? <Lock className="size-4" aria-label={t('locked')} /> : null}
+      <div className="flex items-start gap-3 border-b p-4 sm:p-5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold',
+            done
+              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200'
+              : m.isLocked
+                ? 'bg-muted text-muted-foreground'
+                : 'bg-primary/10 text-primary',
+          )}
+        >
+          {m.position}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wider">
+            {t('module', { position: m.position })}
+          </p>
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            {m.isLocked ? <Lock className="size-4 shrink-0" aria-label={t('locked')} /> : null}
             {m.title}
           </h2>
           {m.description ? (
             <p className="text-muted-foreground mt-1 text-sm">{m.description}</p>
           ) : null}
+          <div className="mt-3 flex items-center gap-3">
+            <ProgressBar
+              value={m.totalLessons ? (m.completedLessons / m.totalLessons) * 100 : 0}
+              label={m.title}
+              className="h-1.5 flex-1"
+            />
+            <span className="text-muted-foreground shrink-0 text-xs font-semibold tabular-nums">
+              {t('moduleLessons', { done: m.completedLessons, total: m.totalLessons })}
+            </span>
+          </div>
         </div>
-        <span className="text-muted-foreground shrink-0 text-sm">
-          {t('moduleLessons', { done: m.completedLessons, total: m.totalLessons })}
-        </span>
       </div>
       <ol className="divide-y">
         {m.lessons.map((l) => (
@@ -131,19 +179,31 @@ function LessonRow({
 
   const content = (
     <>
-      <Icon
-        className={cn(
-          'size-5 shrink-0',
-          status === 'completed' && 'text-green-600',
-          status === 'inProgress' && 'text-primary',
-          status === 'locked' && 'text-muted-foreground',
-        )}
+      <span
         aria-hidden="true"
-      />
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          status === 'completed' &&
+            'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200',
+          status === 'inProgress' && 'bg-primary/10 text-primary',
+          status === 'notStarted' && 'bg-tint text-muted-foreground',
+          status === 'locked' && 'bg-muted text-muted-foreground',
+        )}
+      >
+        <Icon className="size-[18px]" />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{l.title}</span>
-        <span className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
-          <span>{t(status)}</span>
+        <span className="block font-semibold">{l.title}</span>
+        <span className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+          <span
+            className={cn(
+              'font-semibold',
+              status === 'completed' && 'text-emerald-700 dark:text-emerald-300',
+              status === 'inProgress' && 'text-primary',
+            )}
+          >
+            {t(status)}
+          </span>
           <span>{t('practices', { passed: l.practicesPassed, total: l.practicesTotal })}</span>
           {l.durationMinutes ? <span>{t('duration', { minutes: l.durationMinutes })}</span> : null}
           {!l.isRequired ? <span>{t('optional')}</span> : null}
@@ -156,7 +216,7 @@ function LessonRow({
     <li data-testid={`lesson-${l.id}`} data-locked={locked} data-status={status}>
       {locked ? (
         <div
-          className="text-muted-foreground flex cursor-not-allowed items-center gap-3 p-4"
+          className="text-muted-foreground flex cursor-not-allowed items-center gap-3 px-4 py-3.5 sm:px-5"
           aria-disabled="true"
           title={t('lockedHint')}
         >
@@ -166,9 +226,13 @@ function LessonRow({
       ) : (
         <Link
           href={cabinetRoutes.lesson(courseId, l.id)}
-          className="hover:bg-accent flex items-center gap-3 p-4 transition-colors"
+          className="hover:bg-tint group flex items-center gap-3 px-4 py-3.5 transition-colors sm:px-5"
         >
           {content}
+          <ChevronRight
+            className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"
+            aria-hidden="true"
+          />
         </Link>
       )}
     </li>
@@ -181,17 +245,24 @@ function ExamCard({ tree }: { tree: StudentCourseTree }) {
   const { exam } = tree;
   return (
     <section
-      className="bg-card flex flex-wrap items-center gap-4 rounded-xl border p-5"
+      className={cn(
+        'shadow-soft relative flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl border p-5 sm:p-6',
+        exam.passed
+          ? 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30'
+          : exam.isLocked
+            ? 'bg-card'
+            : 'border-primary/30 bg-tint',
+      )}
       data-testid="exam-card"
       data-locked={exam.isLocked}
     >
-      {exam.isLocked ? (
-        <Lock className="text-muted-foreground size-6" aria-hidden="true" />
-      ) : (
-        <GraduationCap className="text-primary size-6" aria-hidden="true" />
-      )}
+      <IconTile
+        icon={exam.passed ? Award : exam.isLocked ? Lock : GraduationCap}
+        tone={exam.passed ? 'success' : exam.isLocked ? 'muted' : 'primary'}
+        size="lg"
+      />
       <div className="min-w-0 flex-1">
-        <h2 className="font-semibold">{t('exam')}</h2>
+        <h2 className="text-lg font-bold">{t('exam')}</h2>
         <p className="text-muted-foreground text-sm">
           {exam.passed ? t('examPassed') : exam.isLocked ? t('examLocked') : t('examOpen')}
         </p>

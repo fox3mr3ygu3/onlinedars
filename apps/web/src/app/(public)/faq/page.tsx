@@ -40,26 +40,31 @@ export default async function FaqPage() {
         />
       )}
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Container className="max-w-3xl py-8">
+      <Container className="max-w-3xl py-10 sm:py-14">
         {!items ? (
           <ErrorState>{t('loadError')}</ErrorState>
         ) : items.length === 0 ? (
           <EmptyState>{t('empty')}</EmptyState>
         ) : (
-          <ul className="divide-y rounded-xl border">
+          <ul className="space-y-3">
             {items.map((f) => (
               <li key={f.id}>
-                <details className="group">
-                  <summary className="hover:bg-muted/50 flex cursor-pointer list-none items-center gap-3 px-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
+                <details
+                  className="bg-card shadow-soft hover:border-primary/30 group overflow-hidden rounded-2xl border transition-colors"
+                  data-animate
+                >
+                  <summary className="hover:bg-tint flex cursor-pointer list-none items-center gap-3 px-5 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                     <span className="flex-1">{f.question}</span>
                     <ChevronDown
-                      className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+                      className="text-muted-foreground size-5 shrink-0 transition-transform duration-200 group-open:rotate-180"
                       aria-hidden
                     />
                   </summary>
-                  <p className="text-muted-foreground whitespace-pre-line px-4 pb-4 text-sm leading-relaxed">
-                    {f.answer}
-                  </p>
+                  <div>
+                    <p className="text-muted-foreground whitespace-pre-line px-5 pb-5 leading-relaxed">
+                      {f.answer}
+                    </p>
+                  </div>
                 </details>
               </li>
             ))}

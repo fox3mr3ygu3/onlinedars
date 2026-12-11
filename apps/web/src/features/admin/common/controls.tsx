@@ -159,7 +159,13 @@ export function FileUploadField({
         <div className="flex flex-wrap items-center gap-3">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- uploaded files live on another origin
-            <img src={value} alt="" className="h-20 w-auto max-w-40 rounded border object-cover" />
+            <img
+              src={value}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-20 w-auto max-w-40 rounded border object-cover"
+            />
           ) : (
             <a
               href={value}

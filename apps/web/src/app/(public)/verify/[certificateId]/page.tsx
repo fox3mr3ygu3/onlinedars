@@ -43,10 +43,10 @@ export default async function VerifyPage({ params }: Props) {
   return (
     <>
       <PageHeader title={t('title')} />
-      <Container className="max-w-2xl space-y-8 py-8">
+      <Container className="max-w-2xl space-y-8 py-10 sm:py-14">
         <VerifyResult result={result} />
         <div>
-          <h2 className="mb-3 text-sm font-medium">{t('checkAnother')}</h2>
+          <h2 className="mb-3 font-semibold">{t('checkAnother')}</h2>
           <VerifyForm />
         </div>
       </Container>

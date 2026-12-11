@@ -1,11 +1,19 @@
+import { cookies, headers } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
+import { LOCALE_COOKIE, resolveLocale } from './config';
 
-/** v1 ships Uzbek (Latin) only, without a locale prefix in URLs. */
-export const DEFAULT_LOCALE = 'uz';
-export const LOCALES = [DEFAULT_LOCALE] as const;
+export { DEFAULT_LOCALE, LOCALES } from './config';
 
-export default getRequestConfig(async () => ({
-  locale: DEFAULT_LOCALE,
-  messages: (await import(`../../messages/${DEFAULT_LOCALE}.json`)).default,
-  timeZone: 'Asia/Tashkent',
-}));
+/** Locale per request from the `NEXT_LOCALE` cookie / Accept-Language (no URL prefix). */
+export default getRequestConfig(async () => {
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const locale = resolveLocale(
+    cookieStore.get(LOCALE_COOKIE)?.value,
+    headerList.get('accept-language'),
+  );
+  return {
+    locale,
+    messages: (await import(`../../messages/${locale}.json`)).default,
+    timeZone: 'Asia/Tashkent',
+  };
+});

@@ -37,7 +37,7 @@ Hisobni almashtirishdan oldin yuqori o'ng burchakdagi **Chiqish** tugmasini bosi
 | --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | 2.1 | Yuqori menyu: **Kurslar / Yo'nalishlar / O'qituvchilar / Savol-javob** | Tegishli sahifa ochiladi.                                                                                         |
 | 2.2 | Telefon o'lchamida (375 px) **Menyuni ochish** (☰)                    | Yon menyu ochiladi; bandni bossangiz sahifa ochiladi va menyu yopiladi. Gorizontal aylantirish bo'lmasligi kerak. |
-| 2.3 | Kirmagan holda: **Kirish** / **Ro'yxatdan o'tish**                     | `/login` yoki `/register` ochiladi.                                                                               |
+| 2.3 | Kirmagan holda: **Kirish**                                             | `/login` ochiladi (ro'yxatdan o'tish yo'q).                                                                       |
 | 2.4 | Kirgan talaba: **Kabinet**                                             | `/cabinet` ochiladi.                                                                                              |
 | 2.5 | **Chiqish**                                                            | Seans tugaydi, kirish tugmalari qaytadi; `/cabinet` ga kirish endi `/login` ga yuboradi.                          |
 | 2.6 | Mavjud bo'lmagan manzil, masalan `/abc`                                | «Sahifa topilmadi» va **Bosh sahifaga** tugmasi.                                                                  |
@@ -92,22 +92,22 @@ Hisobni almashtirishdan oldin yuqori o'ng burchakdagi **Chiqish** tugmasini bosi
 
 ---
 
-## 4. Ro'yxatdan o'tish va kirish
+## 4. Hisob yaratish (admin) va kirish
 
-| #    | Harakat                                                                                                   | Kutilgan natija                                                                                                                            |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 4.1  | `/register` → **Email orqali**: To'liq ism, Email, Parol (≥ 8 belgi) → **Ro'yxatdan o'tish**              | Hisob yaratiladi va `/cabinet` ochiladi: «Xush kelibsiz, {ism}!». Yangi talabada kurs yo'q.                                                |
-| 4.2  | Bo'sh maydonlar yoki 8 belgidan qisqa parol bilan yuboring                                                | Maydon ostida qizil xato; so'rov yuborilmaydi.                                                                                             |
-| 4.3  | Mavjud email bilan ro'yxatdan o'ting                                                                      | Xato xabari (email band).                                                                                                                  |
-| 4.4  | **Telefon orqali**: raqam → **SMS kod yuborish** → kod → **Tasdiqlash**                                   | «SMS kodni kiriting» bosqichi, 6 xonali kod. ⚠️ Demo'da SMS yuborilmaydi — kod faqat server logida. Testda email orqali ro'yxatdan o'ting. |
-| 4.5  | SMS bosqichida **Kodni qayta yuborish**                                                                   | Taymer tugaguncha «Qayta yuborish: N s» ko'rinadi, keyin tugma faollashadi.                                                                |
-| 4.6  | `/login`: to'g'ri login va parol → **Kirish**                                                             | Talaba → `/cabinet`; admin/kontent menejer → `/admin`.                                                                                     |
-| 4.7  | Noto'g'ri parol → **Kirish**                                                                              | «Login yoki parol noto'g'ri» xabari; sahifa o'zgarmaydi. Keyin to'g'ri parol bilan kirish ishlashi kerak.                                  |
-| 4.8  | Kirmagan holda `/cabinet/requests` ni oching                                                              | `/login?next=/cabinet/requests` → kirgandan keyin aynan shu sahifaga qaytadi.                                                              |
-| 4.9  | **Parolni ko'rsatish** (ko'z belgisi)                                                                     | Parol ko'rinadi/yashiriladi.                                                                                                               |
-| 4.10 | **Parolni unutdingizmi?** → telefon → **Kod yuborish** → kod + **Yangi parol** → **Parolni o'zgartirish** | «Parol o'zgartirildi. Endi yangi parol bilan kiring.» ⚠️ Demo'da SMS yuborilmaydi.                                                         |
-| 4.11 | Talaba sifatida `/admin` ni oching                                                                        | `/cabinet` ga yo'naltiriladi.                                                                                                              |
-| 4.12 | Admin sifatida `/cabinet` ni oching                                                                       | `/admin` ga yo'naltiriladi (xodimlarning talaba kabineti yo'q).                                                                            |
+| #    | Harakat                                                                                                                   | Kutilgan natija                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 4.1  | Admin: **Talabalar** → **Talaba qo'shish** → F.I.Sh., Email, Boshlang'ich parol, kursni belgilang → **Talabani yaratish** | Talaba sahifasi ochiladi; belgilangan kurs «Kurslarga kirish» jadvalida.                                  |
+| 4.2  | Dialogni bo'sh yuboring yoki 8 belgidan qisqa parol kiriting                                                              | Maydon ostida qizil xato; so'rov yuborilmaydi.                                                            |
+| 4.3  | Mavjud email bilan talaba yarating                                                                                        | Xato xabari (email band).                                                                                 |
+| 4.4  | `/register` ni oching                                                                                                     | `/login` ga o'tadi; ro'yxatdan o'tish havolasi yo'q, «Hisobni administrator ochib beradi» yozuvi bor.     |
+| 4.5  | Mavjud bo'lmagan login bilan kirishga urining                                                                             | «Login yoki parol noto'g'ri».                                                                             |
+| 4.6  | `/login`: to'g'ri login va parol → **Kirish**                                                                             | Talaba → `/cabinet`; admin/kontent menejer → `/admin`.                                                    |
+| 4.7  | Noto'g'ri parol → **Kirish**                                                                                              | «Login yoki parol noto'g'ri» xabari; sahifa o'zgarmaydi. Keyin to'g'ri parol bilan kirish ishlashi kerak. |
+| 4.8  | Kirmagan holda `/cabinet/requests` ni oching                                                                              | `/login?next=/cabinet/requests` → kirgandan keyin aynan shu sahifaga qaytadi.                             |
+| 4.9  | **Parolni ko'rsatish** (ko'z belgisi)                                                                                     | Parol ko'rinadi/yashiriladi.                                                                              |
+| 4.10 | **Parolni unutdingizmi?** → telefon → **Kod yuborish** → kod + **Yangi parol** → **Parolni o'zgartirish**                 | «Parol o'zgartirildi. Endi yangi parol bilan kiring.» ⚠️ Demo'da SMS yuborilmaydi.                        |
+| 4.11 | Talaba sifatida `/admin` ni oching                                                                                        | `/cabinet` ga yo'naltiriladi.                                                                             |
+| 4.12 | Admin sifatida `/cabinet` ni oching                                                                                       | `/admin` ga yo'naltiriladi (xodimlarning talaba kabineti yo'q).                                           |
 
 ---
 
@@ -267,7 +267,7 @@ Barcha kurslar uchun bir xil: talaba so'raydi → administrator tasdiqlaydi yoki
 ## 9. Demo cheklovlari (xato emas)
 
 - **To'lov tizimi yo'q** — bu ataylab: kurslar faqat administrator ruxsati bilan ochiladi.
-- **SMS kodlar** yuborilmaydi (server logida). Email orqali ro'yxatdan o'ting.
+- **SMS kodlar** yuborilmaydi (server logida). Talaba hisobini admin email bilan yaratsin.
 - **Sertifikat PDF** «tayyorlanmoqda» bo'lib qolishi mumkin; sertifikat va tekshirish sahifasi ishlaydi.
 - Demo havola kompyuter yoqiq va server ishlab turgandagina ochiladi; ochiq sahifalardagi ma'lumot bir daqiqagacha keshlanishi mumkin.
 - Barcha kurslar, talabalar va so'rovlar — **demo ma'lumotlar** (`pnpm db:seed:demo`).

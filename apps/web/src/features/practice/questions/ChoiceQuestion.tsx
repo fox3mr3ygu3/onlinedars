@@ -47,12 +47,14 @@ export function ChoiceQuestion({
               key={o.id}
               data-review={reviewState}
               className={cn(
-                'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors',
-                'has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px]',
-                checked && 'border-primary bg-primary/5',
-                reviewState === 'correct' && 'border-green-600 bg-green-50',
-                reviewState === 'wrong' && 'border-red-600 bg-red-50',
-                disabled && 'cursor-default',
+                'bg-card flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 transition-all',
+                'hover:border-primary/40 hover:bg-tint has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px]',
+                checked && 'border-primary bg-primary/5 shadow-soft',
+                reviewState === 'correct' &&
+                  'border-emerald-500 bg-emerald-50 hover:border-emerald-500 hover:bg-emerald-50 dark:bg-emerald-950/40',
+                reviewState === 'wrong' &&
+                  'border-red-500 bg-red-50 hover:border-red-500 hover:bg-red-50 dark:bg-red-950/40',
+                disabled && 'hover:bg-card cursor-default hover:border-inherit',
               )}
             >
               <input
@@ -61,17 +63,23 @@ export function ChoiceQuestion({
                 value={o.id}
                 checked={checked}
                 onChange={() => onChange(selectOption(value, o.id, multiple))}
-                className="accent-primary size-4 shrink-0"
+                className="accent-primary size-[18px] shrink-0"
               />
               <span className="flex flex-1 flex-col gap-2">
                 {o.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={o.imageUrl} alt={o.text} className="max-h-40 rounded object-contain" />
+                  <img
+                    src={o.imageUrl}
+                    alt={o.text}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-40 rounded-lg object-contain"
+                  />
                 ) : null}
-                <span>{o.text}</span>
+                <span className="font-medium">{o.text}</span>
               </span>
               {reviewState === 'correct' ? (
-                <Check className="size-5 text-green-700" aria-label={t('result.correct')} />
+                <Check className="size-5 text-emerald-700" aria-label={t('result.correct')} />
               ) : reviewState === 'wrong' ? (
                 <X className="size-5 text-red-700" aria-label={t('result.incorrect')} />
               ) : null}

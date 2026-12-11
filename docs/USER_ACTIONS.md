@@ -10,9 +10,9 @@ They keep working on everything else and mock or stub what's blocked. Tick an it
 ## Credentials & accounts (agents use mocks/test stubs until these exist)
 
 - [ ] **Eskiz.uz** SMS account (email + password/token) for phone OTP
-- [ ] **Sentry** project DSNs (web + api), optional until staging
+- [ ] **Sentry** (free plan is enough): create one project (platform "Next.js" or "Node"), copy its DSN into the server `.env` as `SENTRY_DSN=…`, set `SENTRY_ENVIRONMENT=staging` or `production`, then redeploy. Web (server + browser), api and worker all report to it. Log files on the server work without it (`docs/DEPLOYMENT.md` → "Logs").
 - [ ] SMTP/email provider (optional, for email notifications)
-- [ ] **Eskiz SMS template**: Eskiz only delivers texts matching an approved template. Ask Eskiz to approve: `OnlineDars tasdiqlash kodi: XXXXXX. Kodni hech kimga bermang.` (text is in `apps/api/src/modules/auth/otp.service.ts`)
+- [ ] **Eskiz SMS template**: Eskiz only delivers texts matching an approved template. Ask Eskiz to approve: `Sino Education tasdiqlash kodi: XXXXXX. Kodni hech kimga bermang.` (text is in `apps/api/src/modules/auth/otp.service.ts`)
 - [ ] Optional: enable Windows **Developer Mode** (Settings → System → For developers) if you want `next build` to produce the standalone output locally; not needed for normal dev.
 
 ## Decisions
@@ -22,6 +22,13 @@ They keep working on everything else and mock or stub what's blocked. Tick an it
 - [ ] Confirm the stack in `.claude/skills/onlinedars-stack/SKILL.md` with the client
 - [ ] Hosting provider for staging + production (check Uzbek personal-data residency law with legal counsel)
 - [ ] Domain name (e.g. onlinedars.uz) and DNS access
+
+## Going live (added 2026-12-10)
+
+- [ ] A Linux server (Ubuntu LTS, 4+ vCPU, 8+ GB RAM, SSD; in Uzbekistan if the data-residency rule applies) and a domain pointed at it. One DNS name is enough now (no files subdomain).
+- [ ] After the first deploy, create the first admin once: `docker compose -f docker-compose.prod.yml run --rm -e ADMIN_USERNAME=… -e ADMIN_PASSWORD=… -e ADMIN_FULLNAME=… api node dist/cli/create-admin.js`. The same command resets a forgotten admin password.
+- [ ] Server `.env` from `infra/docker/prod.env.example`: set SITE_DOMAIN, ACME_EMAIL, WEB_URL, FILES_PUBLIC_URL, strong passwords and JWT secrets.
+- [ ] Cron the two nightly backups (lines at the top of `scripts/pg_dump.sh` and `scripts/files_backup.sh` on the server) and set `BACKUP_REMOTE` for an off-server copy.
 
 ## Admin actions on your PCs / GitHub
 
@@ -36,13 +43,16 @@ They keep working on everything else and mock or stub what's blocked. Tick an it
 - [ ] When a staging server exists: run `infra/scripts/server-setup.sh` on it, then add environment secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `ENV_FILE` (template `infra/docker/prod.env.example`), and repo **variables** `STAGING_HOST`, `STAGING_URL`. Same later for production (`PRODUCTION_HOST`, `PRODUCTION_URL`). Until then deploy jobs are skipped, not failed.
 - [ ] Optional: Telegram bot for deploy notifications → secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` in both environments.
 - [ ] GHCR packages (`onlinedars-web`, `onlinedars-api`, `onlinedars-worker`) appear after the first merge to `main`. Keep them **private**; in each package's settings confirm the `onlinedars` repo has access (Actions). Nothing to do for the servers: deploys log in with the run's own token.
-- [ ] Decide the MinIO plan for production (community images are no longer published; see `docs/DECISIONS.md`).
+- [ ] Repo → Settings → Variables: add **`IMAGE_HOSTS`** = the public site origins of staging and production, comma-separated (e.g. `https://staging.example.uz,https://example.uz`). Uploaded images are served from `<site>/api/v1/files/…`; this lets Next resize covers and avatars to WebP. Without it they still show, just at full size.
+- [ ] Decide the MinIO plan for production (community images are no longer published; see `docs/DECISIONS.md`). Uploads, lesson videos **and certificate PDFs** all use `STORAGE_DRIVER`. With `local` in production, the `api` and `worker` containers must share the same `UPLOAD_DIR` volume. With S3, keep `videos/*` and `certificates/*` private (anonymous read only on `uploads/*`).
 
 ## Dependency advisories (pnpm audit, prod deps, 2026-11-23) — owner: architect (root `package.json` / versions)
 
 - [x] Fixed with `pnpm.overrides` in the root `package.json` (2026-11-23): `postcss`, `effect`, `deepmerge-ts` (8, Prisma CLI verified), `basic-ftp`. Remaining 3 highs (`extract-zip`, `zod` 3 via chromium-bidi) sit in puppeteer's browser-download code, which we never run; see `docs/DECISIONS.md`. Nothing to do unless a fix appears.
 
 ## Certificates (added by backend-learning, 2026-11-23)
+
+- [ ] **Confirm the certificate with the academy** (design is their sample, 2026-12-10): (1) the sample's "№ 00002" running number is not printed. Needed? (2) The number is printed as `OD-XXXX-XXXX-XXXX` (unguessable, used in the QR/verify link), not `SM-000002`. Is that OK? (3) "… N soatga" uses the course's total lesson time; set lesson durations so it matches the official hours. (4) The director's name, signature and stamp are part of the image; send a new image if they change.
 
 - [ ] For local certificate PDFs: set `PUPPETEER_EXECUTABLE_PATH` in `.env` to your Chrome (e.g. `C:\Program Files\Google\Chrome\Application\chrome.exe`). Without it, certificates are still issued and verifiable; only the PDF download answers "being prepared". The worker Docker image already has Chromium.
 - [ ] Confirm with the client: exam retakes are blocked after a pass, and a timed-out exam is graded from the answers autosaved before the deadline.

@@ -1,5 +1,6 @@
 /**
- * API e2e: register → login → me → refresh → logout, plus 401/403 and the DB-level 4×6 rule.
+ * API e2e: admin-created accounts only (no public sign-up) → login → me → refresh → logout,
+ * plus 401/403 and the DB-level 4×6 rule.
  * Needs a migrated Postgres at DATABASE_URL; the whole file is skipped when it is not set.
  */
 import { Controller, Get, type INestApplication } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { configureApp } from '../src/bootstrap';
 import { Roles } from '../src/common/decorators';
 import { ConsoleSmsProvider } from '../src/modules/auth/sms/console-sms.provider';
 import { SmsProvider } from '../src/modules/auth/sms/sms-provider';
+import { createUserAndLogin } from './users';
 
 /** Test-only routes to prove role checks on the real guard stack. */
 @Controller('e2e-probe')
@@ -63,6 +65,7 @@ describe.skipIf(!hasDb)('auth e2e', () => {
   });
 
   afterAll(async () => {
+    await prisma.course.deleteMany({ where: { slug: { endsWith: RUN } } });
     await prisma.user.deleteMany({ where: { email: { endsWith: `${RUN}@test.onlinedars.uz` } } });
     await prisma.otpCode.deleteMany({ where: { phone: { startsWith: '+99899' } } });
     await prisma.$disconnect();
@@ -79,40 +82,57 @@ describe.skipIf(!hasDb)('auth e2e', () => {
     expect(res.body.paths).toHaveProperty('/api/v1/auth/login');
   });
 
-  describe('register → login → me → refresh → logout', () => {
+  describe('no public sign-up', () => {
+    it('POST /auth/register does not exist', async () => {
+      await http
+        .post('/api/v1/auth/register')
+        .send({ fullName: 'Begona Odam', email: email('stranger'), password: PASSWORD })
+        .expect(404);
+      expect(await prisma.user.count({ where: { email: email('stranger') } })).toBe(0);
+    });
+
+    it('sign-up OTPs cannot be requested', async () => {
+      const res = await http
+        .post('/api/v1/auth/otp/request')
+        .send({ phone: '+998991234567', purpose: OtpPurpose.REGISTER })
+        .expect(400);
+      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    });
+
+    it('an unknown login cannot sign in', async () => {
+      const res = await http
+        .post('/api/v1/auth/login')
+        .send({ login: email('stranger'), password: PASSWORD })
+        .expect(401);
+      expect(res.body.code).toBe(ErrorCode.INVALID_CREDENTIALS);
+    });
+  });
+
+  describe('login → me → refresh → logout', () => {
     const user = { fullName: 'E2E Talaba', email: email('student'), password: PASSWORD };
     let access = '';
     let cookie = '';
 
-    it('registers and sets an httpOnly refresh cookie scoped to /api/v1/auth', async () => {
-      const res = await http.post('/api/v1/auth/register').send(user).expect(201);
-      expect(res.body.accessToken).toBeTruthy();
+    beforeAll(async () => {
+      await createUserAndLogin(app, http, prisma, user);
+    });
+
+    it('rejects an invalid body with 400 VALIDATION_FAILED', async () => {
+      const res = await http.post('/api/v1/auth/login').send({ login: 'x' }).expect(400);
+      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    });
+
+    it('logs in and sets an httpOnly refresh cookie scoped to /api/v1/auth', async () => {
+      const res = await http
+        .post('/api/v1/auth/login')
+        .send({ login: user.email.toUpperCase(), password: PASSWORD })
+        .expect(200);
       expect(res.body.user).toMatchObject({ email: user.email, role: 'STUDENT' });
       expect(res.body.user).not.toHaveProperty('passwordHash');
       const raw = (res.headers['set-cookie'] as unknown as string[]).join(';');
       expect(raw).toMatch(/HttpOnly/i);
       expect(raw).toMatch(/Path=\/api\/v1\/auth/);
       expect(raw).toMatch(/SameSite=Lax/i);
-    });
-
-    it('rejects a duplicate email with 409 EMAIL_TAKEN', async () => {
-      const res = await http.post('/api/v1/auth/register').send(user).expect(409);
-      expect(res.body.code).toBe(ErrorCode.EMAIL_TAKEN);
-    });
-
-    it('rejects an invalid body with 400 VALIDATION_FAILED', async () => {
-      const res = await http
-        .post('/api/v1/auth/register')
-        .send({ fullName: 'x', email: 'bad', password: '1' })
-        .expect(400);
-      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
-    });
-
-    it('logs in', async () => {
-      const res = await http
-        .post('/api/v1/auth/login')
-        .send({ login: user.email.toUpperCase(), password: PASSWORD })
-        .expect(200);
       access = res.body.accessToken;
       cookie = refreshCookie(res) ?? '';
       expect(cookie).toContain(`${REFRESH_COOKIE_NAME}=`);
@@ -183,28 +203,16 @@ describe.skipIf(!hasDb)('auth e2e', () => {
     let adminToken = '';
 
     beforeAll(async () => {
-      const s = await http
-        .post('/api/v1/auth/register')
-        .send({ fullName: 'Rol Talaba', email: email('rolestudent'), password: PASSWORD })
-        .expect(201);
-      studentToken = s.body.accessToken;
-
-      for (const [name, role] of [
-        ['manager', Role.CONTENT_MANAGER],
-        ['admin', Role.ADMIN],
-      ] as const) {
-        await http
-          .post('/api/v1/auth/register')
-          .send({ fullName: `Rol ${name}`, email: email(name), password: PASSWORD })
-          .expect(201);
-        await prisma.user.update({ where: { email: email(name) }, data: { role } });
-        const login = await http
-          .post('/api/v1/auth/login')
-          .send({ login: email(name), password: PASSWORD })
-          .expect(200);
-        if (role === Role.ADMIN) adminToken = login.body.accessToken;
-        else managerToken = login.body.accessToken;
-      }
+      const as = (name: string, role: Role) =>
+        createUserAndLogin(app, http, prisma, {
+          fullName: `Rol ${name}`,
+          email: email(name),
+          password: PASSWORD,
+          role,
+        }).then((b) => b.accessToken);
+      studentToken = await as('rolestudent', Role.STUDENT);
+      managerToken = await as('manager', Role.CONTENT_MANAGER);
+      adminToken = await as('admin', Role.ADMIN);
     });
 
     it('STUDENT on an ADMIN route → 403 FORBIDDEN', async () => {
@@ -255,30 +263,239 @@ describe.skipIf(!hasDb)('auth e2e', () => {
         .expect(400);
       expect(res.body.code).toBe(ErrorCode.WRONG_PASSWORD);
     });
-  });
 
-  describe('phone sign-up with OTP', () => {
-    const phone = `+99899${String(Date.now()).slice(-7)}`;
+    describe('admin creates accounts with course access', () => {
+      const phone = `+99899${String(Date.now()).slice(-7)}`;
+      const username = `talaba.${String(Date.now()).slice(-7)}`;
+      const body = (courseIds: string[]) => ({
+        fullName: 'Yangi Talaba',
+        username,
+        email: email('created'),
+        phone,
+        password: PASSWORD,
+        courseIds,
+      });
+      let courseId = '';
 
-    it('rejects phone sign-up with a wrong code, accepts the SMS code', async () => {
-      await http
-        .post('/api/v1/auth/otp/request')
-        .send({ phone, purpose: OtpPurpose.REGISTER })
-        .expect(202);
-      const code = /(\d{6})/.exec(sms.lastTo(phone) ?? '')?.[1];
-      expect(code).toBeTruthy();
-      const wrong = code === '000000' ? '111111' : '000000';
-      const body = { fullName: 'Telefon Talaba', phone, password: PASSWORD, email: email('phone') };
-      const bad = await http
-        .post('/api/v1/auth/register')
-        .send({ ...body, otpCode: wrong })
-        .expect(400);
-      expect(bad.body.code).toBe(ErrorCode.OTP_INVALID);
-      const ok = await http
-        .post('/api/v1/auth/register')
-        .send({ ...body, otpCode: code })
-        .expect(201);
-      expect(ok.body.user).toMatchObject({ phone, phoneVerified: true });
+      beforeAll(async () => {
+        const c = await prisma.course.create({
+          data: { slug: `access-${RUN}`, title: 'Access test' },
+        });
+        courseId = c.id;
+      });
+
+      it('only an ADMIN may create accounts', async () => {
+        await http
+          .post('/api/v1/admin/students')
+          .send(body([courseId]))
+          .expect(401);
+        for (const token of [studentToken, managerToken]) {
+          await http
+            .post('/api/v1/admin/students')
+            .set('Authorization', `Bearer ${token}`)
+            .send(body([courseId]))
+            .expect(403);
+        }
+      });
+
+      it('rejects an unknown course id (and creates nothing)', async () => {
+        await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(body([courseId, 'no-such-course']))
+          .expect(404);
+        expect(await prisma.user.count({ where: { email: email('created') } })).toBe(0);
+      });
+
+      it('creates the student with access; they sign in by login or phone', async () => {
+        const res = await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(body([courseId]))
+          .expect(201);
+        expect(res.body).toMatchObject({
+          username,
+          email: email('created'),
+          phone,
+          enrollments: 1,
+        });
+        expect(res.body).not.toHaveProperty('passwordHash');
+
+        const user = await prisma.user.findUniqueOrThrow({
+          where: { email: email('created') },
+          include: { enrollments: true },
+        });
+        expect(user.role).toBe(Role.STUDENT);
+        expect(user.enrollments.map((e) => [e.courseId, e.source])).toEqual([[courseId, 'ADMIN']]);
+        expect(
+          await prisma.auditLog.count({
+            where: { entityId: user.id, action: 'USER_CREATED' },
+          }),
+        ).toBe(1);
+
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: username.toUpperCase(), password: PASSWORD })
+          .expect(200);
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: phone, password: PASSWORD })
+          .expect(200);
+      });
+
+      it('409 for a taken login', async () => {
+        const res = await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ ...body([]), email: undefined, phone: undefined })
+          .expect(409);
+        expect(res.body.code).toBe(ErrorCode.USERNAME_TAKEN);
+      });
+
+      it('409 for a taken email', async () => {
+        const res = await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ ...body([]), username: `${username}.2`, phone: undefined })
+          .expect(409);
+        expect(res.body.code).toBe(ErrorCode.EMAIL_TAKEN);
+      });
+
+      it('400 for an invalid login', async () => {
+        await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ ...body([]), username: '1 bad' })
+          .expect(400);
+      });
+    });
+
+    describe('login + password only; the student completes the profile', () => {
+      const username = `bare.${String(Date.now()).slice(-7)}`;
+      const phone = `+99897${String(Date.now()).slice(-7)}`;
+      let token = '';
+
+      it('creates the account without a name; the login stands in and the profile is incomplete', async () => {
+        const res = await http
+          .post('/api/v1/admin/students')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ username, password: PASSWORD })
+          .expect(201);
+        expect(res.body).toMatchObject({ username, fullName: username });
+
+        const login = await http
+          .post('/api/v1/auth/login')
+          .send({ login: username, password: PASSWORD })
+          .expect(200);
+        token = login.body.accessToken as string;
+        expect(login.body.user).toMatchObject({ fullName: username, profileComplete: false });
+      });
+
+      it('the student sets their name and phone; the profile is then complete', async () => {
+        const res = await http
+          .patch('/api/v1/users/me')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ fullName: 'Bare Talaba', phone })
+          .expect(200);
+        expect(res.body).toMatchObject({
+          fullName: 'Bare Talaba',
+          phone,
+          phoneVerified: false,
+          profileComplete: true,
+        });
+        // The phone works as a login right away.
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: phone, password: PASSWORD })
+          .expect(200);
+      });
+
+      it('409 PHONE_TAKEN for a number another account uses', async () => {
+        const other = await createUserAndLogin(app, http, prisma, {
+          fullName: 'Phone Owner',
+          email: email('phoneowner'),
+          password: PASSWORD,
+        });
+        const res = await http
+          .patch('/api/v1/users/me')
+          .set('Authorization', `Bearer ${other.accessToken}`)
+          .send({ phone })
+          .expect(409);
+        expect(res.body.code).toBe(ErrorCode.PHONE_TAKEN);
+      });
+    });
+
+    describe('admin resets any password', () => {
+      let target: { id: string; token: string };
+      const newPassword = 'Yangi-Parol-2026';
+
+      beforeAll(async () => {
+        const b = await createUserAndLogin(app, http, prisma, {
+          fullName: 'Forgetful Student',
+          email: email('forgetful'),
+          password: PASSWORD,
+        });
+        target = { id: b.user.id, token: b.accessToken };
+      });
+
+      it('only an ADMIN may reset, and not their own password', async () => {
+        const url = `/api/v1/admin/users/${target.id}/password`;
+        await http.post(url).send({ newPassword }).expect(401);
+        for (const t of [studentToken, managerToken]) {
+          await http
+            .post(url)
+            .set('Authorization', `Bearer ${t}`)
+            .send({ newPassword })
+            .expect(403);
+        }
+        const me = await http
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+        await http
+          .post(`/api/v1/admin/users/${me.body.id as string}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(403);
+      });
+
+      it('400 for a too-short password, 404 for an unknown user', async () => {
+        await http
+          .post(`/api/v1/admin/users/${target.id}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword: 'short' })
+          .expect(400);
+        await http
+          .post('/api/v1/admin/users/no-such-user/password')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(404);
+      });
+
+      it('sets the new password, signs the user out and audits it', async () => {
+        await http
+          .post(`/api/v1/admin/users/${target.id}/password`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ newPassword })
+          .expect(204);
+        await http
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${target.token}`)
+          .expect(401);
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: email('forgetful'), password: PASSWORD })
+          .expect(401);
+        await http
+          .post('/api/v1/auth/login')
+          .send({ login: email('forgetful'), password: newPassword })
+          .expect(200);
+        expect(
+          await prisma.auditLog.count({
+            where: { entityId: target.id, action: 'PASSWORD_RESET_BY_ADMIN' },
+          }),
+        ).toBe(1);
+      });
     });
   });
 

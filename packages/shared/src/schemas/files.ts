@@ -62,3 +62,31 @@ export const uploadedFileSchema = z.object({
   originalName: z.string(),
 });
 export type UploadedFile = z.infer<typeof uploadedFileSchema>;
+
+// ───────────── private lesson videos ─────────────
+
+/** Uploaded lesson videos (POST /admin/files/video). Browsers play mp4 (H.264/AAC) and webm. */
+export const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm'] as const;
+export const VIDEO_UPLOAD_MAX_BYTES = 2048 * MB;
+
+/**
+ * Storage key of an uploaded video: `videos/<yyyy>/<mm>/<random>.<mp4|webm>`. The `videos/`
+ * prefix is never public; the file is only reachable through GET /media/materials/:id.
+ */
+export const VIDEO_KEY_RE = /^videos\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.(mp4|webm)$/;
+
+/** Response of POST /admin/files/video: store `key`, `mimeType`, `sizeBytes` on the material. */
+export const uploadedVideoSchema = z.object({
+  key: z.string().regex(VIDEO_KEY_RE),
+  mimeType: z.enum(VIDEO_MIME_TYPES),
+  sizeBytes: z.number().int(),
+  originalName: z.string(),
+});
+export type UploadedVideo = z.infer<typeof uploadedVideoSchema>;
+
+/** Response of POST /media/session: the httpOnly media cookie is valid until `expiresAt`. */
+export interface MediaSession {
+  expiresAt: string;
+  /** Renew the cookie after this many seconds (well before it expires). */
+  renewAfterSeconds: number;
+}

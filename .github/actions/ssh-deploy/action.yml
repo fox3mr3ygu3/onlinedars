@@ -113,6 +113,8 @@ runs:
         scp -q infra/docker-compose.prod.yml target:"$DIR/docker-compose.prod.yml"
         scp -q infra/caddy/Caddyfile target:"$DIR/caddy/Caddyfile"
         scp -q infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup-db.sh target:"$DIR/scripts/"
+        # Nightly backups (cron, see docs/DEPLOYMENT.md → Backups)
+        scp -q infra/backup/pg_dump.sh infra/backup/files_backup.sh target:"$DIR/scripts/"
         ssh target "chmod +x '$DIR'/scripts/*.sh"
         # .env goes through stdin so it never appears in a command line or log.
         printf '%s\n' "$ENV_FILE" | ssh target "umask 077 && cat > '$DIR/.env'"

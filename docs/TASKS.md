@@ -136,7 +136,7 @@ Starts in Phase 0 together with architect; continues through launch and maintena
 - [ ] GitHub Environments `staging` / `production` with secrets
 - [x] Server hardening script (firewall, SSH keys, fail2ban, unattended upgrades)
 - [ ] Backups: nightly DB + MinIO off-server, pre-deploy backup, documented restore test
-- [ ] Monitoring: Sentry releases, uptime checks → Telegram alerts, server metrics, log rotation
+- [ ] Monitoring: Sentry releases, uptime checks → Telegram alerts, server metrics, log rotation (log files + rotation and Sentry for web/api/worker done 2026-12-11; uptime checks, alerts and metrics still open)
 - [x] k6 load test scripts (catalog browsing, exam submit spike, payment callbacks)
 - [x] Release process: changelog, semantic version tags
 
@@ -162,7 +162,11 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
   - Rules: previews give no progress; practices, exam and certificate still need enrolment.
   - qa: API e2e (preview of a non-preview / unpublished lesson → 404, no answers leaked) and a
     Playwright flow (anonymous visitor watches intro + preview, then is asked to enrol).
-- [ ] **Protected video hosting for paid lessons** — added 2026-11-23. Today VIDEO materials are
+- [ ] **Protected video hosting for paid lessons** — added 2026-11-23. **Stage 1 done 2026-12-10
+      (self-hosted, see DECISIONS):** admin uploads mp4/webm to private storage, every stream
+      request is access-checked with the `od_media` cookie. Still open: device/session limit, moving
+      watermark with the student's login, deleting stored videos with their material, and later a
+      CDN provider (Bunny/Gcore) with the same check. Original note: Today VIDEO materials are
       YouTube/Vimeo links (an unlisted YouTube link can be shared). Option: Bunny Stream / Cloudflare
       Stream / Mux — admin uploads in the lesson editor, API stores the video id and returns a
       short-lived signed playback URL only to enrolled students. Needs a provider account + key
@@ -198,6 +202,12 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
   - Tests: API unit + e2e, web unit, Playwright smoke + full-stack (`acceptance/access-request`).
 - [x] Update `docs/TEST_FLOWS.md` (tester guide, PR #23) for the new access flow (sections 3.2,
       5, 6.5, 7, 8, 9).
+
+- [x] **UI refresh ("refreshed blue")** — added and done 2026-12-10 (not yet committed). Rules in
+      `docs/DESIGN.md`; account bar order profile → panel → logout in all panels; course page
+      progress + lesson states; no people/animal imagery.
+- [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
+      `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 
 ## Requests
 

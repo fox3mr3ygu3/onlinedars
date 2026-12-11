@@ -1,13 +1,14 @@
 'use client';
 
 import type { QuestionAnswer } from '@onlinedars/shared';
-import { Clock, Save } from 'lucide-react';
+import { Clock, Save, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ExamAttemptView } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '../cabinet/ConfirmDialog';
+import { ProgressBar } from '../cabinet/ui';
 import {
   type AnswerMap,
   answersFromList,
@@ -66,21 +67,22 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-background/95 sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b px-4 py-3 backdrop-blur">
+      <div className="bg-card/95 shadow-lift sticky top-[4.5rem] z-20 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 backdrop-blur">
         <div
           role="timer"
           aria-live="off"
           aria-label={`${t('timeLeft')}: ${clock}`}
           data-testid="exam-timer"
           className={cn(
-            'flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-lg font-semibold tabular-nums',
-            remaining <= WARN_MS && 'border-red-600 text-red-700',
+            'bg-primary/10 text-primary flex items-center gap-2 rounded-xl px-3 py-1.5 text-lg font-extrabold tabular-nums',
+            remaining <= WARN_MS &&
+              'animate-pulse bg-red-100 text-red-700 motion-reduce:animate-none dark:bg-red-900/40 dark:text-red-200',
           )}
         >
           <Clock className="size-4" aria-hidden="true" />
           {clock}
         </div>
-        <span className="text-muted-foreground text-sm" data-testid="exam-answered">
+        <span className="text-sm font-semibold" data-testid="exam-answered">
           {t('answered', { answered: answeredCount, total: questions.length })}
         </span>
         <span className="text-muted-foreground hidden items-center gap-1 text-xs sm:inline-flex">
@@ -92,8 +94,14 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
           onClick={() => setConfirmOpen(true)}
           disabled={submitting || submitted.current}
         >
+          <Send aria-hidden="true" />
           {submitting ? t('submitting') : t('submit')}
         </Button>
+        <ProgressBar
+          value={(answeredCount / Math.max(1, questions.length)) * 100}
+          label={t('answered', { answered: answeredCount, total: questions.length })}
+          className="h-1.5 basis-full"
+        />
       </div>
 
       <nav aria-label={t('title')}>
@@ -103,8 +111,8 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
               <a
                 href={`#exam-q-${q.id}`}
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-full border text-sm',
-                  isAnswered(q, answers[q.id]) && 'bg-primary/10 border-primary/40',
+                  'bg-card hover:border-primary/40 flex size-10 items-center justify-center rounded-xl border text-sm font-bold transition-colors',
+                  isAnswered(q, answers[q.id]) && 'bg-primary/10 border-primary/30 text-primary',
                 )}
               >
                 {i + 1}
@@ -119,7 +127,7 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
           <li
             key={q.id}
             id={`exam-q-${q.id}`}
-            className="bg-card scroll-mt-32 rounded-xl border p-4 sm:p-6"
+            className="bg-card shadow-soft scroll-mt-32 rounded-2xl border p-4 sm:p-6"
           >
             <QuestionView
               number={i + 1}
@@ -135,6 +143,7 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
 
       <div className="flex justify-end">
         <Button size="lg" onClick={() => setConfirmOpen(true)} disabled={submitting}>
+          <Send aria-hidden="true" />
           {submitting ? t('submitting') : t('submit')}
         </Button>
       </div>

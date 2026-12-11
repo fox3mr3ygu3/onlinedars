@@ -4,7 +4,7 @@
  * These responses never contain practice questions or answers.
  */
 import { z } from 'zod';
-import { CourseLevel } from '../enums';
+import { CourseLevel, LessonMaterialType } from '../enums';
 import { idSchema, paginated, paginationQuerySchema } from './common';
 
 /** GET /courses query. `search` is the documented name; `q` is accepted as an alias. */
@@ -99,6 +99,8 @@ export const publicLessonOutlineSchema = z.object({
   position: z.number().int(),
   /** Free preview lesson: materials open without enrolling. */
   isPreview: z.boolean(),
+  /** Kinds of material in the lesson (types only, never content), for icons in the program. */
+  materialTypes: z.array(z.enum(LessonMaterialType)),
 });
 
 export const publicModuleOutlineSchema = z.object({
@@ -144,6 +146,8 @@ export const publicLessonPreviewSchema = z.object({
       mimeType: z.string().nullable(),
       sizeBytes: z.number().int().nullable(),
       videoUrl: z.string().nullable(),
+      /** Uploaded video of a free-preview lesson; plays without signing in. */
+      videoStreamUrl: z.string().nullable(),
       position: z.number().int(),
     }),
   ),

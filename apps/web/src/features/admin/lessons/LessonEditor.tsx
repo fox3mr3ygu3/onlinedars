@@ -127,7 +127,7 @@ export function LessonPracticesSection({
     return <ErrorState error={completeness.error} onRetry={() => completeness.refetch()} />;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {withPublish && lesson.data && (
         <Section title={t('lessons.publish')}>
           <PublishControl

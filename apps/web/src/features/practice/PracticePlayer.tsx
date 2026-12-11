@@ -1,12 +1,13 @@
 'use client';
 
 import type { PublicQuestion } from '@onlinedars/shared';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '../cabinet/ConfirmDialog';
+import { ProgressBar } from '../cabinet/ui';
 import { type AnswerMap, countUnanswered, emptyAnswer, isAnswered, toSubmission } from './answers';
 import { QuestionView } from './questions/QuestionView';
 
@@ -43,7 +44,21 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
 
   return (
     <div className="space-y-6">
-      <nav aria-label={t('questionOf', { current: index + 1, total: questions.length })}>
+      <nav
+        aria-label={t('questionOf', { current: index + 1, total: questions.length })}
+        className="bg-card shadow-soft space-y-3 rounded-2xl border p-4"
+      >
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="font-bold">{t('answered')}</span>
+          <span className="text-muted-foreground font-medium tabular-nums">
+            {questions.length - unanswered}/{questions.length}
+          </span>
+        </div>
+        <ProgressBar
+          value={((questions.length - unanswered) / questions.length) * 100}
+          label={t('answered')}
+          className="h-1.5"
+        />
         <ol className="flex flex-wrap gap-2">
           {questions.map((item, i) => {
             const done = isAnswered(item, answers[item.id]);
@@ -55,13 +70,20 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
                   aria-current={i === index ? 'step' : undefined}
                   aria-label={`${t('goTo', { number: i + 1 })} — ${done ? t('answered') : t('notAnswered')}`}
                   className={cn(
-                    'flex size-10 items-center justify-center rounded-full border text-sm font-medium transition-colors',
-                    'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-                    done && 'bg-primary/10 border-primary/40',
-                    i === index && 'bg-primary text-primary-foreground border-primary',
+                    'relative flex size-10 items-center justify-center rounded-xl border text-sm font-bold transition-all',
+                    'hover:border-primary/40 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+                    done && 'bg-primary/10 border-primary/30 text-primary',
+                    i === index &&
+                      'bg-primary text-primary-foreground border-primary shadow-soft scale-105 motion-reduce:scale-100',
                   )}
                 >
                   {i + 1}
+                  {done && i !== index ? (
+                    <Check
+                      className="absolute -right-1 -top-1 size-3.5 rounded-full bg-emerald-500 p-0.5 text-white"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                 </button>
               </li>
             );
@@ -69,7 +91,7 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
         </ol>
       </nav>
 
-      <div className="bg-card rounded-xl border p-4 sm:p-6">
+      <div className="bg-card shadow-soft rounded-2xl border p-4 sm:p-6">
         <QuestionView
           key={q.id}
           number={index + 1}
@@ -102,6 +124,7 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
             disabled={submitting}
             variant={isLast ? 'default' : 'secondary'}
           >
+            <Send aria-hidden="true" />
             {submitting ? t('submitting') : t('submit')}
           </Button>
         </div>

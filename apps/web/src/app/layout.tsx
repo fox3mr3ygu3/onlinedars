@@ -1,14 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
+import { ClientIntlProvider } from '@/i18n/client-intl-provider';
 import './globals.css';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
   return {
-    title: { default: t('title'), template: `%s — OnlineDars` },
+    title: { default: t('title'), template: `%s — Sino Education` },
     description: t('description'),
   };
 }
@@ -16,17 +23,29 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2563eb',
+  themeColor: '#1f4c9e',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  // Read at request time, so one image serves staging and production (lib/monitoring/client.ts).
+  // A Sentry DSN is meant to be public: it only lets the browser send error reports.
+  const sentryDsn = process.env.SENTRY_DSN;
   return (
-    <html lang={locale}>
+    <html lang={locale} className={jakarta.variable}>
+      {sentryDsn ? (
+        <head>
+          <meta name="sentry-dsn" content={sentryDsn} />
+          <meta
+            name="sentry-environment"
+            content={process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV}
+          />
+        </head>
+      ) : null}
       <body className="min-h-dvh">
-        <NextIntlClientProvider>
+        <ClientIntlProvider panel="root">
           <Providers>{children}</Providers>
-        </NextIntlClientProvider>
+        </ClientIntlProvider>
       </body>
     </html>
   );

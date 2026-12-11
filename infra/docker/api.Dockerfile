@@ -65,6 +65,13 @@ RUN ln -s /usr/local/lib/node_modules/prisma/build/index.js /usr/local/bin/prism
  && chmod +x /usr/local/lib/node_modules/prisma/build/index.js
 WORKDIR /app
 COPY --from=build --chown=node:node /out/api ./
+# Local file storage (STORAGE_DRIVER=local): the compose `uploads` volume is mounted here and
+# takes this folder's owner on first use, so the non-root user can write to it.
+RUN mkdir -p /data/uploads /app/logs && chown node:node /data/uploads /app/logs
+ENV UPLOAD_DIR=/data/uploads
+# Daily log files (app.*.log, error.*.log). The prod compose bind-mounts this folder to
+# /opt/onlinedars/logs/<service> so the files outlive containers and deploys.
+ENV LOG_DIR=/app/logs
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
@@ -72,7 +79,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/main.js"]
 
-# ---------- worker runtime (BullMQ: certificate PDFs, notifications, payment re-checks) ----------
+# ---------- worker runtime (BullMQ: certificate PDFs, notifications) ----------
 FROM api AS worker
 USER root
 # Chromium + fonts covering Uzbek Latin (o‘, g‘) for Puppeteer-rendered certificates.

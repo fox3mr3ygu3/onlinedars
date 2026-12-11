@@ -18,7 +18,8 @@ import { CertificateTemplatesService } from './certificate-templates.service';
 import { CertificatesService } from './certificates.service';
 import { PdfRenderer, PuppeteerPdfRenderer, puppeteerLaunchOptions } from './pdf/pdf-renderer';
 import { MemoryCertificateStorage } from './storage/certificate-storage';
-import { escapeHtml, formatIssueDate, renderCertificateHtml } from './template-render';
+import { qrCodeDataUri } from './qr-code';
+import { courseHours, escapeHtml, formatIssueDate, renderCertificateHtml } from './template-render';
 
 const config = new AppConfig(
   parseEnv({
@@ -78,11 +79,41 @@ describe('template rendering', () => {
       fullName: '<script>alert(1)</script>',
       courseTitle: 'A & B',
       issuedAt: '',
+      startDate: '',
+      hours: '',
       certificateId: '',
       verifyUrl: '',
+      qrCode: '',
       backgroundImageUrl: '',
     });
     expect(html).toBe('<p>&lt;script&gt;alert(1)&lt;/script&gt;</p><p>A &amp; B</p>{{unknown}}');
+  });
+  it('fills {{issueDate}} (the name the admin editor offers) like {{issuedAt}}', () => {
+    const html = renderCertificateHtml('{{issueDate}}|{{issuedAt}}|{{startDate}}|{{hours}}', {
+      fullName: '',
+      courseTitle: '',
+      issuedAt: '17.08.2026',
+      startDate: '03.08.2026',
+      hours: '72',
+      certificateId: '',
+      verifyUrl: '',
+      qrCode: '',
+      backgroundImageUrl: '',
+    });
+    expect(html).toBe('17.08.2026|17.08.2026|03.08.2026|72');
+  });
+  it('counts course hours from lesson minutes, at least 1', () => {
+    expect(courseHours([60, 90, 30])).toBe('3');
+    expect(courseHours([20])).toBe('1');
+    expect(courseHours([])).toBe('1');
+    expect(courseHours([4320])).toBe('72');
+  });
+  it('makes an offline QR code image', () => {
+    const uri = qrCodeDataUri('https://example.uz/verify/OD-7K2M-Q9XD-4HPT');
+    expect(uri).toMatch(/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/);
+    const svg = Buffer.from(uri.split(',')[1]!, 'base64').toString();
+    expect(svg).toContain('<path d="M');
+    expect(escapeHtml(uri)).toBe(uri);
   });
   it('escapeHtml escapes quotes', () => {
     expect(escapeHtml(`"'`)).toBe('&quot;&#39;');
@@ -298,10 +329,23 @@ describe('CertificatePdfService', () => {
     expect(mock.certificate.update.mock.calls[0]![0].data).toMatchObject({ pdfKey: key });
   });
 
-  it('falls back to the built-in template', async () => {
+  it('falls back to the built-in Sino template with every field filled', async () => {
+    mock.enrollment.findUnique.mockResolvedValue({ enrolledAt: new Date('2026-11-01T05:00:00Z') });
+    mock.course.findUnique
+      .mockResolvedValueOnce({ certificateTemplate: null })
+      .mockResolvedValueOnce({
+        modules: [{ lessons: [{ durationMinutes: 120 }, { durationMinutes: 60 }] }],
+      });
     await pdf.generate('cert1');
-    expect(renderer.htmls[0]).toContain('SERTIFIKAT');
+    const html = renderer.htmls[0]!;
     expect(BUILTIN_CERTIFICATE_HTML).toContain('{{certificateId}}');
+    expect(html).not.toMatch(/\{\{/);
+    expect(html).toContain('Ali &lt;Valiyev&gt;');
+    expect(html).toContain('01.11.2026 dan 23.11.2026 gacha');
+    expect(html).toContain('3 soatga');
+    expect(html).toContain('SERTIFIKAT RAQAMI: OD-7K2M-Q9XD-4HPT');
+    expect(html).toContain("url('data:image/jpeg;base64,");
+    expect(html).toContain('src="data:image/svg+xml;base64,');
   });
 
   it('is idempotent: an existing PDF is not re-rendered', async () => {

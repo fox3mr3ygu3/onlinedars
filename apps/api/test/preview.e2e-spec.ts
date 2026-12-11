@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_COURSE } from '../prisma/seed-data';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
+import { createUserAndLogin } from './users';
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const RUN = `prv${Date.now()}`;
@@ -56,16 +57,13 @@ describe.skipIf(!hasDb)('course preview e2e', () => {
       ),
     };
 
-    const res = await http
-      .post('/api/v1/auth/register')
-      .send({
-        fullName: 'Preview Admin',
-        email: `admin.${RUN}@test.onlinedars.uz`,
-        password: PASSWORD,
-      })
-      .expect(201);
-    await prisma.user.update({ where: { id: res.body.user.id }, data: { role: Role.ADMIN } });
-    adminToken = res.body.accessToken;
+    const body = await createUserAndLogin(app, http, prisma, {
+      fullName: 'Preview Admin',
+      email: `admin.${RUN}@test.onlinedars.uz`,
+      password: PASSWORD,
+      role: Role.ADMIN,
+    });
+    adminToken = body.accessToken;
   });
 
   afterAll(async () => {

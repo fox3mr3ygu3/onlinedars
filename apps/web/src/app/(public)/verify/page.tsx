@@ -27,7 +27,7 @@ export default async function VerifyIndexPage({
   return (
     <>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Container className="max-w-2xl py-8">
+      <Container className="max-w-2xl py-10 sm:py-14">
         <VerifyForm />
       </Container>
     </>

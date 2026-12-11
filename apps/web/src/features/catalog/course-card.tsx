@@ -1,36 +1,34 @@
-import { BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { CourseCard as CourseCardData } from '@/lib/api/public';
+import { RemoteImage } from '@/components/ui/remote-image';
 
 /** Catalog card: cover, name, short description, lesson count, link to the course page. */
 export function CourseCard({ course }: { course: CourseCardData }) {
   const t = useTranslations('catalog');
   return (
-    <article className="bg-card group relative flex w-full flex-col overflow-hidden rounded-xl border shadow-sm transition-shadow hover:shadow-md">
-      <div className="bg-muted relative aspect-[16/9] overflow-hidden">
+    <article className="bg-card shadow-soft hover:shadow-lift hover:border-primary/30 group relative flex w-full flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
+      <div className="bg-muted relative m-2 mb-0 aspect-[16/9] overflow-hidden rounded-xl">
         {course.coverImageUrl ? (
-          // Covers come from S3/MinIO on another host; plain <img> avoids next/image remote config.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <RemoteImage
             src={course.coverImageUrl}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover transition-transform group-hover:scale-[1.02]"
+            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+            className="transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="from-primary/15 to-primary/5 text-primary flex size-full items-center justify-center bg-gradient-to-br">
-            <BookOpen className="size-10" aria-hidden />
+          <div className="from-primary to-brand-sky flex size-full items-center justify-center bg-gradient-to-br text-white">
+            <BookOpen className="size-12 opacity-90" aria-hidden />
           </div>
         )}
         {course.direction && (
-          <span className="bg-background/90 absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-xs font-medium">
+          <span className="bg-background/90 absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur">
             {course.direction.name}
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug">
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h3 className="line-clamp-2 text-lg font-bold leading-snug">
           <Link
             href={`/courses/${course.slug}`}
             className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -41,11 +39,21 @@ export function CourseCard({ course }: { course: CourseCardData }) {
         {course.shortDescription && (
           <p className="text-muted-foreground line-clamp-3 text-sm">{course.shortDescription}</p>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-sm">
-          <span className="text-muted-foreground" data-testid="lesson-count">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t pt-4 text-sm">
+          <span
+            className="text-muted-foreground inline-flex items-center gap-1.5"
+            data-testid="lesson-count"
+          >
+            <BookOpen className="text-primary size-4" aria-hidden />
             {t('lessons', { count: course.lessonCount })}
           </span>
-          <span className="text-primary font-medium">{t('more')}</span>
+          <span className="text-primary inline-flex items-center gap-1 font-semibold">
+            {t('more')}
+            <ArrowRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </span>
         </div>
       </div>
     </article>
@@ -54,7 +62,7 @@ export function CourseCard({ course }: { course: CourseCardData }) {
 
 export function CourseGrid({ courses }: { courses: CourseCardData[] }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {courses.map((c) => (
         <li key={c.id} className="flex">
           <CourseCard course={c} />

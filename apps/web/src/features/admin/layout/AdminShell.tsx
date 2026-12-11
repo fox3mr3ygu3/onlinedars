@@ -1,10 +1,12 @@
 'use client';
 
-import { GraduationCap, Menu, X } from 'lucide-react';
+import { Globe, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
+import { AccountBar } from '@/components/layout/account-bar';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
@@ -12,6 +14,7 @@ import { ErrorState, LoadingState } from '../common/ui';
 import { useAdminMe } from '../useAdminMe';
 import { AdminNav } from './AdminNav';
 import { activeNavKey, canAccessAdmin } from './nav';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 /**
  * Admin panel chrome: fixed sidebar on lg+, slide-over drawer on smaller screens.
@@ -19,6 +22,8 @@ import { activeNavKey, canAccessAdmin } from './nav';
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('admin');
+  const tc = useTranslations('common');
+  const tp = useTranslations('publicLayout');
   const pathname = usePathname() ?? '/admin';
   const me = useAdminMe();
   const [open, setOpen] = useState(false);
@@ -53,21 +58,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link href="/admin" className="flex items-center gap-2 px-2 font-semibold">
-        <GraduationCap className="text-primary size-6" aria-hidden />
-        <span>OnlineDars</span>
+      <Link
+        href="/admin"
+        className="flex items-center gap-2.5 whitespace-nowrap px-2 text-lg font-extrabold tracking-tight"
+      >
+        <BrandLogo size={36} />
+        <span>{tc('appName')}</span>
       </Link>
       {canAccessAdmin(role) && (
         <AdminNav role={role} activeKey={activeKey} onNavigate={() => setOpen(false)} />
       )}
-      <div className="mt-auto grid gap-2 border-t pt-4 text-sm">
-        {me.data && (
-          <div className="px-2">
-            <p className="truncate font-medium">{me.data.fullName}</p>
-            <p className="text-muted-foreground text-xs">{t(`shell.roles.${me.data.role}`)}</p>
-          </div>
-        )}
-        <Link href="/" className="text-muted-foreground hover:text-foreground px-2">
+      <div className="mt-auto border-t pt-4 text-sm">
+        <Link
+          href="/"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground flex items-center gap-2 rounded-xl px-3 py-2 font-medium"
+        >
+          <Globe className="size-4" aria-hidden />
           {t('shell.toSite')}
         </Link>
       </div>
@@ -75,7 +81,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="bg-muted/30 min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="bg-tint min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
       <a
         href="#admin-main"
         className="bg-background sr-only z-50 rounded p-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2"
@@ -123,10 +129,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="flex min-w-0 flex-col">
-        <header className="bg-background sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 lg:hidden">
+        <header className="bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
           <Button
             variant="ghost"
             size="icon"
+            className="lg:hidden"
             aria-label={t('shell.openMenu')}
             aria-expanded={open}
             aria-controls="admin-drawer"
@@ -134,7 +141,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <Menu aria-hidden />
           </Button>
-          <span className="font-semibold">{t('title')}</span>
+          <span className="hidden min-w-0 truncate font-bold sm:inline">{t('title')}</span>
+          <LanguageSwitcher className="ml-auto shrink-0" />
+          {me.data && (
+            <AccountBar
+              compact
+              className="shrink-0"
+              user={me.data}
+              profileHref="/admin/profile"
+              subtitle={t(`shell.roles.${me.data.role}`)}
+              panel={{ href: '/admin', label: tp('admin') }}
+              panelPosition="menu"
+            />
+          )}
         </header>
         <main
           id="admin-main"

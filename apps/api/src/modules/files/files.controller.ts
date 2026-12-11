@@ -22,37 +22,55 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   CONTENT_ROLES,
   ErrorCode,
   UPLOAD_MAX_BYTES,
   type UploadedFile as UploadedFileResult,
   uploadedFileSchema,
+  type UploadedVideo,
+  uploadedVideoSchema,
   uploadFieldsSchema,
+  VIDEO_UPLOAD_MAX_BYTES,
 } from '@onlinedars/shared';
 import type { Response } from 'express';
 import { createZodDto } from 'nestjs-zod';
 import { Public, Roles } from '../../common/decorators';
 import { AppException } from '../../common/errors/app.exception';
 import { toErrorBody } from '../../common/filters/all-exceptions.filter';
-import { FilesService, type IncomingFile } from './files.service';
+import { FilesService, type IncomingDiskFile, type IncomingFile } from './files.service';
 import { STORAGE_KEY_RE } from './storage/storage.service';
 
 class UploadFieldsDto extends createZodDto(uploadFieldsSchema) {}
 class UploadedFileDto extends createZodDto(uploadedFileSchema) {}
+class UploadedVideoDto extends createZodDto(uploadedVideoSchema) {}
 
 const HARD_LIMIT = Math.max(...Object.values(UPLOAD_MAX_BYTES));
+
+/** Videos are written to a temp folder while uploading (never held in memory). */
+export const VIDEO_UPLOAD_TMP_DIR = join(tmpdir(), 'onlinedars-video-uploads');
+
+function tooLarge(host: ArgumentsHost, maxBytes: number): void {
+  const body = toErrorBody(
+    new AppException(ErrorCode.FILE_TOO_LARGE, 413, `Max ${maxBytes} bytes`, { maxBytes }),
+  );
+  host.switchToHttp().getResponse<Response>().status(413).json(body);
+}
 
 /** Multer's "file too large" → 413 FILE_TOO_LARGE with the stable error shape. */
 @Catch(PayloadTooLargeException)
 export class UploadTooLargeFilter implements ExceptionFilter {
   catch(_e: PayloadTooLargeException, host: ArgumentsHost): void {
-    const body = toErrorBody(
-      new AppException(ErrorCode.FILE_TOO_LARGE, 413, `Max ${HARD_LIMIT} bytes`, {
-        maxBytes: HARD_LIMIT,
-      }),
-    );
-    host.switchToHttp().getResponse<Response>().status(413).json(body);
+    tooLarge(host, HARD_LIMIT);
+  }
+}
+
+@Catch(PayloadTooLargeException)
+export class VideoTooLargeFilter implements ExceptionFilter {
+  catch(_e: PayloadTooLargeException, host: ArgumentsHost): void {
+    tooLarge(host, VIDEO_UPLOAD_MAX_BYTES);
   }
 }
 
@@ -86,6 +104,32 @@ export class AdminFilesController {
     @Body() fields: UploadFieldsDto,
   ): Promise<UploadedFileResult> {
     return this.files.upload(file, fields.purpose);
+  }
+
+  @Post('video')
+  @UseFilters(VideoTooLargeFilter)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      dest: VIDEO_UPLOAD_TMP_DIR,
+      limits: { fileSize: VIDEO_UPLOAD_MAX_BYTES, files: 1 },
+    }),
+  )
+  @ApiOperation({
+    summary:
+      'Upload a lesson video (mp4/webm, ≤2 GB) to private storage. Store the returned `key` as ' +
+      'the material `videoKey`; it is only playable through GET /media/materials/:id.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiCreatedResponse({ type: UploadedVideoDto })
+  uploadVideo(@UploadedFile() file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
+    return this.files.uploadVideo(file);
   }
 }
 

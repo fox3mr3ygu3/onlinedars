@@ -25,6 +25,7 @@ export async function mockApi(
     role,
     avatarUrl: null,
     phoneVerified: true,
+    profileComplete: true,
     createdAt: '2026-01-01T00:00:00.000Z',
   };
   api.on('POST', '/auth/refresh', { accessToken: 'test-access-token', expiresIn: 900, user });

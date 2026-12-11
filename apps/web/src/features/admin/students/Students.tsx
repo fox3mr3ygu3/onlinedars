@@ -1,8 +1,15 @@
 'use client';
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import {
+  adminResetPasswordSchema,
+  type AdminResetPasswordInput,
+  createStudentSchema,
+  type CreateStudentInput,
+} from '@onlinedars/shared';
+import { ArrowLeft, KeyRound, Loader2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -10,18 +17,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { listCourses } from '@/lib/api/admin/content';
 import {
+  createStudent,
   getStudent,
   grantEnrollment,
   listStudents,
+  resetUserPassword,
   revokeEnrollment,
 } from '@/lib/api/admin/management';
 import { ConfirmButton, Pagination } from '../common/controls';
+import { FormDialog } from '../common/FormDialog';
 import { formatDate, formatDateTime } from '../common/format';
-import { useApiErrorMessage } from '../common/useApiErrorMessage';
+import { useApiErrorMessage, useValidationMessage } from '../common/useApiErrorMessage';
 import {
   Badge,
+  CheckboxField,
   EmptyState,
   ErrorState,
+  Field,
   LoadingState,
   NativeSelect,
   PageHeader,
@@ -31,10 +43,244 @@ import {
 
 const PAGE_SIZE = 20;
 
+type CreateStudentForm = {
+  fullName: string;
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+  courseIds: string[];
+};
+
+const emptyCreateForm: CreateStudentForm = {
+  fullName: '',
+  username: '',
+  email: '',
+  phone: '',
+  password: '',
+  courseIds: [],
+};
+
+/**
+ * Form values → API body: blank name/email/phone are left out (the student fills in name and phone
+ * on first sign-in); checkbox values may be a lone string.
+ */
+export function toCreateStudentInput(f: CreateStudentForm): CreateStudentInput {
+  const ids = f.courseIds as string[] | string | false | undefined;
+  return {
+    fullName: f.fullName.trim() || undefined,
+    username: f.username.trim().toLowerCase(),
+    email: f.email.trim() || undefined,
+    phone: f.phone.trim() || undefined,
+    password: f.password,
+    courseIds: Array.isArray(ids) ? ids : ids ? [ids] : [],
+  };
+}
+
+/**
+ * "Add student" dialog: there is no public sign-up, so this is how every student account is
+ * made. Only the login and a first password are required (what the student signs in with); name,
+ * email, phone and courses are optional. A student without a name enters it on first sign-in.
+ */
+export function CreateStudentDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const t = useTranslations('admin');
+  const vmsg = useValidationMessage();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const courses = useQuery({
+    queryKey: ['admin', 'courses', { all: true }],
+    queryFn: () => listCourses({ pageSize: 100 }),
+    enabled: open,
+  });
+  return (
+    <FormDialog<CreateStudentForm, CreateStudentInput>
+      wide
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('students.createTitle')}
+      submitLabel={t('students.createSubmit')}
+      schema={createStudentSchema}
+      defaultValues={emptyCreateForm}
+      toInput={toCreateStudentInput}
+      onSubmit={async (input) => {
+        const created = await createStudent(input);
+        await qc.invalidateQueries({ queryKey: ['admin', 'students'] });
+        toast.success(t('students.created'));
+        router.push(`/admin/students/${created.id}`);
+      }}
+    >
+      {(f) => (
+        <>
+          <p className="text-muted-foreground text-sm">{t('students.createHint')}</p>
+          <Field
+            label={t('students.fields.fullName')}
+            hint={t('students.fullNameHint')}
+            error={vmsg(f.formState.errors.fullName?.message)}
+          >
+            {(id, d) => (
+              <Input id={id} aria-describedby={d} autoComplete="off" {...f.register('fullName')} />
+            )}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t('students.fields.username')}
+              hint={t('students.usernameHint')}
+              error={vmsg(f.formState.errors.username?.message)}
+            >
+              {(id, d) => (
+                <Input
+                  id={id}
+                  aria-describedby={d}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  {...f.register('username')}
+                />
+              )}
+            </Field>
+            <Field
+              label={t('students.password')}
+              hint={t('students.passwordHint')}
+              error={vmsg(f.formState.errors.password?.message)}
+            >
+              {(id, d) => (
+                <Input
+                  id={id}
+                  type="text"
+                  aria-describedby={d}
+                  autoComplete="new-password"
+                  {...f.register('password')}
+                />
+              )}
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t('students.fields.email')}
+              error={vmsg(f.formState.errors.email?.message)}
+            >
+              {(id, d) => (
+                <Input
+                  id={id}
+                  type="email"
+                  aria-describedby={d}
+                  autoComplete="off"
+                  {...f.register('email')}
+                />
+              )}
+            </Field>
+            <Field
+              label={t('students.fields.phone')}
+              error={vmsg(f.formState.errors.phone?.message)}
+            >
+              {(id, d) => (
+                <Input
+                  id={id}
+                  type="tel"
+                  placeholder="+998 90 123 45 67"
+                  aria-describedby={d}
+                  autoComplete="off"
+                  {...f.register('phone')}
+                />
+              )}
+            </Field>
+          </div>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-medium">{t('students.courses')}</legend>
+            <p className="text-muted-foreground -mt-1 text-xs">{t('students.coursesHint')}</p>
+            {courses.isPending ? (
+              <LoadingState />
+            ) : courses.error ? (
+              <ErrorState error={courses.error} onRetry={() => courses.refetch()} />
+            ) : courses.data.items.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t('students.noCourses')}</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2" data-testid="create-student-courses">
+                {courses.data.items.map((c) => (
+                  <CheckboxField
+                    key={c.id}
+                    label={c.title}
+                    value={c.id}
+                    {...f.register('courseIds')}
+                  />
+                ))}
+              </div>
+            )}
+          </fieldset>
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/**
+ * ADMIN sets a new password for an account (a student who forgot theirs). The API signs the
+ * account out everywhere and audits it; the admin passes the new password on.
+ */
+export function ResetPasswordDialog({
+  open,
+  onOpenChange,
+  userId,
+  login,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  userId: string;
+  login: string;
+}) {
+  const t = useTranslations('admin');
+  const vmsg = useValidationMessage();
+  return (
+    <FormDialog<AdminResetPasswordInput, AdminResetPasswordInput>
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('students.resetPasswordTitle', { login })}
+      submitLabel={t('students.resetPasswordSubmit')}
+      schema={adminResetPasswordSchema}
+      defaultValues={{ newPassword: '' }}
+      toInput={(v) => v}
+      onSubmit={async ({ newPassword }) => {
+        await resetUserPassword(userId, newPassword);
+        toast.success(t('students.resetPasswordDone'));
+      }}
+    >
+      {(f) => (
+        <>
+          <p className="text-muted-foreground text-sm">{t('students.resetPasswordHint')}</p>
+          <Field
+            label={t('students.newPassword')}
+            hint={t('students.passwordHint')}
+            error={vmsg(f.formState.errors.newPassword?.message)}
+          >
+            {(id, d) => (
+              <Input
+                id={id}
+                type="text"
+                aria-describedby={d}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                {...f.register('newPassword')}
+              />
+            )}
+          </Field>
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
 export function StudentsList() {
   const t = useTranslations('admin');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [creating, setCreating] = useState(false);
   const q = useQuery({
     queryKey: ['admin', 'students', { search, page }],
     queryFn: () => listStudents({ search, page, pageSize: PAGE_SIZE }),
@@ -42,7 +288,16 @@ export function StudentsList() {
   });
   return (
     <>
-      <PageHeader title={t('students.title')} />
+      <PageHeader
+        title={t('students.title')}
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <UserPlus aria-hidden />
+            {t('students.create')}
+          </Button>
+        }
+      />
+      <CreateStudentDialog open={creating} onOpenChange={setCreating} />
       <Input
         type="search"
         className="mb-4 sm:max-w-sm"
@@ -66,6 +321,7 @@ export function StudentsList() {
             <thead>
               <tr>
                 <th>{t('students.fields.fullName')}</th>
+                <th>{t('students.fields.username')}</th>
                 <th>{t('students.fields.phone')}</th>
                 <th>{t('students.fields.email')}</th>
                 <th>{t('students.fields.enrollments')}</th>
@@ -85,6 +341,7 @@ export function StudentsList() {
                     </Link>{' '}
                     {!s.isActive && <Badge tone="danger">{t('students.blocked')}</Badge>}
                   </td>
+                  <td>{s.username ?? '—'}</td>
                   <td>{s.phone ?? '—'}</td>
                   <td>{s.email ?? '—'}</td>
                   <td className="tabular-nums">{s.enrollments}</td>
@@ -132,6 +389,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   });
   const [courseId, setCourseId] = useState('');
   const [granting, setGranting] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   if (q.isPending) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -152,9 +410,30 @@ export function StudentDetail({ studentId }: { studentId: string }) {
           </Button>
         }
       />
-      <div className="grid gap-6">
-        <Section title={t('students.profile')}>
+      <ResetPasswordDialog
+        open={resetting}
+        onOpenChange={setResetting}
+        userId={s.id}
+        login={s.username ?? s.email ?? s.phone ?? s.fullName}
+      />
+      <div className="grid grid-cols-1 gap-6">
+        <Section
+          title={t('students.profile')}
+          actions={
+            <Button variant="outline" size="sm" onClick={() => setResetting(true)}>
+              <KeyRound aria-hidden />
+              {t('students.resetPassword')}
+            </Button>
+          }
+        >
+          {!s.profileComplete && (
+            <p className="mb-3">
+              <Badge tone="warning">{t('students.profileIncomplete')}</Badge>
+            </p>
+          )}
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="text-muted-foreground">{t('students.fields.username')}</dt>
+            <dd>{s.username ?? '—'}</dd>
             <dt className="text-muted-foreground">{t('students.fields.phone')}</dt>
             <dd>{s.phone ?? '—'}</dd>
             <dt className="text-muted-foreground">{t('students.fields.email')}</dt>

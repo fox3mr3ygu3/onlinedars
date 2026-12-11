@@ -8,10 +8,14 @@ export function Container({ className, children }: { className?: string; childre
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="bg-muted/40 border-b">
-      <Container className="py-8 sm:py-12">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-        {subtitle && <p className="text-muted-foreground mt-2 max-w-2xl">{subtitle}</p>}
+    <div className="bg-tint relative overflow-hidden border-b">
+      <div
+        aria-hidden
+        className="bg-primary/10 pointer-events-none absolute -top-32 right-1/4 size-[380px] rounded-full blur-3xl"
+      />
+      <Container className="relative py-10 sm:py-14">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
+        {subtitle && <p className="text-muted-foreground mt-3 max-w-2xl text-lg">{subtitle}</p>}
       </Container>
     </div>
   );
@@ -19,8 +23,10 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-      <Inbox className="size-8" aria-hidden />
+    <div className="text-muted-foreground bg-card flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
+      <span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
+        <Inbox className="size-7" aria-hidden />
+      </span>
       <p>{children}</p>
     </div>
   );

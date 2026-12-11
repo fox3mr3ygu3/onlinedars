@@ -115,7 +115,6 @@ export function ForgotPasswordForm() {
         id="login"
         label={t('loginPlaceholder')}
         autoComplete="username"
-        hint={t('loginHint')}
         error={fieldMessage(errors.login?.message)}
         {...requestForm.register('login')}
       />

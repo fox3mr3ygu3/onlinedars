@@ -1,7 +1,13 @@
 # Staging / production stack. Lives on the server at /opt/onlinedars next to .env
 # (template: infra/docker/prod.env.example). Normally driven by infra/scripts/deploy.sh:
 #   IMAGE_TAG=<sha|vX.Y.Z> docker compose -f docker-compose.prod.yml up -d
-# Only Caddy publishes ports. Postgres, Redis and MinIO sit on an internal-only network.
+# Only Caddy publishes ports. Postgres and Redis sit on an internal-only network.
+# Uploaded files, lesson videos and certificate PDFs live in the `uploads` volume, shared by api
+# and worker (STORAGE_DRIVER=local). To use a provider's S3 instead, set STORAGE_DRIVER=s3 and
+# S3_* in .env (docs/DEPLOYMENT.md).
+# Log files: web, api and worker also write daily log files to ./logs/<service>/ on the server
+# (/opt/onlinedars/logs), which survive container restarts and deploys. deploy.sh creates the
+# folders. How to read them: docs/DEPLOYMENT.md, "Logs".
 
 name: onlinedars
 
@@ -29,7 +35,6 @@ services:
       - '443:443/udp'
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
-      FILES_DOMAIN: ${FILES_DOMAIN:?set FILES_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -48,6 +53,8 @@ services:
     environment:
       PORT: '3000'
       HOSTNAME: 0.0.0.0
+    volumes:
+      - ./logs/web:/app/logs
     healthcheck:
       test:
         [
@@ -69,6 +76,11 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/fox3mr3ygu3/onlinedars}-api:${IMAGE_TAG:?set IMAGE_TAG}
     environment:
       PORT: '4000'
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+      - ./logs/api:/app/logs
     healthcheck:
       test:
         [
@@ -86,20 +98,23 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_healthy
 
   worker:
     <<: *app
     image: ${IMAGE_PREFIX:-ghcr.io/fox3mr3ygu3/onlinedars}-worker:${IMAGE_TAG:?set IMAGE_TAG}
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: '256m'
+    # Same storage as the api: it writes the certificate PDFs the api serves.
+    environment:
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+      - ./logs/worker:/app/logs
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      minio:
         condition: service_healthy
 
   # One-shot: `docker compose run --rm migrate` (deploy.sh does this before `up`).
@@ -159,42 +174,6 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
 
-  minio:
-    # MinIO stopped publishing community images in late 2025; this is the last pinned release
-    # we use. Override with MINIO_IMAGE, or move to provider S3 (see docs/DECISIONS.md).
-    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
-    restart: unless-stopped
-    logging: *logging
-    command: ['server', '/data', '--console-address', ':9001']
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
-    volumes:
-      - minio_data:/data
-    # On edge too so Caddy can serve FILES_DOMAIN (presigned downloads). The console (9001) is not proxied.
-    networks: [internal, edge]
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 15s
-      timeout: 5s
-      retries: 10
-
-  # One-shot: creates the bucket if missing. Safe to re-run.
-  minio-init:
-    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
-    restart: 'no'
-    networks: [internal]
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET}
-    entrypoint: ['/bin/sh', '-c']
-    command:
-      - mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" && mc mb --ignore-existing "local/$$S3_BUCKET"
-    depends_on:
-      minio:
-        condition: service_healthy
-
 networks:
   edge: {}
   # No outbound internet and no published ports for the data services.
@@ -204,6 +183,6 @@ networks:
 volumes:
   postgres_data:
   redis_data:
-  minio_data:
+  uploads:
   caddy_data:
   caddy_config:

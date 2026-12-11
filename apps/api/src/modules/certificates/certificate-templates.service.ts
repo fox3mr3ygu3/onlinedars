@@ -10,6 +10,8 @@ import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { verifyUrlFor } from './certificate-pdf.service';
+import { builtinCertificateBackground } from '../../templates/certificate/default-template';
+import { qrCodeDataUri } from './qr-code';
 import { renderCertificateHtml, SAMPLE_TEMPLATE_DATA } from './template-render';
 
 const select = {
@@ -127,11 +129,16 @@ export class CertificateTemplatesService {
 
   /** Renders template HTML with sample data, for the admin preview (no PDF). */
   preview(input: CertificateTemplatePreviewInput): { html: string } {
+    const sampleVerifyUrl = verifyUrlFor(
+      this.config.env.WEB_URL,
+      SAMPLE_TEMPLATE_DATA.certificateId,
+    );
     return {
       html: renderCertificateHtml(input.html, {
         ...SAMPLE_TEMPLATE_DATA,
-        verifyUrl: verifyUrlFor(this.config.env.WEB_URL, SAMPLE_TEMPLATE_DATA.certificateId),
-        backgroundImageUrl: input.backgroundImageUrl ?? '',
+        verifyUrl: sampleVerifyUrl,
+        qrCode: qrCodeDataUri(sampleVerifyUrl),
+        backgroundImageUrl: input.backgroundImageUrl || builtinCertificateBackground(),
       }),
     };
   }

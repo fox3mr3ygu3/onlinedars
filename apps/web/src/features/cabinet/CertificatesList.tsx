@@ -65,7 +65,7 @@ function CertificateCard({ cert: c }: { cert: StudentCertificateItem }) {
 
   return (
     <li
-      className="bg-card flex flex-col gap-3 rounded-xl border p-5"
+      className="bg-card shadow-soft flex flex-col gap-3 rounded-2xl border p-5"
       data-testid={`certificate-${c.id}`}
     >
       <div className="flex items-start gap-3">

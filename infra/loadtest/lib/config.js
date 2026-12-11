@@ -5,13 +5,12 @@ export const BASE_URL = (__ENV.BASE_URL || 'http://localhost:4000').replace(/\/$
 export const API = `${BASE_URL}${__ENV.API_PREFIX || '/api/v1'}`;
 
 // Load tests must not hit production unless someone explicitly says so.
-export function guardTarget({ neverProduction = false } = {}) {
+export function guardTarget() {
   const host = BASE_URL.replace(/^https?:\/\//, '').split('/')[0];
   const safe =
     /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host) ||
     /(^|\.)(staging|dev|test)\./.test(host);
   if (safe) return;
-  if (neverProduction) fail(`refusing to send payment callbacks to ${host}: staging or local only`);
   if (__ENV.ALLOW_PRODUCTION !== 'yes') {
     fail(
       `refusing to load-test ${host}; set -e ALLOW_PRODUCTION=yes only with an agreed maintenance window`,

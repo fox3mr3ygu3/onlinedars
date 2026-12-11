@@ -69,32 +69,46 @@ export function raw(
 
 export interface TestUser {
   id: string;
+  /** Admin-given login the student signs in with. */
+  username: string;
   email: string;
   password: string;
   fullName: string;
   token: string;
 }
 
-export async function registerStudent(
+/**
+ * There is no public sign-up: the seeded ADMIN creates the student (optionally with course
+ * access) through `POST /admin/students`, then the student signs in.
+ */
+export async function createStudent(
   request: APIRequestContext,
   name = 'Talaba',
+  courseIds: string[] = [],
 ): Promise<TestUser> {
   const email = `${uid('st')}@test.onlinedars.uz`;
+  const username = `st.${uid('u')
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '')}`.slice(0, 32);
   const password = 'Parol12345!';
   const fullName = `E2E ${name} ${uid('n').slice(-4)}`;
-  const body = await call(request, 'POST', '/auth/register', {
-    data: { fullName, email, password },
+  const admin = await loginApi(request, ADMIN);
+  const created = await call(request, 'POST', '/admin/students', {
+    token: admin,
+    data: { fullName, username, email, password, courseIds },
     expect: 201,
   });
-  return { id: body.user.id, email, password, fullName, token: body.accessToken };
+  const token = await loginApi(request, { login: username, password });
+  return { id: created.id, username, email, password, fullName, token };
 }
 
-export async function loginApi(
-  request: APIRequestContext,
-  who: { email: string; password: string },
-): Promise<string> {
+/** Signs in by the admin-given login, or by email for accounts that have no login. */
+type Credentials = { password: string } & ({ login: string } | { email: string });
+const loginOf = (who: Credentials) => ('login' in who ? who.login : who.email);
+
+export async function loginApi(request: APIRequestContext, who: Credentials): Promise<string> {
   const body = await call(request, 'POST', '/auth/login', {
-    data: { login: who.email, password: who.password },
+    data: { login: loginOf(who), password: who.password },
   });
   return body.accessToken as string;
 }
@@ -107,10 +121,10 @@ export async function loginApi(
 export async function signInBrowser(
   context: BrowserContext,
   baseURL: string,
-  who: { email: string; password: string },
+  who: Credentials,
 ): Promise<void> {
   const res = await context.request.post(`${baseURL}/api/v1/auth/login`, {
-    data: { login: who.email, password: who.password },
+    data: { login: loginOf(who), password: who.password },
   });
   expect(res.ok(), `browser login ${res.status()} ${await res.text()}`).toBe(true);
   const { user } = (await res.json()) as { user: { role: string } };

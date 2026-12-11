@@ -150,18 +150,27 @@ export function PracticesBoard({
       {practices.length === 0 ? (
         <EmptyState>{t('practices.empty')}</EmptyState>
       ) : (
-        <ol className="grid gap-2 sm:grid-cols-2">
+        <ol className="grid gap-3 sm:grid-cols-2">
           {practices.map((p, i) => {
             const qc = completeness ? questionsFor(completeness, p.id) : (p.questionsCount ?? 0);
             return (
               <li
                 key={p.id}
                 data-testid="practice-card"
-                className={cn('bg-background flex flex-col gap-2 rounded-md border p-3')}
+                className={cn(
+                  'bg-card shadow-soft hover:shadow-lift flex flex-col gap-3 rounded-2xl border p-4 transition-shadow',
+                  qc >= qRequired && 'border-emerald-500/30',
+                )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium">
-                    <span className="text-muted-foreground mr-1 tabular-nums">{i + 1}.</span>
+                <div className="flex items-start gap-3">
+                  <span
+                    className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl font-extrabold tabular-nums"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
+                  <p className="min-w-0 flex-1 pt-2 font-semibold leading-snug">
+                    <span className="sr-only">{i + 1}. </span>
                     {p.title}
                   </p>
                   <DeleteIconButton label={t('common.delete')} onConfirm={() => onDelete(p.id)} />

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { ErrorCode, MB } from '@onlinedars/shared';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorOf } from '../courses/testing/prisma-mock';
-import { chooseDriver } from './files.module';
+import { AppConfig } from '../../config/app-config';
+import { parseEnv } from '../../config/env';
+import { chooseDriver, createStorage } from './files.module';
 import { cleanFileName, contentMatchesMime, FilesService, newStorageKey } from './files.service';
 import { LocalDiskStorageService } from './storage/local-disk-storage.service';
 import { MemoryStorageService } from './storage/memory-storage.service';
@@ -104,6 +106,30 @@ describe('file helpers', () => {
     expect(chooseDriver({ NODE_ENV: 'development', S3_ENDPOINT: 'http://minio:9000' })).toBe('s3');
     expect(chooseDriver({ NODE_ENV: 'development', S3_ENDPOINT: ' ' })).toBe('local');
     expect(chooseDriver({ NODE_ENV: 'production' })).toBe('local');
+  });
+
+  it('local-disk links use FILES_PUBLIC_URL (Docker), else API_URL', () => {
+    const secrets = {
+      DATABASE_URL: 'postgres://x',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+    };
+    const env = { STORAGE_DRIVER: 'local', UPLOAD_DIR: join(tmpdir(), 'od-files-url') };
+    const key = 'uploads/2026/12/x.png';
+    const internal = new AppConfig(
+      parseEnv({
+        ...secrets,
+        API_URL: 'http://api:4000/api/v1',
+        FILES_PUBLIC_URL: 'https://sino.uz/api/v1/files/',
+      }),
+    );
+    expect(createStorage(internal, env).publicUrl(key)).toBe(
+      'https://sino.uz/api/v1/files/2026/12/x.png',
+    );
+    const dev = new AppConfig(parseEnv({ ...secrets, API_URL: 'http://localhost:4000/api/v1' }));
+    expect(createStorage(dev, env).publicUrl(key)).toBe(
+      'http://localhost:4000/api/v1/files/2026/12/x.png',
+    );
   });
 });
 

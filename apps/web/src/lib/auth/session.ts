@@ -1,11 +1,5 @@
-import {
-  type AuthResponse,
-  type AuthUser,
-  ErrorCode,
-  type LoginInput,
-  type RegisterInput,
-} from '@onlinedars/shared';
-import { postLogin, postLogout, postRefresh, postRegister } from '../api/auth';
+import { type AuthResponse, type AuthUser, ErrorCode, type LoginInput } from '@onlinedars/shared';
+import { postLogin, postLogout, postRefresh } from '../api/auth';
 import { ApiError, apiFetch, type ApiRequestOptions, isApiError } from '../api/client';
 import { clearRoleHint, readRoleHint, setRoleHint } from './role-cookie';
 
@@ -64,7 +58,7 @@ function fromResponse(res: AuthResponse): Session {
   };
 }
 
-/** Stores a login/register/refresh response and updates the `od_role` hint cookie. */
+/** Stores a login/refresh response and updates the `od_role` hint cookie. */
 export function applyAuthResponse(res: AuthResponse): Session {
   const session = fromResponse(res);
   setRoleHint(session.user.role);
@@ -79,7 +73,8 @@ export function clearSession(): void {
 }
 
 /** Test helper: back to the initial state. */
-export function resetSessionForTests(): void {
+export function resetSessionForTests(retryDelaysMs: readonly number[] = [0, 0]): void {
+  refreshRetryDelaysMs = retryDelaysMs;
   refreshInFlight = null;
   state = IDLE;
   listeners.clear();
@@ -96,17 +91,29 @@ function isAuthFailure(e: unknown): boolean {
   );
 }
 
+/**
+ * Waits before retrying a refresh that failed for a temporary reason (rate limit, server error,
+ * network). Without retries one busy moment showed signed-in users the "please sign in" screen.
+ */
+let refreshRetryDelaysMs: readonly number[] = [1_000, 3_000];
+
 async function doRefresh(): Promise<Session | null> {
-  try {
-    return applyAuthResponse(await postRefresh());
-  } catch (e) {
-    if (isAuthFailure(e)) {
-      clearSession();
-    } else {
-      // Network / server error: keep the role hint (we may still be logged in), report no session.
-      setState({ status: 'unauthenticated', session: null });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return applyAuthResponse(await postRefresh());
+    } catch (e) {
+      if (isAuthFailure(e)) {
+        clearSession();
+        return null;
+      }
+      const delay = refreshRetryDelaysMs[attempt];
+      if (delay === undefined) {
+        // Still failing: keep the role hint (we may still be logged in), report no session.
+        setState({ status: 'unauthenticated', session: null });
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, delay));
     }
-    return null;
   }
 }
 
@@ -171,10 +178,6 @@ export async function authFetch<T>(path: string, options: ApiRequestOptions = {}
 
 export async function login(input: LoginInput): Promise<AuthUser> {
   return applyAuthResponse(await postLogin(input)).user;
-}
-
-export async function register(input: RegisterInput): Promise<AuthUser> {
-  return applyAuthResponse(await postRegister(input)).user;
 }
 
 /** Revokes the session on the API (best effort) and always clears it locally. */

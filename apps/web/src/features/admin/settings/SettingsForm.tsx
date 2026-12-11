@@ -95,7 +95,7 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
   };
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Section title={t('settings.general')}>
         <div className="grid gap-4 md:grid-cols-2">
           {(Object.keys(KNOWN) as KnownKey[]).map((k) =>

@@ -22,16 +22,25 @@ export function QuestionView({ number, total, footer, ...props }: Props) {
 
   return (
     <section aria-labelledby={headingId} className="space-y-4" data-question-type={question.type}>
-      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-        {total ? <span>{t('questionOf', { current: number, total })}</span> : null}
-        <span className="bg-secondary rounded px-2 py-0.5">{t(`types.${question.type}`)}</span>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {total ? (
+          <span className="text-muted-foreground font-semibold">
+            {t('questionOf', { current: number, total })}
+          </span>
+        ) : null}
+        <span className="bg-primary/10 text-primary rounded-full px-3 py-1 font-semibold">
+          {t(`types.${question.type}`)}
+        </span>
       </div>
       {question.type === QuestionType.FILL_BLANK ? (
         <h2 id={headingId} className="sr-only">
           {t('questionOf', { current: number, total: total ?? number })}
         </h2>
       ) : (
-        <h2 id={headingId} className="whitespace-pre-line text-lg font-semibold">
+        <h2
+          id={headingId}
+          className="whitespace-pre-line text-lg font-bold leading-snug sm:text-xl"
+        >
           {question.prompt}
         </h2>
       )}
@@ -40,7 +49,8 @@ export function QuestionView({ number, total, footer, ...props }: Props) {
         <img
           src={question.imageUrl}
           alt={t('imageAlt')}
-          className="max-h-80 w-full rounded-lg border object-contain"
+          decoding="async"
+          className="bg-tint max-h-80 w-full rounded-xl border object-contain"
         />
       ) : null}
       {renderInput(props)}

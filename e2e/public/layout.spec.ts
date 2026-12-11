@@ -12,7 +12,7 @@ test.describe('public layout @smoke', () => {
       await page.setViewportSize(vp);
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveTitle(/OnlineDars/);
+      await expect(page).toHaveTitle(/Sino Education/);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

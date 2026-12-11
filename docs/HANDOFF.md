@@ -9,6 +9,152 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-11 — coordinator — feat/launch-prep (accounts)
+
+- Done: creating a student needs only login + password; the student enters name and phone on
+  first sign-in (cabinet redirects to the profile; exam start answers 403 `PROFILE_INCOMPLETE`
+  without a name). Migration 0006 `User.profileCompletedAt`. Phone is now editable in the profile.
+  ADMIN resets any user's password (`POST /admin/users/:id/password`, button on the student page,
+  audited, signs them out). Staff profile page `/admin/profile` (name, phone, change password);
+  account menu links to it.
+- Next: staff accounts have no create/list UI (only the `create-admin` CLI); add if needed.
+- Blockers / questions: none.
+
+## 2026-12-11 — coordinator — feat/launch-prep
+
+- Done: error logging for the first server. api/worker write daily-rotated JSON log files
+  (`app.*`, `error.*`, pino-roll) and web writes server errors to `error.<date>.log`, all under
+  `/opt/onlinedars/logs/<service>` (bind mounts, survive deploys; `deploy.sh` creates them). Web
+  Sentry (`@sentry/nextjs`, server + browser, DSN read at runtime) and `app/error.tsx` /
+  `global-error.tsx` with the digest as an error code; `SENTRY_ENVIRONMENT`. Docs: DEPLOYMENT
+  "Logs", DECISIONS, USER_ACTIONS (Sentry).
+- Committed everything that was only on this PC (the 2026-12-10 entries below) on
+  `feat/launch-prep` and pushed. `.claude/launch.json` (PC-specific) was left uncommitted.
+- Cleanup: deleted the offline demo, the unused `lib/auth/server.ts` helper, the unused
+  `@aws-sdk/client-s3` dependency, `public/.gitkeep`, and payment leftovers in the stack skill,
+  agent descriptions, PR template, CI comment and k6 config.
+- Tests: shared 25, API unit 410, web 205, lint + typecheck clean. Built API run in production mode
+  wrote 500s to `error.*.log` with stack traces and redacted the auth header. Web production build
+  not run locally (another session's dev server was using `.next`); CI builds the images.
+- Next: CI green → merge PR; then first server install (`server-setup.sh`, GitHub environment
+  secrets incl. `ENV_FILE` with `SENTRY_DSN`/`SENTRY_ENVIRONMENT`). The user has **one** server:
+  decide whether it is production only (deploy by tag) or staging.
+- Blockers: none.
+
+## 2026-12-10 — coordinator — feature-completeness check (working tree, NOT committed)
+
+- Checked every spec item (docs/SPEC_uz.txt) against the app; all v1 features exist (payments and
+  sign-up were replaced on purpose by admin-granted access and admin-created accounts).
+- Ran everything locally on a separate `onlinedars_test` DB: API e2e 84/84, Playwright full-stack
+  15/15, smoke 50/50 (one smoke test is timing-sensitive on a loaded PC; passes 8/8 alone), unit
+  tests shared/api/web all green, lint + typecheck clean. Swept every API GET route as admin,
+  content manager and student (no 5xx, roles correct) and every admin/cabinet/public page.
+- Fixed: lesson preview / unknown course pages answered 200 instead of 404 (loading skeletons moved
+  to pages that never 404); sign-in rate limit per IP + account so a classroom on one IP isn't
+  locked out, plus web retry on temporary refresh failures; production stack without MinIO
+  (uploads volume, FILES_PUBLIC_URL, files backup), `create-admin` command for the first admin.
+- Next: commit/push (needs the user's go-ahead), then server + domain (USER_ACTIONS).
+
+## 2026-12-10 — coordinator — Sino Education rebrand + loading performance (working tree, NOT committed)
+
+- Done: demo scenario `docs/DEMO_SCENARIO.md`; brand renamed to **Sino Education** with the client's
+  round logo (`public/brand/`, favicon, `BrandLogo`) and logo colours (navy primary, azure
+  `brand-sky`, gold `brand-gold`, `brand-navy` footer). Loading: shared package bundled from
+  source (≈ −76 kB JS on most pages), per-panel UI texts (`ClientIntlProvider`), `next/image` for
+  covers/avatars with `NEXT_PUBLIC_IMAGE_HOSTS`, public loading skeletons. Details in DECISIONS.
+- Tests: web 29 files pass (incl. new `client-namespaces.spec.ts`), lint + typecheck clean,
+  production build checked in the browser for public, cabinet, admin and login.
+- Certificate PDFs now work locally: stored via `STORAGE_DRIVER` (local disk here), worker runs with `pnpm dev`; all 13 demo certificates have PDFs.
+- Certificates now use the academy's own design (their sample image as background; name, course, dates, hours, ID and QR printed on it). Shared HTML `SINO_CERTIFICATE_HTML`, new placeholders, `qrcode` dependency, admin preview scaled to fit with the default frame. Local DB template "Standart shablon" updated and all 13 demo PDFs remade. Details in DECISIONS.
+- Next: set repo variable `IMAGE_HOSTS`; confirm certificate details with the academy (USER_ACTIONS → Certificates). On other PCs/staging the existing "Standart shablon" row keeps the old HTML until an admin pastes the new one (or the DB is re-seeded). API e2e not re-run (needs CI).
+- Blockers: none. Everything since the last commit is still only on this PC.
+
+## 2026-12-10 — coordinator — private lesson videos (working tree, NOT committed)
+
+- User's request: upload lesson videos that only students with access can watch; no git for now.
+- Done (details in DECISIONS 2026-12-10 "Private lesson videos"):
+  - API: `POST /admin/files/video` (mp4/webm ≤ 2 GB, temp file, private `videos/` key),
+    `LessonMaterial.videoKey` + migration `0005_private_video` (applied to the local dev DB),
+    `media` module: `POST/DELETE /media/session` (httpOnly `od_media` cookie, 15 min) and
+    `GET /media/materials/:id` (Range, access check on every request). Storage drivers gained
+    `putFile` / `stat` / `readRange` (local, memory, S3 with streamed signed PUT + Range GET).
+    Student lesson, preview and admin material responses carry `videoStreamUrl`, never the key.
+  - Web: material editor "Fayl yuklash / Havola" switch with upload progress
+    (`VideoUploadField`), `ProtectedVideo` player + `useMediaSession` (renews every 10 min,
+    retries once on error and resumes at the same second), i18n uz/ru/en.
+  - Infra: Caddy allows 2 GB only on `/api/v1/admin/files/video`; Node request timeout 60 min.
+  - `.claude/launch.json`: added `web-video` (port 3004, API_URL → API on 4001) for local checks.
+- Tests: API unit 382, API e2e 84 (incl. new `media.e2e-spec.ts`, run locally against the dev DB),
+  web unit 183, shared 25; lint + typecheck clean. Browser: admin uploaded a webm to the SMM
+  course's first lesson ("Yopiq test video" material is still there), student@ played and seeked
+  it (206), the same URL without the cookie → 401, storage key not in the page.
+- Next: device/session limit and moving watermark (the rest of the "now" plan), delete stored
+  video files when a material is removed, Playwright flow for upload + playback.
+- Blockers: none. Before production, make sure the bucket policy grants anonymous reads only on
+  `uploads/*` (never `videos/*`).
+
+## 2026-12-10 — coordinator — UI languages uz/ru/en (working tree, NOT committed)
+
+- Done: web UI in Uzbek (default), Russian and English. `src/i18n/config.ts` (locales, cookie
+  `NEXT_LOCALE`, Accept-Language fallback), `request.ts` resolves per request; new
+  `LanguageSwitcher` in the public header (desktop + mobile menu), cabinet, admin and auth layout.
+  `messages/ru.json`, `messages/en.json` (full translations, ICU plurals for Russian).
+- Tests: `src/i18n/config.spec.ts` (locale resolution + all catalogs have the same keys and ICU
+  arguments), `language-switcher.spec.tsx`. Web lint, typecheck, 168 tests pass. Browser: ru via
+  Accept-Language, switch to en on /courses and /admin, mobile admin header.
+- Next: have a native speaker review ru/en wording; decide whether emails/SMS/certificate PDF need
+  languages too (API side, still Uzbek). New UI keys must go into all three files.
+
+## 2026-12-10 — coordinator — admin-only accounts (working tree, NOT committed)
+
+- User's decision: **no public sign-up.** Only an ADMIN creates accounts and picks the courses.
+  - API: `POST /admin/students` (ADMIN) `{ fullName, email?, phone?, password, courseIds[] }` creates a
+    STUDENT + enrollments in one transaction; audit `USER_CREATED` (no password) + `ENROLLMENT_GRANTED`
+    per course; notifications. `POST /auth/register` and `AuthService.register` removed; OTP requests
+    accept only `VERIFY_PHONE`. Shared: `registerSchema` → `createStudentSchema`.
+  - Web: Talabalar → «Talaba qo'shish» dialog (login, first password, course checkboxes) → opens the
+    student page. Register page/form and all sign-up links removed; `/register` redirects to `/login`;
+    login shows "the admin opens your account".
+  - Tests: API unit (students create, auth seeded users), e2e specs seed users via `test/users.ts`,
+    Playwright `registerStudent` → `createStudent` (admin API) + new UI flow test.
+  - Docs: CLAUDE.md rule 7, DECISIONS, ROUTES, ADMIN_GUIDE_uz §14, TEST_FLOWS §4.
+- Checks: shared 24, API unit 353 + lint + typecheck, web 155 + lint + typecheck. Browser: created a
+  test student (`sinov.admin-create@test.onlinedars.uz`, local dev DB) with a course; it signs in and
+  sees only that course; unknown logins get 401. Not run: API e2e and Playwright (need CI/Docker).
+
+## 2026-12-10 — coordinator — docs/admin-guide-server-reqs (working tree, NOT committed)
+
+- **Not committed or pushed, by the user's request ("do not use git").** All changes below live
+  only in `D:\dev` on this PC. Before switching PCs, ask the user whether to commit them on a new
+  branch (e.g. `feat/ui-refresh`); the current branch is the docs PR #32 branch.
+- Done: UI refresh across all panels, rules in new `docs/DESIGN.md`:
+  - Theme: brighter blue, teal accent, tint backgrounds, soft shadows, rounder shapes, Plus Jakarta
+    Sans, small text one step larger. Primitives (button, input, card, dialog), admin controls and
+    tables, cabinet helpers; cards and headings updated app-wide.
+  - Course page: new header (facts, instructor, cover/illustration, student progress), program
+    with module bars and completed/current/locked lessons, material-type icons, coloured access
+    banners, certificate sample. Catalog and cabinet course cards, home page (hero illustration,
+    steps, CTA), page headers, FAQ, teachers, directions, verify, auth pages, footer.
+  - `AccountBar` (profile → panel link → logout) in public, cabinet and admin top bars; cabinet and
+    admin had no logout before.
+  - API: public course outline lessons carry `materialTypes` (types only) + unit test.
+  - No people/animal imagery; teacher photos → initials on course and teachers pages.
+- Checks (local): web unit 154, API unit 349, web lint + typecheck, API typecheck + lint (courses),
+  prettier. Checked in the browser: home, catalog, course page (visitor + enrolled student, desktop
+  - 375 px), cabinet, admin, login. Not run: Playwright / e2e (selectors kept; `data-testid`s
+    unchanged except new ones).
+- Next: decide commit/branch; run Playwright smoke + full-stack in CI; check remaining inner
+  screens (lesson, practice, exam, admin editors) against `docs/DESIGN.md` — they got the shared
+  styles but no per-page polish.
+- Later the same day: inner screens polished too (still uncommitted): cabinet course tree, lesson,
+  practice player + question types + result, exam status/runner/result, admin program editor,
+  practice board, question list, badges. New helpers `BackLink`, `Pill`, `IconTile`, `ScoreCard`
+  (`features/cabinet/ui.tsx`, documented in `docs/DESIGN.md`). Checks: web unit 154, typecheck,
+  lint, prettier; checked in the browser at 1280 px and 375 px. Practice/exam result screens are
+  covered by unit tests only (not submitted in the browser to keep the dev DB clean).
+- Note: `packages/shared` must be rebuilt (`pnpm --filter @onlinedars/shared build`) for the API
+  typecheck to see `materialTypes`.
+
 ## 2026-11-24 — coordinator — feat/admin-access-requests
 
 - Business change (user's decision): **courses open only by admin permission; online payments removed completely.** CLAUDE.md rule 8 rewritten; details in `docs/DECISIONS.md` (2026-11-24).

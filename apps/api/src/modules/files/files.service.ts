@@ -1,11 +1,15 @@
 import { randomBytes } from 'node:crypto';
+import { open, rm } from 'node:fs/promises';
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
   UPLOAD_ALLOWED_MIME,
   UPLOAD_MAX_BYTES,
   type UploadedFile,
+  type UploadedVideo,
   type UploadPurpose,
+  VIDEO_MIME_TYPES,
+  VIDEO_UPLOAD_MAX_BYTES,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { StorageService } from './storage/storage.service';
@@ -75,6 +79,37 @@ export function contentMatchesMime(buf: Buffer, mime: string): boolean {
   }
 }
 
+/** A multer file written to a temp file on disk (large uploads such as videos). */
+export interface IncomingDiskFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  path: string;
+}
+
+export const VIDEO_EXTENSION_BY_MIME: Record<(typeof VIDEO_MIME_TYPES)[number], string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+};
+
+/** mp4 (ISO base media: `ftyp` box at offset 4) or webm (EBML header). */
+export function videoMatchesMime(head: Buffer, mime: string): boolean {
+  if (mime === 'video/mp4') return startsWith(head, [0x66, 0x74, 0x79, 0x70], 4);
+  if (mime === 'video/webm') return startsWith(head, [0x1a, 0x45, 0xdf, 0xa3]);
+  return false;
+}
+
+async function readHead(path: string, bytes = 16): Promise<Buffer> {
+  const fh = await open(path, 'r');
+  try {
+    const buf = Buffer.alloc(bytes);
+    const { bytesRead } = await fh.read(buf, 0, bytes, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await fh.close();
+  }
+}
+
 /** Multer decodes multipart filenames as latin1; recover UTF-8 and strip path parts. */
 export function cleanFileName(name: string): string {
   let decoded = name;
@@ -89,10 +124,10 @@ export function cleanFileName(name: string): string {
   return base.replace(/[\u0000-\u001f"<>]/g, '').slice(0, 200) || 'file';
 }
 
-export function newStorageKey(ext: string, now = new Date()): string {
+export function newStorageKey(ext: string, now = new Date(), prefix = 'uploads'): string {
   const yyyy = String(now.getUTCFullYear());
   const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
-  return `uploads/${yyyy}/${mm}/${randomBytes(16).toString('hex')}.${ext}`;
+  return `${prefix}/${yyyy}/${mm}/${randomBytes(16).toString('hex')}.${ext}`;
 }
 
 @Injectable()
@@ -125,6 +160,45 @@ export class FilesService {
       sizeBytes: file.buffer.length,
       originalName: cleanFileName(file.originalname),
     };
+  }
+
+  /**
+   * Stores an uploaded lesson video under a private `videos/` key (never served publicly; see
+   * MediaService). Checks type (declared MIME + magic bytes) and size. The temp file is always
+   * removed.
+   */
+  async uploadVideo(file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
+    try {
+      if (!file || !file.path || file.size === 0) {
+        throw AppException.badRequest(ErrorCode.FILE_REQUIRED);
+      }
+      const mime = file.mimetype.toLowerCase() as (typeof VIDEO_MIME_TYPES)[number];
+      if (!VIDEO_MIME_TYPES.includes(mime) || !videoMatchesMime(await readHead(file.path), mime)) {
+        throw AppException.badRequest(ErrorCode.FILE_TYPE_NOT_ALLOWED, `Not allowed: ${mime}`, {
+          allowed: VIDEO_MIME_TYPES,
+        });
+      }
+      if (file.size > VIDEO_UPLOAD_MAX_BYTES) {
+        throw new AppException(
+          ErrorCode.FILE_TOO_LARGE,
+          413,
+          `Max ${VIDEO_UPLOAD_MAX_BYTES} bytes`,
+          {
+            maxBytes: VIDEO_UPLOAD_MAX_BYTES,
+          },
+        );
+      }
+      const key = newStorageKey(VIDEO_EXTENSION_BY_MIME[mime], new Date(), 'videos');
+      await this.storage.putFile(key, file.path, mime);
+      return {
+        key,
+        mimeType: mime,
+        sizeBytes: file.size,
+        originalName: cleanFileName(file.originalname),
+      };
+    } finally {
+      if (file?.path) await rm(file.path, { force: true });
+    }
   }
 
   /** For the local-disk driver's public file route. */

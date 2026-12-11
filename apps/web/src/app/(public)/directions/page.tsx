@@ -21,7 +21,7 @@ export default async function DirectionsPage() {
   return (
     <>
       <PageHeader title={t('directionsTitle')} subtitle={t('directionsSubtitle')} />
-      <Container className="py-8">
+      <Container className="py-10 sm:py-14">
         {!directions ? (
           <ErrorState>{t('loadError')}</ErrorState>
         ) : directions.length === 0 ? (

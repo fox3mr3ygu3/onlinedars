@@ -51,7 +51,10 @@ export function ResultsList() {
               {/* mobile: cards */}
               <ul className="space-y-3 md:hidden">
                 {list.items.map((r) => (
-                  <li key={r.attemptId} className="bg-card space-y-1 rounded-xl border p-4">
+                  <li
+                    key={r.attemptId}
+                    className="bg-card shadow-soft space-y-1 rounded-2xl border p-4"
+                  >
                     <Link
                       href={cabinetRoutes.course(r.courseId)}
                       className="font-medium hover:underline"
@@ -72,7 +75,7 @@ export function ResultsList() {
                 ))}
               </ul>
               {/* ≥ md: table */}
-              <div className="bg-card hidden overflow-x-auto rounded-xl border md:block">
+              <div className="bg-card shadow-soft hidden overflow-x-auto rounded-2xl border md:block">
                 <table className="w-full text-sm">
                   <thead className="text-muted-foreground border-b text-left">
                     <tr>

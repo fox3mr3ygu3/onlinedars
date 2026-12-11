@@ -8,7 +8,7 @@ import { toPatchSchema } from './content-admin';
 const nullableText = (max: number) => z.string().trim().max(max).nullable();
 
 export const platformSettingsSchema = z.object({
-  platformName: z.string().trim().min(1).max(100).default('OnlineDars'),
+  platformName: z.string().trim().min(1).max(100).default('Sino Education'),
   tagline: nullableText(300).default(null),
   supportEmail: z.email().max(200).nullable().default(null),
   supportPhone: nullableText(32).default(null),

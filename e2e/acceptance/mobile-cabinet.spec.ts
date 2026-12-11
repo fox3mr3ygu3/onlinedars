@@ -1,12 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  call,
-  DEMO_COURSE,
-  gotoReady,
-  grantAccess,
-  registerStudent,
-  signInBrowser,
-} from './support';
+import { call, DEMO_COURSE, gotoReady, grantAccess, createStudent, signInBrowser } from './support';
 
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -23,7 +16,7 @@ async function noHorizontalScroll(page: Page) {
 test.describe('mobile cabinet @fullstack', () => {
   test('a student studies from a phone', async ({ page, context, baseURL, request }) => {
     const demo = await call(request, 'GET', `/courses/${DEMO_COURSE.slug}`);
-    const student = await registerStudent(request, 'Telefon');
+    const student = await createStudent(request, 'Telefon');
     await grantAccess(request, student.token, demo.id);
     await signInBrowser(context, baseURL!, student);
 

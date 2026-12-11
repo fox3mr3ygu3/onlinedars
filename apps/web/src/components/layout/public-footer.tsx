@@ -1,6 +1,6 @@
-import { GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 export async function PublicFooter() {
   const t = await getTranslations('publicLayout');
@@ -24,31 +24,30 @@ export async function PublicFooter() {
       title: t('footerAccount'),
       links: [
         { href: '/login', label: t('login') },
-        { href: '/register', label: t('register') },
         { href: '/cabinet', label: t('cabinet') },
       ],
     },
   ];
 
   return (
-    <footer className="bg-muted/40 mt-auto border-t">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="bg-brand-navy border-brand-gold mt-auto border-t-4 text-[oklch(0.8_0.03_255)]">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-md">
-              <GraduationCap className="size-4" aria-hidden />
-            </span>
+          <Link href="/" className="flex items-center gap-2.5 text-lg font-extrabold text-white">
+            <BrandLogo size={36} />
             {t('brand')}
           </Link>
-          <p className="text-muted-foreground text-sm">{t('footerTagline')}</p>
+          <p className="max-w-xs text-sm leading-relaxed">{t('footerTagline')}</p>
         </div>
         {groups.map((g) => (
           <div key={g.title}>
-            <h2 className="mb-3 text-sm font-semibold">{g.title}</h2>
-            <ul className="space-y-2 text-sm">
+            <h2 className="text-brand-gold mb-4 text-sm font-bold uppercase tracking-wider">
+              {g.title}
+            </h2>
+            <ul className="space-y-2.5 text-sm">
               {g.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-muted-foreground hover:text-foreground">
+                  <Link href={l.href} className="transition-colors hover:text-white">
                     {l.label}
                   </Link>
                 </li>
@@ -57,7 +56,7 @@ export async function PublicFooter() {
           </div>
         ))}
       </div>
-      <div className="text-muted-foreground border-t py-4 text-center text-xs">
+      <div className="border-t border-white/10 py-5 text-center text-xs">
         {t('copyright', { year: new Date().getFullYear() })}
       </div>
     </footer>

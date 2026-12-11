@@ -30,7 +30,10 @@ import { DeleteIconButton, FileUploadField } from '../common/controls';
 import { byPosition } from '../common/reorder';
 import { useApiErrorMessage, useValidationMessage } from '../common/useApiErrorMessage';
 import { EmptyState, ErrorState, Field, LoadingState, NativeSelect, Section } from '../common/ui';
+import { formatBytes } from '@/features/lesson/content';
+import { ProtectedVideo } from '@/features/lesson/ProtectedVideo';
 import { RichTextEditor } from './RichTextEditor';
+import { VideoUploadField } from './VideoUploadField';
 
 const ICONS = {
   TEXT: FileText,
@@ -48,6 +51,13 @@ type Draft = {
   mimeType: string;
   sizeBytes: number | null;
   videoUrl: string;
+  /** 'upload': a private video file (videoKey); 'link': YouTube / Vimeo / direct link. */
+  videoSource: 'upload' | 'link';
+  videoKey: string;
+  /** File name of a video uploaded in this dialog (shown only). */
+  videoName: string;
+  /** Saved video, playable by staff for checking (only when unchanged). */
+  videoStreamUrl: string;
 };
 
 const emptyDraft: Draft = {
@@ -59,20 +69,27 @@ const emptyDraft: Draft = {
   mimeType: '',
   sizeBytes: null,
   videoUrl: '',
+  videoSource: 'upload',
+  videoKey: '',
+  videoName: '',
+  videoStreamUrl: '',
 };
 
 /** Only the fields that belong to the chosen material type are sent. */
 export function toMaterialInput(d: Draft): LessonMaterialInput {
   const file = d.type === LessonMaterialType.IMAGE || d.type === LessonMaterialType.FILE;
+  const video = d.type === LessonMaterialType.VIDEO;
+  const uploaded = video && d.videoSource === 'upload';
   return {
     type: d.type,
     title: d.title.trim() || null,
     content: d.type === LessonMaterialType.TEXT ? d.content : null,
     fileUrl: file ? d.fileUrl || null : null,
     fileKey: file ? d.fileKey || null : null,
-    mimeType: file ? d.mimeType || null : null,
-    sizeBytes: file ? d.sizeBytes : null,
-    videoUrl: d.type === LessonMaterialType.VIDEO ? d.videoUrl.trim() || null : null,
+    mimeType: file || uploaded ? d.mimeType || null : null,
+    sizeBytes: file || uploaded ? d.sizeBytes : null,
+    videoUrl: video && !uploaded ? d.videoUrl.trim() || null : null,
+    videoKey: uploaded ? d.videoKey || null : null,
   };
 }
 
@@ -85,6 +102,10 @@ const fromMaterial = (m: AdminMaterial): Draft => ({
   mimeType: m.mimeType ?? '',
   sizeBytes: m.sizeBytes,
   videoUrl: m.videoUrl ?? '',
+  videoSource: m.type === LessonMaterialType.VIDEO && m.videoUrl && !m.videoKey ? 'link' : 'upload',
+  videoKey: m.videoKey ?? '',
+  videoName: '',
+  videoStreamUrl: m.videoStreamUrl ?? '',
 });
 
 export function MaterialsEditor({ lessonId }: { lessonId: string }) {
@@ -126,11 +147,13 @@ export function MaterialsEditor({ lessonId }: { lessonId: string }) {
                   </p>
                   <p className="text-muted-foreground truncate text-xs">
                     {t(`lessons.materials.types.${m.type}`)}
-                    {m.videoUrl
-                      ? ` · ${m.videoUrl}`
-                      : m.fileUrl
-                        ? ` · ${m.fileUrl.split('/').pop()}`
-                        : ''}
+                    {m.videoKey
+                      ? ` · ${t('lessons.materials.video.private')}${m.sizeBytes ? ` · ${formatBytes(m.sizeBytes)}` : ''}`
+                      : m.videoUrl
+                        ? ` · ${m.videoUrl}`
+                        : m.fileUrl
+                          ? ` · ${m.fileUrl.split('/').pop()}`
+                          : ''}
                   </p>
                 </div>
                 <Button
@@ -284,18 +307,79 @@ function MaterialDialog({
           </div>
         )}
         {d.type === LessonMaterialType.VIDEO && (
-          <Field label={t('lessons.materials.fields.videoUrl')} error={vmsg(errors.videoUrl)}>
-            {(id) => (
-              <Input
-                id={id}
-                type="url"
-                inputMode="url"
-                placeholder="https://"
-                value={d.videoUrl}
-                onChange={(e) => set({ videoUrl: e.target.value })}
-              />
+          <div className="grid gap-3">
+            <div
+              role="radiogroup"
+              aria-label={t('lessons.materials.video.source')}
+              className="flex flex-wrap gap-2"
+            >
+              {(['upload', 'link'] as const).map((src) => (
+                <Button
+                  key={src}
+                  type="button"
+                  size="sm"
+                  role="radio"
+                  aria-checked={d.videoSource === src}
+                  variant={d.videoSource === src ? 'default' : 'outline'}
+                  onClick={() => set({ videoSource: src })}
+                >
+                  {t(`lessons.materials.video.${src}`)}
+                </Button>
+              ))}
+            </div>
+            {d.videoSource === 'upload' ? (
+              <div className="grid gap-2">
+                <VideoUploadField
+                  value={
+                    d.videoKey
+                      ? { key: d.videoKey, sizeBytes: d.sizeBytes, name: d.videoName || null }
+                      : null
+                  }
+                  onUploaded={(v) =>
+                    set({
+                      videoKey: v.key,
+                      mimeType: v.mimeType,
+                      sizeBytes: v.sizeBytes,
+                      videoName: v.originalName,
+                      videoStreamUrl: '',
+                    })
+                  }
+                  onRemove={() =>
+                    set({
+                      videoKey: '',
+                      mimeType: '',
+                      sizeBytes: null,
+                      videoName: '',
+                      videoStreamUrl: '',
+                    })
+                  }
+                />
+                {d.videoStreamUrl && d.videoKey ? (
+                  <div className="aspect-video max-w-md overflow-hidden rounded-lg border bg-black">
+                    <ProtectedVideo src={d.videoStreamUrl} title={d.title} />
+                  </div>
+                ) : null}
+                {errors.videoUrl && (
+                  <p role="alert" className="text-destructive text-sm">
+                    {t('lessons.materials.video.required')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Field label={t('lessons.materials.fields.videoUrl')} error={vmsg(errors.videoUrl)}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://"
+                    value={d.videoUrl}
+                    onChange={(e) => set({ videoUrl: e.target.value })}
+                  />
+                )}
+              </Field>
             )}
-          </Field>
+          </div>
         )}
       </div>
       <DialogFooter>

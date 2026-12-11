@@ -11,9 +11,9 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="shadow-lift rounded-3xl">
       <CardHeader>
-        <h1 className="text-xl font-semibold leading-none">{title}</h1>
+        <h1 className="text-2xl font-extrabold leading-tight">{title}</h1>
         {subtitle && <CardDescription>{subtitle}</CardDescription>}
       </CardHeader>
       <CardContent>{children}</CardContent>

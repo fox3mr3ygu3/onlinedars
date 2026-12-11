@@ -131,7 +131,7 @@ systemctl restart docker
 usermod -aG docker "$DEPLOY_USER"
 
 # Docker-published ports bypass ufw. Only Caddy publishes ports (80/443) in
-# docker-compose.prod.yml, so this is fine - never publish postgres/redis/minio ports.
+# docker-compose.prod.yml, so this is fine - never publish postgres/redis ports.
 
 log "app directory"
 install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$DEPLOY_DIR" "$DEPLOY_DIR/backups" "$DEPLOY_DIR/scripts" "$DEPLOY_DIR/caddy"

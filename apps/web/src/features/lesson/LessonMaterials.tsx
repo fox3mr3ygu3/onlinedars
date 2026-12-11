@@ -5,6 +5,7 @@ import { Download, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LessonMaterialView } from '@/lib/api/learning-types';
 import { formatBytes, toEmbedUrl } from './content';
+import { ProtectedVideo } from './ProtectedVideo';
 import { RichText } from './RichText';
 
 function isSafeUrl(url: string | null): url is string {
@@ -25,6 +26,7 @@ export function LessonMaterial({ material: m }: { material: LessonMaterialView }
             alt={m.title ?? ''}
             className="w-full rounded-lg border"
             loading="lazy"
+            decoding="async"
           />
           {m.title ? (
             <figcaption className="text-muted-foreground mt-2 text-sm">{m.title}</figcaption>
@@ -54,6 +56,18 @@ export function LessonMaterial({ material: m }: { material: LessonMaterialView }
         </a>
       ) : null;
     case LessonMaterialType.VIDEO: {
+      if (m.videoStreamUrl?.startsWith('/')) {
+        return (
+          <figure>
+            <div className="aspect-video overflow-hidden rounded-lg border bg-black">
+              <ProtectedVideo src={m.videoStreamUrl} title={m.title} />
+            </div>
+            {m.title ? (
+              <figcaption className="text-muted-foreground mt-2 text-sm">{m.title}</figcaption>
+            ) : null}
+          </figure>
+        );
+      }
       if (!isSafeUrl(m.videoUrl)) return null;
       const embed = toEmbedUrl(m.videoUrl);
       return (

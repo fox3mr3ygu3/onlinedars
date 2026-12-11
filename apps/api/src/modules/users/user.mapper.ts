@@ -3,7 +3,15 @@ import type { User } from '@prisma/client';
 
 export type PublicUserFields = Pick<
   User,
-  'id' | 'email' | 'phone' | 'fullName' | 'role' | 'avatarUrl' | 'phoneVerifiedAt' | 'createdAt'
+  | 'id'
+  | 'email'
+  | 'phone'
+  | 'fullName'
+  | 'role'
+  | 'avatarUrl'
+  | 'phoneVerifiedAt'
+  | 'profileCompletedAt'
+  | 'createdAt'
 >;
 
 export const publicUserSelect = {
@@ -14,6 +22,7 @@ export const publicUserSelect = {
   role: true,
   avatarUrl: true,
   phoneVerifiedAt: true,
+  profileCompletedAt: true,
   createdAt: true,
 } as const;
 
@@ -27,6 +36,7 @@ export function toAuthUser(u: PublicUserFields): AuthUser {
     role: u.role,
     avatarUrl: u.avatarUrl,
     phoneVerified: u.phoneVerifiedAt !== null,
+    profileComplete: u.profileCompletedAt !== null,
     createdAt: u.createdAt.toISOString(),
   };
 }

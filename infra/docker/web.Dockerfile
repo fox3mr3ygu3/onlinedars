@@ -31,8 +31,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # The browser talks to the API on the same origin (Caddy routes /api/* to the api container),
 # so this is environment-independent and one image serves staging and production.
 ARG NEXT_PUBLIC_API_URL=/api/v1
+# Comma-separated origins whose uploads Next may resize (S3 public URL, API /files origin) of
+# every environment this image is deployed to. Empty = covers load unoptimised.
+ARG NEXT_PUBLIC_IMAGE_HOSTS=
 ARG APP_VERSION=dev
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    NEXT_PUBLIC_IMAGE_HOSTS=${NEXT_PUBLIC_IMAGE_HOSTS} \
     NEXT_PUBLIC_APP_VERSION=${APP_VERSION} \
     NODE_ENV=production
 # Turbo builds every workspace dependency first (build dependsOn ^build), e.g. packages/shared
@@ -52,6 +56,10 @@ WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+# Daily server-error files (error.<date>.log, src/lib/server/error-log.ts). The prod compose
+# bind-mounts this folder to /opt/onlinedars/logs/web so the files outlive deploys.
+RUN mkdir -p /app/logs && chown node:node /app/logs
+ENV LOG_DIR=/app/logs
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

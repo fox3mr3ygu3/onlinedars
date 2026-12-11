@@ -10,6 +10,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { OwnershipModule } from './common/ownership/ownership.service';
 import { AppConfig } from './config/app-config';
 import { ConfigModule } from './config/config.module';
+import { perAccountTracker, perIpTracker, RATE_LIMITS } from './common/throttle-tracker';
 import { AppLoggerModule } from './config/logger.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -29,6 +30,7 @@ import { DirectionsModule } from './modules/directions/directions.module';
 import { FaqModule } from './modules/faq/faq.module';
 import { FilesModule } from './modules/files/files.module';
 import { LessonsModule } from './modules/lessons/lessons.module';
+import { MediaModule } from './modules/media/media.module';
 import { ModulesModule } from './modules/modules/modules.module';
 import { PracticesModule } from './modules/practices/practices.module';
 import { QuestionsModule } from './modules/questions/questions.module';
@@ -47,7 +49,11 @@ import { PrismaModule } from './prisma/prisma.module';
     ThrottlerModule.forRootAsync({
       inject: [AppConfig],
       useFactory: (config: AppConfig) => ({
-        throttlers: [{ name: 'default', ttl: 60_000, limit: 20 }],
+        // See common/throttle-tracker.ts: per IP + account, plus a generous per-IP ceiling.
+        throttlers: [
+          { name: 'default', ...RATE_LIMITS.perAccount, getTracker: perAccountTracker },
+          { name: 'ip', ...RATE_LIMITS.perIp, getTracker: perIpTracker },
+        ],
         skipIf: () => config.isTest,
       }),
     }),
@@ -75,6 +81,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PracticesModule,
     QuestionsModule,
     FilesModule,
+    MediaModule,
     SettingsModule,
   ],
   providers: [

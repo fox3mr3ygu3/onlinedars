@@ -2,12 +2,17 @@
  * Live preview of a certificate template. Placeholders use `{{name}}`. The real PDF is rendered
  * server-side (backend-learning); keep the placeholder list in sync with its template engine.
  */
+import { SINO_CERTIFICATE_HTML } from '@onlinedars/shared';
+
 export const CERTIFICATE_PLACEHOLDERS = [
   'fullName',
   'courseTitle',
+  'startDate',
   'issueDate',
+  'hours',
   'certificateId',
   'verifyUrl',
+  'qrCode',
   'backgroundImageUrl',
 ] as const;
 export type CertificatePlaceholder = (typeof CERTIFICATE_PLACEHOLDERS)[number];
@@ -24,11 +29,12 @@ const escapeHtml = (s: string) =>
 
 /** Replaces `{{ key }}` with HTML-escaped sample values; unknown placeholders are left as-is. */
 export function renderCertificatePreview(html: string, data: PreviewData): string {
-  return html.replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (whole, key: string) =>
-    (CERTIFICATE_PLACEHOLDERS as readonly string[]).includes(key)
+  return html.replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (whole, name: string) => {
+    const key = name === 'issuedAt' ? 'issueDate' : name; // the server accepts both names
+    return (CERTIFICATE_PLACEHOLDERS as readonly string[]).includes(key)
       ? escapeHtml(data[key as CertificatePlaceholder])
-      : whole,
-  );
+      : whole;
+  });
 }
 
 /** Placeholders the template doesn't use (shown as a hint; fullName etc. are required by the rules). */
@@ -40,35 +46,26 @@ export function missingPlaceholders(html: string): CertificatePlaceholder[] {
     'certificateId',
     'verifyUrl',
   ];
-  return required.filter((k) => !new RegExp(`\\{\\{\\s*${k}\\s*\\}\\}`).test(html));
+  const uses = (k: string) => new RegExp(`\\{\\{\\s*${k}\\s*\\}\\}`).test(html);
+  return required.filter((k) => {
+    if (k === 'issueDate') return !uses('issueDate') && !uses('issuedAt');
+    // The QR code carries the verify link, so a template may show either.
+    if (k === 'verifyUrl') return !uses('verifyUrl') && !uses('qrCode');
+    return !uses(k);
+  });
 }
 
-export const DEFAULT_CERTIFICATE_HTML = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8" />
-<style>
-  @page { size: A4 landscape; margin: 0; }
-  body { margin: 0; font-family: Georgia, serif; color: #1e293b; }
-  .page { width: 297mm; height: 210mm; box-sizing: border-box; padding: 24mm; text-align: center;
-    background: #fff url('{{backgroundImageUrl}}') center / cover no-repeat; }
-  h1 { font-size: 40px; margin: 0 0 12mm; letter-spacing: 2px; }
-  .name { font-size: 34px; font-weight: bold; margin: 8mm 0; }
-  .course { font-size: 22px; }
-  .meta { position: absolute; bottom: 20mm; left: 24mm; right: 24mm; display: flex;
-    justify-content: space-between; font-size: 13px; }
-</style>
-</head>
-<body>
-  <div class="page">
-    <h1>SERTIFIKAT</h1>
-    <div class="name">{{fullName}}</div>
-    <div class="course">«{{courseTitle}}» kursini muvaffaqiyatli tamomladi</div>
-    <div class="meta">
-      <span>Sana: {{issueDate}}</span>
-      <span>ID: {{certificateId}}</span>
-      <span>{{verifyUrl}}</span>
-    </div>
-  </div>
-</body>
-</html>`;
+/** New templates start from the Sino Education certificate (same HTML the server uses). */
+export const DEFAULT_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;
+
+/** The academy's certificate image; templates without their own background are printed on it. */
+export const DEFAULT_CERTIFICATE_BACKGROUND = '/brand/sino-certificate-bg.jpg';
+
+/** Stand-in for {{qrCode}} in the preview (the real PDF gets a scannable code of verifyUrl). */
+export const SAMPLE_QR_CODE =
+  'data:image/svg+xml;base64,' +
+  btoa(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/>' +
+      '<path d="M1 1h7v7H1zM13 1h7v7h-7zM1 13h7v7H1z" fill="none" stroke="#000" stroke-width="1.6"/>' +
+      '<path d="M3 3h3v3H3zM15 3h3v3h-3zM3 15h3v3H3zM10 2h2v2h-2zM10 10h2v2h-2zM14 11h2v2h-2zM16 15h3v2h-3zM11 16h2v3h-2z"/></svg>',
+  );

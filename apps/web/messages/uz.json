@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "OnlineDars",
+    "appName": "Sino Education",
     "loading": "Yuklanmoqda...",
     "save": "Saqlash",
     "cancel": "Bekor qilish",
@@ -8,7 +8,7 @@
     "back": "Orqaga"
   },
   "meta": {
-    "title": "OnlineDars — onlayn ta'lim platformasi",
+    "title": "Sino Education — onlayn ta'lim platformasi",
     "description": "Kurslarni o'rganing, amaliyot bajaring, imtihon topshiring va sertifikat oling."
   },
   "nav": {
@@ -18,16 +18,15 @@
     "teachers": "O'qituvchilar",
     "faq": "Savol-javob",
     "login": "Kirish",
-    "register": "Ro'yxatdan o'tish",
     "cabinet": "Kabinet",
     "admin": "Boshqaruv paneli",
     "logout": "Chiqish"
   },
   "home": {
-    "heroTitle": "Bilimingizni OnlineDars bilan oshiring",
+    "heroTitle": "Bilimingizni Sino Education bilan oshiring",
     "heroSubtitle": "Darslar, interaktiv amaliyotlar va tasdiqlangan sertifikat — barchasi bir joyda.",
     "browseCourses": "Kurslarni ko'rish",
-    "startFree": "Ro'yxatdan o'tish",
+    "startFree": "Kirish",
     "metaTitle": "Onlayn kurslar, amaliyot va sertifikat",
     "stepsTitle": "Qanday ishlaydi",
     "step1Title": "Kursni tanlang",
@@ -42,41 +41,34 @@
     "coursesAll": "Barcha kurslar",
     "coursesEmpty": "Kurslar tez orada qo'shiladi.",
     "ctaTitle": "Bugun o'rganishni boshlang",
-    "ctaText": "Ro'yxatdan o'ting, kursni tanlang va kirish so'rang.",
-    "ctaButton": "Ro'yxatdan o'tish",
+    "ctaText": "Kursni tanlang va kirish so'rang: hisob va kursga kirishni administrator ochib beradi.",
+    "ctaButton": "Kurslarni ko'rish",
     "verifyTitle": "Sertifikatni tekshirish",
-    "verifyText": "Sertifikat ID raqamini kiriting va uning haqiqiyligini tekshiring."
+    "verifyText": "Sertifikat ID raqamini kiriting va uning haqiqiyligini tekshiring.",
+    "heroKicker": "Onlayn ta'lim platformasi",
+    "visualLesson": "Joriy dars",
+    "visualLessonTitle": "Veb-dasturlash: 3-dars",
+    "visualPractice": "Amaliyot natijasi",
+    "visualPracticeScore": "6/6 to'g'ri",
+    "visualWeek": "Haftalik faollik",
+    "visualCertificate": "Sertifikat tayyor",
+    "visualCertificateText": "PDF · noyob ID",
+    "stepLabel": "{n}-qadam"
   },
   "auth": {
     "loginTitle": "Tizimga kirish",
     "loginSubtitle": "Hisobingizga kiring va o'qishni davom ettiring",
-    "loginPlaceholder": "Email yoki telefon raqam",
-    "loginHint": "masalan: ali@example.com yoki +998 90 123 45 67",
+    "loginPlaceholder": "Login",
     "password": "Parol",
     "submitLogin": "Kirish",
     "noAccount": "Hisobingiz yo'qmi?",
-    "haveAccount": "Hisobingiz bormi?",
+    "noAccountHint": "Hisobni administrator ochib beradi — login va parolni undan oling.",
     "forgotLink": "Parolni unutdingizmi?",
-    "registerTitle": "Ro'yxatdan o'tish",
-    "registerSubtitle": "Bir necha soniyada hisob yarating",
-    "registerLink": "Ro'yxatdan o'tish",
-    "loginLink": "Kirish",
-    "byEmail": "Email orqali",
-    "byPhone": "Telefon orqali",
     "fullName": "To'liq ism",
     "email": "Email",
     "phone": "Telefon raqam",
-    "phonePlaceholder": "+998 90 123 45 67",
     "passwordHint": "Kamida 8 ta belgi",
-    "submitRegister": "Ro'yxatdan o'tish",
-    "sendCode": "SMS kod yuborish",
-    "otpTitle": "SMS kodni kiriting",
-    "otpSent": "{phone} raqamiga 6 xonali kod yuborildi.",
     "otpCode": "SMS kod",
-    "resendCode": "Kodni qayta yuborish",
-    "resendIn": "Qayta yuborish: {seconds} s",
-    "changePhone": "Raqamni o'zgartirish",
-    "submitVerify": "Tasdiqlash",
     "forgotTitle": "Parolni tiklash",
     "forgotSubtitle": "Hisobingizdagi telefon raqamga tasdiqlash kodi yuboriladi",
     "forgotSubmit": "Kod yuborish",
@@ -93,7 +85,7 @@
   "catalog": {
     "title": "Kurslar katalogi",
     "subtitle": "Yo'nalish bo'yicha saralang yoki nom bo'yicha qidiring",
-    "metaDescription": "OnlineDars'dagi barcha onlayn kurslar: qidiruv va yo'nalish bo'yicha saralash.",
+    "metaDescription": "Sino Education'dagi barcha onlayn kurslar: qidiruv va yo'nalish bo'yicha saralash.",
     "searchPlaceholder": "Kurs nomini kiriting",
     "searchLabel": "Qidiruv",
     "searchButton": "Qidirish",
@@ -156,18 +148,50 @@
       "enrolledTitle": "Siz bu kursga yozilgansiz",
       "openCourse": "Kursni ochish",
       "sent": "So'rov yuborildi. Administrator tasdiqlashini kuting.",
-      "loadError": "Holatni yuklab bo'lmadi. Sahifani yangilang."
-    }
+      "loadError": "Holatni yuklab bo'lmadi. Sahifani yangilang.",
+      "needsApproval": "Administrator ruxsati kerak",
+      "enrolledText": "Kurs kabinetingizda ochiq. Darslarni davom ettirishingiz mumkin."
+    },
+    "duration": "Davomiyligi",
+    "durationHM": "{h} soat {m} daq",
+    "durationH": "{h} soat",
+    "practicesCount": "{count} mashq",
+    "instructor": "O'qituvchi",
+    "practices": "Mashqlar",
+    "material_VIDEO": "Video",
+    "material_TEXT": "Matn",
+    "material_IMAGE": "Rasm",
+    "material_FILE": "Fayl",
+    "lessonPractices": "4 ta mashq",
+    "lessonState": {
+      "completed": "Tugallandi",
+      "current": "Joriy dars",
+      "locked": "Yopiq",
+      "open": "Ochiq"
+    },
+    "moduleDone": "{done}/{total} tugallandi",
+    "moduleProgressLabel": "{title} moduli bo'yicha o'zlashtirish",
+    "yourProgress": "Sizning o'zlashtirishingiz",
+    "progressLessons": "{done}/{total} dars tugallandi",
+    "continueLearning": "O'qishni davom ettirish",
+    "startLearning": "O'qishni boshlash",
+    "certificatePreview": "Sertifikat namunasi",
+    "certificateHeading": "Sertifikat",
+    "certificateCompleted": "kursini muvaffaqiyatli tamomladi",
+    "certificateHint": "Imtihondan o'tgach PDF sertifikat beriladi: ism-familiya, sana, noyob ID va tekshirish havolasi bilan.",
+    "certificateName": "Ism Familiya",
+    "heroIllustration": "Kurs muqovasi",
+    "modulesCount": "{count, plural, other {# ta modul}}"
   },
   "teachers": {
     "title": "O'qituvchilar",
     "subtitle": "Kurslarimizni tajribali mutaxassislar tayyorlagan",
-    "metaDescription": "OnlineDars kurslarini olib boruvchi o'qituvchilar.",
+    "metaDescription": "Sino Education kurslarini olib boruvchi o'qituvchilar.",
     "empty": "O'qituvchilar ro'yxati tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.",
     "directionsTitle": "Yo'nalishlar",
     "directionsSubtitle": "O'zingizni qiziqtirgan sohani tanlang",
-    "directionsMetaDescription": "OnlineDars'dagi ta'lim yo'nalishlari.",
+    "directionsMetaDescription": "Sino Education'dagi ta'lim yo'nalishlari.",
     "directionsEmpty": "Yo'nalishlar tez orada qo'shiladi.",
     "directionCourses": "{count, plural, =0 {Kurslar tez orada} other {# ta kurs}}",
     "directionOpen": "Kurslarni ko'rish"
@@ -175,14 +199,14 @@
   "faq": {
     "title": "Ko'p beriladigan savollar",
     "subtitle": "Javob topa olmadingizmi? Biz bilan bog'laning.",
-    "metaDescription": "OnlineDars haqida ko'p beriladigan savollar va javoblar.",
+    "metaDescription": "Sino Education haqida ko'p beriladigan savollar va javoblar.",
     "empty": "Savollar tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."
   },
   "verify": {
     "title": "Sertifikatni tekshirish",
     "subtitle": "Sertifikatdagi ID raqamni kiriting",
-    "metaDescription": "OnlineDars sertifikatining haqiqiyligini tekshiring.",
+    "metaDescription": "Sino Education sertifikatining haqiqiyligini tekshiring.",
     "codeLabel": "Sertifikat ID",
     "codePlaceholder": "masalan: OD-2026-000123",
     "submit": "Tekshirish",
@@ -199,7 +223,7 @@
     "checkAnother": "Boshqa sertifikatni tekshirish"
   },
   "publicLayout": {
-    "brand": "OnlineDars",
+    "brand": "Sino Education",
     "home": "Bosh sahifa",
     "courses": "Kurslar",
     "directions": "Yo'nalishlar",
@@ -212,6 +236,7 @@
     "admin": "Boshqaruv paneli",
     "logout": "Chiqish",
     "profile": "Profil: {name}",
+    "myProfile": "Mening profilim",
     "openMenu": "Menyuni ochish",
     "closeMenu": "Menyuni yopish",
     "mainNav": "Asosiy menyu",
@@ -220,7 +245,7 @@
     "footerLearn": "O'qish",
     "footerHelp": "Yordam",
     "footerAccount": "Hisob",
-    "copyright": "© {year} OnlineDars. Barcha huquqlar himoyalangan.",
+    "copyright": "© {year} Sino Education. Barcha huquqlar himoyalangan.",
     "notFoundTitle": "Sahifa topilmadi",
     "notFoundText": "Siz qidirgan sahifa mavjud emas yoki ko'chirilgan.",
     "goHome": "Bosh sahifaga"
@@ -546,7 +571,24 @@
           "image": "Rasm",
           "videoUrl": "Video havolasi (YouTube, Vimeo yoki to'g'ridan-to'g'ri havola)"
         },
-        "saved": "Material saqlandi"
+        "saved": "Material saqlandi",
+        "video": {
+          "source": "Video manbasi",
+          "upload": "Fayl yuklash",
+          "link": "Havola",
+          "label": "Video fayl (yopiq)",
+          "choose": "Videoni tanlash",
+          "replace": "Boshqa video yuklash",
+          "remove": "Olib tashlash",
+          "uploading": "Yuklanmoqda: {percent}%",
+          "uploaded": "Video yuklandi",
+          "uploadedVideo": "Yuklangan video",
+          "private": "yopiq video",
+          "hint": "MP4 yoki WebM, {max} gacha. Video ochiq havolasiz saqlanadi: uni faqat shu darsga kirish huquqi bor talabalar ko'radi.",
+          "wrongType": "Faqat MP4 yoki WebM video yuklash mumkin",
+          "tooLarge": "Video juda katta (eng ko'pi {max})",
+          "required": "Video faylni yuklang"
+        }
       },
       "previewBadge": "Bepul ko'rish"
     },
@@ -691,11 +733,23 @@
     "students": {
       "title": "Talabalar",
       "searchPlaceholder": "Ism, telefon yoki email bo'yicha qidirish",
+      "create": "Talaba qo'shish",
+      "createTitle": "Yangi talaba",
+      "createSubmit": "Talabani yaratish",
+      "created": "Talaba yaratildi. Login va parolni unga bering.",
+      "createHint": "Faqat administrator hisob ochadi: ro'yxatdan o'tish yopiq. Faqat login va parol majburiy. Ism va telefonni talaba birinchi kirganda o'zi kiritadi.",
+      "usernameHint": "Lotin harfi bilan boshlanadi: harflar, raqamlar, nuqta, _ yoki -. Masalan: ali.valiyev",
+      "password": "Boshlang'ich parol",
+      "passwordHint": "Kamida 8 ta belgi. Talaba keyin profilida o'zgartira oladi.",
+      "courses": "Kirish beriladigan kurslar",
+      "coursesHint": "Talaba faqat belgilangan kurslarni o'qiy oladi. Keyin talaba sahifasida qo'shish yoki bekor qilish mumkin.",
+      "noCourses": "Hali kurslar yo'q",
       "fields": {
         "fullName": "F.I.Sh.",
+        "username": "Login",
         "phone": "Telefon",
         "email": "Email",
-        "createdAt": "Ro'yxatdan o'tgan",
+        "createdAt": "Yaratilgan",
         "lastLoginAt": "Oxirgi kirish",
         "enrollments": "Kurslar",
         "status": "Holati",
@@ -726,7 +780,15 @@
       },
       "passed": "O'tdi",
       "failed": "O'tmadi",
-      "blocked": "Bloklangan"
+      "blocked": "Bloklangan",
+      "fullNameHint": "Ixtiyoriy. Bo'sh qoldirilsa, talaba ismini o'zi kiritadi.",
+      "profileIncomplete": "Talaba hali ismini kiritmagan",
+      "resetPassword": "Parolni tiklash",
+      "resetPasswordTitle": "Yangi parol: {login}",
+      "resetPasswordHint": "Talaba barcha qurilmalardan chiqariladi va endi faqat shu parol bilan kira oladi. Yangi parolni unga bering.",
+      "newPassword": "Yangi parol",
+      "resetPasswordSubmit": "Parolni o'rnatish",
+      "resetPasswordDone": "Yangi parol o'rnatildi. Uni talabaga bering."
     },
     "accessRequests": {
       "title": "Kirish so'rovlari",
@@ -856,7 +918,8 @@
     "required": "Majburiy maydon",
     "email": "Email noto'g'ri",
     "phone": "Telefon raqam noto'g'ri (+998 XX XXX XX XX)",
-    "login": "Email yoki telefon raqamni kiriting",
+    "login": "Loginni to'g'ri kiriting",
+    "username": "Login 3–32 belgi: lotin harfi bilan boshlanadi, keyin harflar, raqamlar, nuqta, _ yoki -",
     "emailOrPhone": "Email yoki telefon raqam kiriting",
     "otp": "Kod 6 ta raqamdan iborat",
     "otpRequired": "SMS kodni kiriting",
@@ -871,7 +934,8 @@
     "trueFalseOptions": "To'g'ri/Noto'g'ri savolida 2 ta variant va 1 ta to'g'ri javob bo'ladi",
     "noBlanks": "Matnda '{{0}}' kabi bo'sh joy belgisi yo'q",
     "blankWithoutAnswer": "Har bir bo'sh joy uchun javob kiriting",
-    "blankIndex": "Javob mavjud bo'sh joyga tegishli emas"
+    "blankIndex": "Javob mavjud bo'sh joyga tegishli emas",
+    "video": "Videoni qaytadan yuklang"
   },
   "errors": {
     "INTERNAL_ERROR": "Kutilmagan xatolik. Birozdan so'ng qayta urinib ko'ring.",
@@ -884,6 +948,7 @@
     "INVALID_CREDENTIALS": "Login yoki parol noto'g'ri",
     "ACCOUNT_DISABLED": "Hisobingiz bloklangan",
     "EMAIL_TAKEN": "Bu email bilan hisob mavjud",
+    "USERNAME_TAKEN": "Bu login band, boshqasini tanlang",
     "PHONE_TAKEN": "Bu telefon raqam bilan hisob mavjud",
     "REFRESH_TOKEN_INVALID": "Sessiya tugadi. Qaytadan kiring.",
     "REFRESH_TOKEN_REUSED": "Xavfsizlik uchun sessiya yopildi. Qaytadan kiring.",
@@ -916,7 +981,8 @@
     "COURSE_NOT_AVAILABLE": "Bu kursga hozircha so'rov yuborib bo'lmaydi",
     "ACCESS_REQUEST_PENDING": "So'rovingiz allaqachon yuborilgan va ko'rib chiqilmoqda",
     "ACCESS_REQUEST_NOT_FOUND": "So'rov topilmadi",
-    "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan"
+    "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan",
+    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi."
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -943,7 +1009,9 @@
     "next": "Keyingi dars",
     "videoUnsupported": "Brauzeringiz videoni qo'llab-quvvatlamaydi",
     "videoTitle": "Dars videosi",
-    "noPractices": "Bu darsda amaliyotlar yo'q"
+    "noPractices": "Bu darsda amaliyotlar yo'q",
+    "videoLoading": "Video yuklanmoqda",
+    "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring."
   },
   "practice": {
     "back": "Darsga qaytish",
@@ -1096,6 +1164,22 @@
     "currentPassword": "Joriy parol",
     "newPassword": "Yangi parol",
     "passwordChanged": "Parol o'zgartirildi",
-    "phoneHint": "Telefon raqamni o'zgartirish uchun qo'llab-quvvatlash xizmatiga murojaat qiling"
+    "phoneHint": "Telefon raqam bilan ham tizimga kirishingiz va parolni SMS orqali tiklashingiz mumkin. Yangi raqam tasdiqlanmagan bo'ladi.",
+    "completeTitle": "Profilingizni to'ldiring",
+    "completeHint": "To'liq ismingizni kiriting (u sertifikatga yoziladi). Telefon raqam ixtiyoriy. Shundan keyin kurslarga o'tishingiz mumkin.",
+    "passwordHint": "Kamida 8 ta belgi. Boshqa qurilmalardagi seanslar yopiladi."
+  },
+  "language": {
+    "label": "Til",
+    "uz": "O'zbekcha",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "errorPage": {
+    "title": "Nimadir noto'g'ri ketdi",
+    "description": "Sahifani ochishda xatolik yuz berdi. Qaytadan urinib ko'ring yoki keyinroq qayting.",
+    "retry": "Qayta urinish",
+    "home": "Bosh sahifaga",
+    "code": "Xato kodi: {code}"
   }
 }

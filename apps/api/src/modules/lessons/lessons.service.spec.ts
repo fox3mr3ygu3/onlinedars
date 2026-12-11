@@ -135,7 +135,17 @@ describe('lesson materials', () => {
     ).toMatchObject({ content: '<p>Salom</p>', videoUrl: null, fileUrl: null });
     expect(
       materialData({ type: 'VIDEO', videoUrl: 'https://youtu.be/x', content: 'ignored' }),
-    ).toMatchObject({ content: null, videoUrl: 'https://youtu.be/x' });
+    ).toMatchObject({ content: null, videoUrl: 'https://youtu.be/x', videoKey: null });
+  });
+
+  it('materialData: an uploaded private video replaces the link; other types drop the key', () => {
+    const videoKey = 'videos/2026/12/0123456789abcdef0123456789abcdef.mp4';
+    expect(
+      materialData({ type: 'VIDEO', videoKey, videoUrl: 'https://youtu.be/x', sizeBytes: 9 }),
+    ).toMatchObject({ videoKey, videoUrl: null, sizeBytes: 9 });
+    expect(materialData({ type: 'TEXT', content: '<p>x</p>', videoKey })).toMatchObject({
+      videoKey: null,
+    });
   });
 
   it('updateMaterial re-validates the merged material (VIDEO without url fails)', async () => {

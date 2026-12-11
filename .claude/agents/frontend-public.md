@@ -1,6 +1,6 @@
 ---
 name: frontend-public
-description: OnlineDars Next.js public site: landing, catalog, course page, teachers, FAQ, auth pages, checkout, certificate verify page.
+description: OnlineDars Next.js public site: landing, catalog, course page, teachers, FAQ, sign-in pages, access requests on the course page, certificate verify page.
 skills:
   - onlinedars-stack
 ---

@@ -23,7 +23,7 @@ export function FillBlankQuestion({
   const parts = splitBlankPrompt(question.prompt);
 
   return (
-    <p className="text-base leading-10">
+    <p className="text-lg font-medium leading-[3rem]">
       {parts.map((p, i) => {
         if (p.kind === 'text') return <Fragment key={i}>{p.text}</Fragment>;
         const current = value.blanks?.[p.index] ?? '';
@@ -46,14 +46,17 @@ export function FillBlankQuestion({
               spellCheck={false}
               onChange={(e) => onChange(setBlank(value, p.index, e.target.value, count))}
               className={cn(
-                'border-input h-9 w-36 rounded-md border-b-2 bg-transparent px-2 text-base outline-none',
-                'focus-visible:border-primary focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                reviewState === 'correct' && 'border-green-600 bg-green-50',
-                reviewState === 'wrong' && 'border-red-600 bg-red-50',
+                'border-input bg-tint h-10 w-36 rounded-xl border-2 px-3 text-base font-medium outline-none transition-colors',
+                'focus-visible:border-primary focus-visible:bg-card focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                reviewState === 'correct' &&
+                  'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40',
+                reviewState === 'wrong' && 'border-red-500 bg-red-50 dark:bg-red-950/40',
               )}
             />
             {reviewState === 'wrong' && accepted ? (
-              <span className="text-xs leading-5 text-green-800">{accepted.join(' / ')}</span>
+              <span className="text-xs font-semibold leading-5 text-emerald-700">
+                {accepted.join(' / ')}
+              </span>
             ) : null}
           </span>
         );

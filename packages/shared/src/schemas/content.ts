@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CourseLevel, CourseStatus, LessonMaterialType, QuestionType } from '../enums';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
+import { VIDEO_KEY_RE } from './files';
 
 const title = z.string().trim().min(2).max(200);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -93,6 +94,14 @@ export const lessonMaterialInputSchema = z
     mimeType: optionalText(128),
     sizeBytes: z.number().int().min(0).nullable().optional(),
     videoUrl: urlOrNull,
+    /** Uploaded video in private storage (POST /admin/files/video); used instead of `videoUrl`. */
+    videoKey: z
+      .string()
+      .trim()
+      .regex(VIDEO_KEY_RE, { message: 'validation.video' })
+      .nullable()
+      .optional()
+      .or(z.literal('').transform(() => null)),
   })
   .superRefine((v, ctx) => {
     if (v.type === LessonMaterialType.TEXT && !v.content) {
@@ -101,7 +110,7 @@ export const lessonMaterialInputSchema = z
     if ((v.type === LessonMaterialType.IMAGE || v.type === LessonMaterialType.FILE) && !v.fileUrl) {
       ctx.addIssue({ code: 'custom', path: ['fileUrl'], message: 'validation.required' });
     }
-    if (v.type === LessonMaterialType.VIDEO && !v.videoUrl) {
+    if (v.type === LessonMaterialType.VIDEO && !v.videoUrl && !v.videoKey) {
       ctx.addIssue({ code: 'custom', path: ['videoUrl'], message: 'validation.required' });
     }
   });
