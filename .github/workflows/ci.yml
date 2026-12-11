@@ -180,7 +180,6 @@ jobs:
   playwright-fullstack:
     name: Playwright full-stack (acceptance)
     # Spec §13 acceptance flows against the real API + Postgres + Redis (no API mocks).
-    # Payment callbacks are sent by the tests with the test-only provider keys below.
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:

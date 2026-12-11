@@ -18,8 +18,10 @@ Newest entry first. Each session adds one entry before ending, so work can conti
   `global-error.tsx` with the digest as an error code; `SENTRY_ENVIRONMENT`. Docs: DEPLOYMENT
   "Logs", DECISIONS, USER_ACTIONS (Sentry).
 - Committed everything that was only on this PC (the 2026-12-10 entries below) on
-  `feat/launch-prep` and pushed. `.claude/launch.json` (PC-specific) and `offline-demo/` were left
-  uncommitted.
+  `feat/launch-prep` and pushed. `.claude/launch.json` (PC-specific) was left uncommitted.
+- Cleanup: deleted the offline demo, the unused `lib/auth/server.ts` helper, the unused
+  `@aws-sdk/client-s3` dependency, `public/.gitkeep`, and payment leftovers in the stack skill,
+  agent descriptions, PR template, CI comment and k6 config.
 - Tests: shared 25, API unit 410, web 205, lint + typecheck clean. Built API run in production mode
   wrote 500s to `error.*.log` with stack traces and redacted the auth header. Web production build
   not run locally (another session's dev server was using `.next`); CI builds the images.

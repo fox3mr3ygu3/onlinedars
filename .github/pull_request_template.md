@@ -14,7 +14,7 @@
 ## Checklist
 
 - [ ] Stays inside my agent's owned paths (`docs/TASKS.md`), or the request is noted there
-- [ ] Business rules from `CLAUDE.md` still hold (4x6, server-side auth/grading, payment callbacks only)
+- [ ] Business rules from `CLAUDE.md` still hold (4x6, server-side auth/grading, admin-only course access)
 - [ ] No secrets, `.env` or dumps committed; new env vars added to `.env.example`
 - [ ] New UI text is in `apps/web/messages/uz.json`
 - [ ] Prisma migration included and backward-compatible (expand -> migrate -> contract)

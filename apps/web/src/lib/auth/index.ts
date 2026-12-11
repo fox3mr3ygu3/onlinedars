@@ -26,8 +26,8 @@
  *   `logout()` (best-effort API call, always clears locally). Callers navigate afterwards
  *   (`roleHome(user.role)` or a validated `safeNextPath(next)`).
  *
- * Server components: `getServerRoleHint()` from `@/lib/auth/server` (role hint only — server code
- * cannot make authenticated API calls).
+ * Server code cannot make authenticated API calls: the refresh cookie is scoped to /api/v1/auth
+ * and the access token lives only in browser memory.
  *
  * Routing helpers: `resolveRouteAccess`, `roleHome`, `safeNextPath`, `loginRedirect`, `ROLE_COOKIE`.
  */

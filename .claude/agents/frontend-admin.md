@@ -1,6 +1,6 @@
 ---
 name: frontend-admin
-description: OnlineDars Next.js admin panel: content editors with 4x6 counters, exams, certificate templates, students, payments, reports, settings.
+description: OnlineDars Next.js admin panel: content editors with 4x6 counters, exams, certificate templates, students, access requests, reports, settings.
 skills:
   - onlinedars-stack
 ---
