@@ -59,6 +59,9 @@ Deploy jobs are **skipped** until the repo variable for that environment exists,
 1. Prepare the server: `infra/scripts/server-setup.sh` (see its header). Point DNS for `SITE_DOMAIN` and `FILES_DOMAIN` at it.
 2. Repo → Settings → Secrets and variables → Actions → **Variables** (repository level, not secret):
    `STAGING_HOST`, `STAGING_URL` (e.g. `https://staging.onlinedars.uz`), later `PRODUCTION_HOST`, `PRODUCTION_URL`.
+   Optional `STAGING_DOMAIN` / `PRODUCTION_DOMAIN`: a hostname that overrides `SITE_DOMAIN`, `WEB_URL` and
+   `FILES_PUBLIC_URL` from `ENV_FILE` on deploy, so the address can change without editing the secret
+   (e.g. `185-196-219-82.sslip.io` while a new domain waits for the registry). Keep `*_URL` in step with it.
 3. Repo → Settings → Environments → `staging` and `production`, each with **secrets**:
    | Secret                                   | Value                                                                           |
    | ---------------------------------------- | ------------------------------------------------------------------------------- |

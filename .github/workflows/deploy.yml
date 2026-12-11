@@ -124,6 +124,7 @@ jobs:
           registry-user: ${{ secrets.GHCR_USER }}
           registry-token: ${{ secrets.GHCR_TOKEN }}
           image-tag: ${{ env.IMAGE_TAG }}
+          site-domain: ${{ vars.STAGING_DOMAIN }}
           health-url: ${{ env.DEPLOY_URL }}
           backup: 'false'
           telegram-bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -163,6 +164,7 @@ jobs:
           registry-user: ${{ secrets.GHCR_USER }}
           registry-token: ${{ secrets.GHCR_TOKEN }}
           image-tag: ${{ env.IMAGE_TAG }}
+          site-domain: ${{ vars.PRODUCTION_DOMAIN }}
           health-url: ${{ env.DEPLOY_URL }}
           backup: 'true'
           telegram-bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
