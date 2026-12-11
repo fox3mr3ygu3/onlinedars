@@ -10,11 +10,20 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+First production release (Sino Education, https://sino-mededu.uz).
+
 ### Added
 
-- CI on every push and pull request: lint, typecheck, unit tests, API e2e against Postgres 16 + Redis 7, migration and drift check, build, Docker image build check, Playwright smoke (once `e2e/` exists), dependency audit.
-- Deploy pipeline: images for web, api and worker pushed to GHCR; staging deploy on merge to `main`; production deploy on `v*` tags with manual approval; health check and automatic rollback; manual redeploy of any tag.
-- Production Docker images (multi-stage, non-root) and a Docker Compose stack with Caddy (HTTPS), Postgres, Redis and MinIO on an internal network.
-- Server hardening, deploy, rollback and pre-deploy backup scripts; restore guide.
-- k6 load tests for catalog browsing, an exam-submit spike and payment callbacks.
+- Public site: landing, course catalog with search and filters, directions, course pages with "request access", teachers, FAQ, public certificate check at `/verify/{certificateId}`. UI in Uzbek (default), Russian and English.
+- Student cabinet: dashboard, my courses, lessons (private videos streamed only to enrolled students), 4 practices × 6 questions per lesson (multiple choice, true/false, matching, fill in the blank, image-based), final exam with server-side grading, results, PDF certificates with QR verify link, access requests, notifications, profile.
+- Admin panel: dashboard, courses, modules, lessons, practices and questions with 4×6 counters, exams, certificate templates, students (create, grant/revoke course access, reset password), access requests (approve/reject with reason), reports, settings, audit log, own profile for staff.
+- Accounts are created only by an admin (no public sign-up). Only login and password are required; the student fills in their own name and phone on first sign-in, and cannot start the exam without a name.
+- Course access only by admin grant or an approved access request (no payments).
+- Error logging: daily-rotated log files on the server for web, api and worker (`/opt/onlinedars/logs`), optional Sentry, error pages with an error code.
+- CI on every push and pull request: lint, typecheck, unit tests, API e2e against Postgres 16 + Redis 7, migration and drift check, build, Docker image build check, Playwright smoke and acceptance tests, dependency audit.
+- Deploy pipeline: images for web, api and worker pushed to GHCR; staging deploy on merge to `main`; production deploy on `v*` tags with manual approval; pre-deploy backup, health check and automatic rollback; manual redeploy of any tag.
+- Production Docker images (multi-stage, non-root) and a Docker Compose stack with Caddy (HTTPS), Postgres and Redis on an internal network; uploads and videos on a local volume.
+- Server hardening, deploy, rollback and backup scripts; restore guide; k6 load tests.
 - Dependabot, pull request template and CODEOWNERS.
