@@ -21,16 +21,17 @@ platform/
 │   ├── HANDOFF.md                # session-by-session "where we stopped" log
 │   ├── DEPLOYMENT.md             # environments, CI/CD, backups, monitoring, scaling
 │   ├── DECISIONS.md              # architecture decisions log
+│   ├── DESIGN.md                 # UI design guide: tokens, components, rules
 │   └── api/                      # exported OpenAPI, route list
 ├── apps/
 │   ├── web/                      # Next.js 15 — all three panels
-│   │   ├── messages/uz.json      # i18n strings
+│   │   ├── messages/{uz,ru,en}.json  # i18n strings (same keys in all three)
 │   │   ├── public/
 │   │   └── src/
 │   │       ├── app/
 │   │       │   ├── (public)/             # /, /courses, /courses/[slug], /directions, /teachers, /faq
 │   │       │   │   └── verify/[certificateId]/   # public certificate check
-│   │       │   ├── (auth)/               # /login, /register, /forgot-password
+│   │       │   ├── (auth)/               # /login, /forgot-password (/register → /login)
 │   │       │   ├── (student)/cabinet/    # dashboard, courses, courses/[id]/lessons/[lessonId],
 │   │       │   │                         # practice/[practiceId], exam, results, certificates,
 │   │       │   │                         # requests, profile
@@ -94,4 +95,5 @@ platform/
 - Shared validation / enums (QuestionType, AccessRequestStatus, Role, CourseStatus) → `packages/shared`.
 - New API endpoint → `apps/api/src/modules/<domain>/` (controller, service, dto, `*.spec.ts`).
 - New page → `apps/web/src/app/<group>/...`; its components → `apps/web/src/features/<domain>/`.
-- New UI text → `apps/web/messages/uz.json`.
+- New UI text → `apps/web/messages/uz.json`, `ru.json` and `en.json` (same key in all three).
+- New UI → follow `docs/DESIGN.md` (tokens, card/button shapes, account bar order, no people/animal imagery).

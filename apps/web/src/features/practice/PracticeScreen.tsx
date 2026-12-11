@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ClipboardList, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { learningApi } from '@/lib/api/learning';
 import type { PracticeResult } from '@/lib/api/learning-types';
 import { cabinetRoutes, qk } from '../cabinet/routes';
-import { QueryBoundary, useErrorMessage } from '../cabinet/ui';
+import { BackLink, IconTile, Pill, QueryBoundary, useErrorMessage } from '../cabinet/ui';
 import { PracticePlayer } from './PracticePlayer';
 import { PracticeResultView } from './PracticeResultView';
 
@@ -51,26 +51,23 @@ export function PracticeScreen({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link
-        href={backHref}
-        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t('back')}
-      </Link>
+      <BackLink href={backHref}>{t('back')}</BackLink>
       <QueryBoundary query={query}>
         {(practice) => (
           <div className="space-y-6">
-            <header>
-              <h1 className="text-2xl font-semibold">{practice.title}</h1>
-              {practice.description ? (
-                <p className="text-muted-foreground mt-1">{practice.description}</p>
-              ) : null}
-              {practice.attempts.length > 0 ? (
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {t('attempts', { count: practice.attempts.length })}
-                </p>
-              ) : null}
+            <header className="flex items-start gap-4">
+              <IconTile icon={ClipboardList} size="lg" className="hidden sm:flex" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {practice.title}
+                </h1>
+                {practice.description ? (
+                  <p className="text-muted-foreground">{practice.description}</p>
+                ) : null}
+                {practice.attempts.length > 0 ? (
+                  <Pill icon={RotateCcw}>{t('attempts', { count: practice.attempts.length })}</Pill>
+                ) : null}
+              </div>
             </header>
             {result ? (
               <PracticeResultView

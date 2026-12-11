@@ -21,6 +21,7 @@ import {
   toPublicQuestion,
 } from './grading/public-question';
 import { isLessonComplete, isPracticePassed, type PracticeOutcome } from './progress.logic';
+import { withVideoStream } from '../media/media-url';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
@@ -128,6 +129,7 @@ export class ProgressService {
           mimeType: true,
           sizeBytes: true,
           videoUrl: true,
+          videoKey: true,
           position: true,
         },
       }),
@@ -165,7 +167,7 @@ export class ProgressService {
       durationMinutes: lesson.durationMinutes,
       courseId,
       moduleId: lesson.moduleId,
-      materials,
+      materials: materials.map(withVideoStream),
       practices: practices.map((p) => {
         const mine = attempts.filter((a) => a.practiceId === p.id);
         const best = mine.reduce<number | null>(

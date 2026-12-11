@@ -47,6 +47,7 @@ function questionCreate(q: SeedQuestion, position: number) {
 }
 
 async function upsertUser(
+  username: string,
   email: string,
   fullName: string,
   role: Role,
@@ -55,8 +56,9 @@ async function upsertUser(
 ) {
   return prisma.user.upsert({
     where: { email },
-    update: { role, fullName, isActive: true },
+    update: { role, fullName, username, isActive: true },
     create: {
+      username,
       email,
       phone: phone ?? null,
       fullName,
@@ -71,9 +73,22 @@ async function upsertUser(
 async function main(): Promise<void> {
   const passwordHash = await argon2.hash(seedPassword(), { type: argon2.argon2id });
 
-  const admin = await upsertUser('admin@onlinedars.uz', 'Administrator', Role.ADMIN, passwordHash);
-  await upsertUser('content@onlinedars.uz', 'Kontent Menejer', Role.CONTENT_MANAGER, passwordHash);
+  const admin = await upsertUser(
+    'admin',
+    'admin@onlinedars.uz',
+    'Administrator',
+    Role.ADMIN,
+    passwordHash,
+  );
+  await upsertUser(
+    'content',
+    'content@onlinedars.uz',
+    'Kontent Menejer',
+    Role.CONTENT_MANAGER,
+    passwordHash,
+  );
   const student = await upsertUser(
+    'student',
     'student@onlinedars.uz',
     'Talaba Demo',
     Role.STUDENT,
@@ -216,7 +231,7 @@ async function main(): Promise<void> {
   }
 
   const settings: Record<string, Prisma.InputJsonValue> = {
-    'platform.name': 'OnlineDars',
+    'platform.name': 'Sino Education',
     'platform.supportPhone': '+998 71 000 00 00',
   };
   for (const [key, value] of Object.entries(settings)) {

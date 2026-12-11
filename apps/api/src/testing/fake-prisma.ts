@@ -103,6 +103,7 @@ export function createFakePrisma() {
       role: 'STUDENT',
       isActive: true,
       avatarUrl: null,
+      username: null,
       email: null,
       phone: null,
       emailVerifiedAt: null,
@@ -111,7 +112,7 @@ export function createFakePrisma() {
       createdAt: now(),
       updatedAt: now(),
     }),
-    ['email', 'phone'],
+    ['username', 'email', 'phone'],
   );
   const session: Table = new Table(
     () => ({

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { QuestionType } from '../enums';
-import { registerSchema, loginSchema } from './auth';
+import { loginSchema, otpRequestSchema } from './auth';
+import { createStudentSchema } from './learning';
 import { courseInputSchema, questionInputSchema, blankIndexesIn } from './content';
-import { normalizeUzPhone, parseLoginIdentifier } from './identity';
+import { loginIdentifierWhere, normalizeUzPhone, parseLoginIdentifier } from './identity';
 import { createAccessRequestSchema, rejectAccessRequestSchema } from './access-requests';
 
 describe('identity helpers', () => {
@@ -13,52 +14,76 @@ describe('identity helpers', () => {
     expect(normalizeUzPhone('12345')).toBeNull();
   });
 
-  it('detects email vs phone logins', () => {
+  it('detects username vs email vs phone logins', () => {
+    expect(parseLoginIdentifier(' Ali.Valiyev ')).toEqual({
+      kind: 'username',
+      username: 'ali.valiyev',
+    });
     expect(parseLoginIdentifier(' Ali@Example.UZ ')).toEqual({
       kind: 'email',
       email: 'ali@example.uz',
     });
     expect(parseLoginIdentifier('90 123 45 67')).toEqual({ kind: 'phone', phone: '+998901234567' });
-    expect(parseLoginIdentifier('not-valid')).toBeNull();
+    expect(parseLoginIdentifier('+998901234567')).toEqual({
+      kind: 'phone',
+      phone: '+998901234567',
+    });
+    expect(parseLoginIdentifier('ab')).toBeNull();
+    expect(parseLoginIdentifier('1abc')).toBeNull();
+    expect(parseLoginIdentifier('ali valiyev')).toBeNull();
+  });
+
+  it('builds the lookup for each kind of login', () => {
+    expect(loginIdentifierWhere({ kind: 'username', username: 'ali' })).toEqual({
+      username: 'ali',
+    });
+    expect(loginIdentifierWhere({ kind: 'email', email: 'a@b.uz' })).toEqual({ email: 'a@b.uz' });
+    expect(loginIdentifierWhere({ kind: 'phone', phone: '+998901234567' })).toEqual({
+      phone: '+998901234567',
+    });
   });
 });
 
 describe('auth schemas', () => {
-  it('requires email or phone', () => {
+  it('rejects an unparseable login', () => {
+    expect(loginSchema.safeParse({ login: 'ab', password: 'x' }).success).toBe(false);
+    expect(loginSchema.safeParse({ login: 'ali valiyev', password: 'x' }).success).toBe(false);
+    expect(loginSchema.safeParse({ login: 'ali', password: 'x' }).success).toBe(true);
+  });
+
+  it('only allows phone-verification OTPs (no public sign-up)', () => {
+    expect(otpRequestSchema.safeParse({ phone: '901234567', purpose: 'REGISTER' }).success).toBe(
+      false,
+    );
     expect(
-      registerSchema.safeParse({ fullName: 'Ali Valiyev', password: 'secret123' }).success,
-    ).toBe(false);
+      otpRequestSchema.safeParse({ phone: '901234567', purpose: 'VERIFY_PHONE' }).success,
+    ).toBe(true);
+  });
+});
+
+describe('createStudentSchema (admin creates accounts)', () => {
+  const base = { fullName: 'Ali Valiyev', username: 'ali', password: 'secret123' };
+
+  it('requires a valid login; email and phone are optional', () => {
+    const { username: _omit, ...noLogin } = base;
+    expect(createStudentSchema.safeParse(noLogin).success).toBe(false);
+    expect(createStudentSchema.safeParse({ ...base, username: '9ali' }).success).toBe(false);
+    expect(createStudentSchema.safeParse({ ...base, username: 'a b c' }).success).toBe(false);
+    expect(createStudentSchema.parse({ ...base, username: ' Ali_V ' }).username).toBe('ali_v');
+    expect(createStudentSchema.safeParse(base).success).toBe(true);
   });
 
-  it('requires an OTP for phone sign-up', () => {
-    const r = registerSchema.safeParse({
-      fullName: 'Ali',
-      phone: '901234567',
-      password: 'secret123',
-    });
-    expect(r.success).toBe(false);
-    const ok = registerSchema.parse({
-      fullName: 'Ali',
-      phone: '901234567',
-      password: 'secret123',
-      otpCode: '123456',
-    });
-    expect(ok.phone).toBe('+998901234567');
-  });
-
-  it('lowercases emails', () => {
-    const r = registerSchema.parse({ fullName: 'Ali', email: 'ALI@X.UZ', password: 'secret123' });
+  it('normalises the login and needs no OTP for a phone', () => {
+    const r = createStudentSchema.parse({ ...base, phone: '901234567', email: 'ALI@X.UZ' });
+    expect(r.phone).toBe('+998901234567');
     expect(r.email).toBe('ali@x.uz');
+    expect(r.courseIds).toEqual([]);
   });
 
   it('rejects short passwords', () => {
     expect(
-      registerSchema.safeParse({ fullName: 'Ali', email: 'a@b.uz', password: '123' }).success,
+      createStudentSchema.safeParse({ ...base, email: 'a@b.uz', password: '123' }).success,
     ).toBe(false);
-  });
-
-  it('rejects an unparseable login', () => {
-    expect(loginSchema.safeParse({ login: 'abc', password: 'x' }).success).toBe(false);
   });
 });
 

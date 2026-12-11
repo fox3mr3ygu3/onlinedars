@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_COURSE } from '../prisma/seed-data';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
+import { createUserAndLogin } from './users';
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const RUN = `acr${Date.now()}`;
@@ -42,25 +43,21 @@ describe.skipIf(!hasDb)('access requests e2e', () => {
     const course = await prisma.course.findUniqueOrThrow({ where: { slug: DEMO_COURSE.slug } });
     courseId = course.id;
 
+    const roles = {
+      s1: Role.STUDENT,
+      s2: Role.STUDENT,
+      admin: Role.ADMIN,
+      manager: Role.CONTENT_MANAGER,
+    } as const;
     for (const who of ['s1', 's2', 'admin', 'manager'] as const) {
-      const res = await http
-        .post('/api/v1/auth/register')
-        .send({ fullName: `Test ${who}`, email: email(who), password: PASSWORD })
-        .expect(201);
-      ids[who] = res.body.user.id;
-    }
-    await prisma.user.update({ where: { id: ids.admin }, data: { role: Role.ADMIN } });
-    await prisma.user.update({
-      where: { id: ids.manager },
-      data: { role: Role.CONTENT_MANAGER },
-    });
-    // Log in again so the tokens carry the new roles.
-    for (const who of ['s1', 's2', 'admin', 'manager'] as const) {
-      const res = await http
-        .post('/api/v1/auth/login')
-        .send({ login: email(who), password: PASSWORD })
-        .expect(200);
-      tokens[who] = res.body.accessToken;
+      const body = await createUserAndLogin(app, http, prisma, {
+        fullName: `Test ${who}`,
+        email: email(who),
+        password: PASSWORD,
+        role: roles[who],
+      });
+      ids[who] = body.user.id;
+      tokens[who] = body.accessToken;
     }
   });
 

@@ -26,7 +26,9 @@ export function createStorage(
   env: NodeJS.ProcessEnv = process.env,
 ): StorageService {
   const driver = chooseDriver(env);
-  const filesBase = `${config.env.API_URL.replace(/\/+$/, '')}/files`;
+  const filesBase = (
+    config.env.FILES_PUBLIC_URL ?? `${config.env.API_URL.replace(/\/+$/, '')}/files`
+  ).replace(/\/+$/, '');
   switch (driver) {
     case 's3':
       return new S3StorageService({

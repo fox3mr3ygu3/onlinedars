@@ -39,18 +39,25 @@ $C exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --cl
 curl -fsS https://<domain>/api/v1/health
 ```
 
-## 2. Restore files (MinIO)
+## 2. Restore files (uploads volume)
 
-Bucket data is synced off-server by the nightly job. To bring it back:
+Uploaded images, lesson files, videos and certificate PDFs are in the `onlinedars_uploads` volume.
+`infra/backup/files_backup.sh` packs it nightly into `/var/backups/onlinedars/onlinedars-files-*.tar.gz`
+(and copies it off-server when `BACKUP_REMOTE` is set). Use the archive from the same night as the
+database dump:
 
 ```bash
-$C run --rm --entrypoint /bin/sh minio-init -c '
-  mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" &&
-  mc alias set remote "$BACKUP_S3_URL" "$BACKUP_S3_KEY" "$BACKUP_S3_SECRET" &&
-  mc mirror --overwrite remote/<backup-bucket>/minio/ local/'"$S3_BUCKET"'/'
+# a) If the archive is only off-server, fetch it first
+rclone copy "$BACKUP_REMOTE/onlinedars-files-<stamp>.tar.gz" /var/backups/onlinedars/
+
+# b) Stop the apps that write files, unpack, start again
+$C stop api worker
+docker run --rm -v onlinedars_uploads:/data -v /var/backups/onlinedars:/in:ro alpine:3 \
+  sh -c 'cd /data && tar xzf /in/onlinedars-files-<stamp>.tar.gz && chown -R 1000:1000 /data'
+$C start api worker
 ```
 
-(`BACKUP_S3_*` are the off-server storage credentials from the password manager; pass them with `-e`.)
+A missing certificate PDF is not a problem: it is made again the next time someone downloads it.
 
 ## 3. Restore test on staging (monthly)
 

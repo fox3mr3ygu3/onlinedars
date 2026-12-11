@@ -8,12 +8,10 @@ import {
   type LoginInput,
   type OtpRequestInput,
   OtpPurpose,
+  loginIdentifierWhere,
   parseLoginIdentifier,
-  type RegisterInput,
   type ResetPasswordInput,
-  Role,
 } from '@onlinedars/shared';
-import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { publicUserSelect, toAuthUser } from '../users/user.mapper';
@@ -39,51 +37,11 @@ export class AuthService {
     private readonly otp: OtpService,
   ) {}
 
-  async register(input: RegisterInput, meta: SessionMeta): Promise<AuthResult> {
-    const { email, phone } = input;
-    if (email && (await this.prisma.user.findUnique({ where: { email }, select: { id: true } }))) {
-      throw AppException.conflict(ErrorCode.EMAIL_TAKEN);
-    }
-    if (phone && (await this.prisma.user.findUnique({ where: { phone }, select: { id: true } }))) {
-      throw AppException.conflict(ErrorCode.PHONE_TAKEN);
-    }
-    if (phone) {
-      // Schema guarantees otpCode is present for phone sign-up.
-      await this.otp.verify(phone, OtpPurpose.REGISTER, input.otpCode ?? '');
-    }
-
-    const passwordHash = await this.passwords.hash(input.password);
-    let user;
-    try {
-      user = await this.prisma.user.create({
-        data: {
-          email: email ?? null,
-          phone: phone ?? null,
-          fullName: input.fullName,
-          passwordHash,
-          role: Role.STUDENT,
-          phoneVerifiedAt: phone ? new Date() : null,
-          lastLoginAt: new Date(),
-        },
-        select: publicUserSelect,
-      });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        const target = String((e.meta as { target?: unknown } | undefined)?.target ?? '');
-        throw AppException.conflict(
-          target.includes('phone') ? ErrorCode.PHONE_TAKEN : ErrorCode.EMAIL_TAKEN,
-        );
-      }
-      throw e;
-    }
-    return this.startSession(toAuthUser(user), meta);
-  }
-
   async login(input: LoginInput, meta: SessionMeta): Promise<AuthResult> {
     const id = parseLoginIdentifier(input.login);
     const user = id
       ? await this.prisma.user.findUnique({
-          where: id.kind === 'email' ? { email: id.email } : { phone: id.phone },
+          where: loginIdentifierWhere(id),
           select: { ...publicUserSelect, passwordHash: true, isActive: true },
         })
       : null;
@@ -167,7 +125,7 @@ export class AuthService {
     const id = parseLoginIdentifier(login);
     if (!id) return Promise.resolve(null);
     return this.prisma.user.findUnique({
-      where: id.kind === 'email' ? { email: id.email } : { phone: id.phone },
+      where: loginIdentifierWhere(id),
       select: { id: true, phone: true, isActive: true },
     });
   }

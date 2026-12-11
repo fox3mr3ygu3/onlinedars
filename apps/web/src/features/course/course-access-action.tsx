@@ -2,9 +2,10 @@
 
 import { AccessRequestStatus, ErrorCode } from '@onlinedars/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, KeyRound, Loader2, type LucideIcon, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormAlert, useApiErrorMessage } from '@/features/auth/form-bits';
 import { formatDate } from '@/features/admin/common/format';
@@ -12,9 +13,9 @@ import { cabinetRoutes } from '@/features/cabinet/routes';
 import { getCourseAccess, requestCourseAccess } from '@/lib/api/access';
 import { isApiError } from '@/lib/api/client';
 import { isStaff, loginRedirect, useSession } from '@/lib/auth';
+import { cn } from '@/lib/utils';
+import { courseAccessKey } from './course-access-keys';
 import { StaffEnrolNotice } from './student-only';
-
-export const courseAccessKey = (courseId: string) => ['me', 'course-access', courseId] as const;
 
 /**
  * The course page action. Anonymous → sign in to request; staff → notice (they can't enrol);
@@ -61,11 +62,14 @@ export function CourseAccessAction({
   }
   if (!user) {
     return (
-      <Button asChild size="lg" className="w-full">
-        <Link href={loginRedirect(`/courses/${courseSlug}`)} data-testid="course-cta">
-          {t('request')}
-        </Link>
-      </Button>
+      <div className="space-y-3">
+        <NeedsApproval />
+        <Button asChild size="lg" className="w-full">
+          <Link href={loginRedirect(`/courses/${courseSlug}`)} data-testid="course-cta">
+            {t('request')}
+          </Link>
+        </Button>
+      </div>
     );
   }
   if (isStaff(user.role)) return <StaffEnrolNotice />;
@@ -78,9 +82,9 @@ export function CourseAccessAction({
   if (enrolled) {
     return (
       <div className="space-y-3" data-testid="course-access-enrolled">
-        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-          {t('enrolledTitle')}
-        </p>
+        <Banner tone="success" icon={CheckCircle2} title={t('enrolledTitle')}>
+          {t('enrolledText')}
+        </Banner>
         <Button asChild size="lg" className="w-full">
           <Link href={cabinetRoutes.course(courseId)} data-testid="course-cta">
             {t('openCourse')}
@@ -92,42 +96,27 @@ export function CourseAccessAction({
 
   if (request?.status === AccessRequestStatus.PENDING) {
     return (
-      <div
-        role="status"
-        data-testid="course-access-pending"
-        className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40"
-      >
-        <p className="flex items-center gap-2 font-medium">
-          <Clock className="size-4 text-amber-600" aria-hidden />
-          {t('pendingTitle')}
-        </p>
-        <p className="text-muted-foreground">{t('pendingText')}</p>
-        <p className="text-muted-foreground text-xs">
-          {t('pendingSince', { date: formatDate(request.createdAt) })}
-        </p>
-      </div>
+      <Banner tone="warning" icon={Clock} title={t('pendingTitle')} testId="course-access-pending">
+        <p>{t('pendingText')}</p>
+        <p className="mt-1 text-xs">{t('pendingSince', { date: formatDate(request.createdAt) })}</p>
+      </Banner>
     );
   }
 
   const rejected = request?.status === AccessRequestStatus.REJECTED;
   return (
     <div className="space-y-3">
-      {rejected && (
-        <div
-          role="status"
-          data-testid="course-access-rejected"
-          className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950/40"
+      {rejected ? (
+        <Banner
+          tone="danger"
+          icon={XCircle}
+          title={t('rejectedTitle')}
+          testId="course-access-rejected"
         >
-          <p className="flex items-center gap-2 font-medium">
-            <XCircle className="size-4 text-red-600" aria-hidden />
-            {t('rejectedTitle')}
-          </p>
-          {request.decisionReason && (
-            <p className="text-muted-foreground">
-              {t('rejectedReason', { reason: request.decisionReason })}
-            </p>
-          )}
-        </div>
+          {request.decisionReason && t('rejectedReason', { reason: request.decisionReason })}
+        </Banner>
+      ) : (
+        <NeedsApproval />
       )}
       {ask.isError && <FormAlert>{apiMessage(ask.error)}</FormAlert>}
       <Button
@@ -144,6 +133,54 @@ export function CourseAccessAction({
   );
 }
 
+function NeedsApproval() {
+  const t = useTranslations('course.access');
+  return (
+    <Banner tone="info" icon={KeyRound} title={t('needsApproval')}>
+      {t('note')}
+    </Banner>
+  );
+}
+
+const tones = {
+  info: 'border-primary/25 bg-primary/5 [&_svg]:text-primary',
+  success:
+    'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 [&_svg]:text-emerald-600',
+  warning:
+    'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 [&_svg]:text-amber-600',
+  danger: 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/40 [&_svg]:text-red-600',
+} as const;
+
+/** Coloured access-state box: the student sees at a glance where they stand. */
+function Banner({
+  tone,
+  icon: Icon,
+  title,
+  testId,
+  children,
+}: {
+  tone: keyof typeof tones;
+  icon: LucideIcon;
+  title: string;
+  testId?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      data-testid={testId}
+      data-tone={tone}
+      className={cn('flex gap-3 rounded-xl border p-3.5 text-sm', tones[tone])}
+    >
+      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
+      <div className="min-w-0 space-y-1">
+        <p className="text-foreground font-semibold">{title}</p>
+        {children && <div className="text-muted-foreground">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
 function Placeholder() {
-  return <div className="bg-muted h-10 w-full animate-pulse rounded-md" aria-hidden />;
+  return <div className="bg-muted h-24 w-full animate-pulse rounded-xl" aria-hidden />;
 }

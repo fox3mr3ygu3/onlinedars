@@ -37,7 +37,7 @@ export class CertificatePdfProcessor implements OnModuleInit, OnModuleDestroy {
       { connection: redisConnectionFromUrl(url), concurrency: 2 },
     );
     this.worker.on('failed', (job, err) =>
-      this.logger.error(`certificate-pdf job ${job?.id ?? '?'} failed: ${err.message}`),
+      this.logger.error(`certificate-pdf job ${job?.id ?? '?'} failed: ${err.message}`, err.stack),
     );
     this.logger.log('certificate-pdf worker started');
   }

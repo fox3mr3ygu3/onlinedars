@@ -134,12 +134,24 @@ Kurs sahifasida uchta yorliq bor: **Asosiy**, **Dastur (modullar va darslar)**, 
 
 Dars sahifasida **Material qo'shish** tugmasi orqali qo'shiladi:
 
-| Turi  | Nima kiritiladi                               |
-| ----- | --------------------------------------------- |
-| Matn  | Formatlangan matn                             |
-| Rasm  | Rasm fayli                                    |
-| Fayl  | Yuklab olinadigan fayl (PDF va boshqalar)     |
-| Video | YouTube, Vimeo yoki to'g'ridan-to'g'ri havola |
+| Turi  | Nima kiritiladi                                                       |
+| ----- | --------------------------------------------------------------------- |
+| Matn  | Formatlangan matn                                                     |
+| Rasm  | Rasm fayli                                                            |
+| Fayl  | Yuklab olinadigan fayl (PDF va boshqalar)                             |
+| Video | Video fayl (yopiq) **yoki** YouTube, Vimeo, to'g'ridan-to'g'ri havola |
+
+**Yopiq video yuklash.** Material turi **Video** → **Fayl yuklash** → **Videoni tanlash**. MP4 yoki
+WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing.
+
+- Video ochiq havolasiz saqlanadi. Uni faqat shu darsga kirish huquqi bor talabalar ko'radi
+  (kursga yozilgan, kirish bekor qilinmagan, dars ochiq). Administrator va kontent menejer har
+  qanday videoni tekshirish uchun ko'ra oladi.
+- Talaba video manzilini nusxalab boshqaga yuborsa, u ochilmaydi: har bir so'rovda tizim kim
+  ko'rayotganini tekshiradi.
+- Talabaning kirishi bekor qilinsa yoki hisobi bloklansa, video 15 soniya ichida to'xtaydi.
+- **Bepul ko'rish** belgilangan darsning videosi hamma uchun ochiq.
+- Ekrandan yozib olishni hech bir tizim to'liq to'xtata olmaydi.
 
 ---
 
@@ -260,6 +272,15 @@ Har bir qaror haqida talabaga bildirishnoma boradi va qaror **Audit jurnali**ga 
 ---
 
 ## 14. Talabalar (faqat Administrator)
+
+> Saytda ro'yxatdan o'tish **yo'q**. Hisobni faqat Administrator ochadi; hisobi yo'q odam tizimga
+> kira olmaydi.
+
+**Yangi talaba qo'shish:** **Talabalar** → **Talaba qo'shish** → F.I.Sh., email va/yoki telefon
+raqam (login), **Boshlang'ich parol** (kamida 8 ta belgi) → **Kirish beriladigan kurslar**ni
+belgilang → **Talabani yaratish**. Talaba darhol tanlangan kurslarni ko'radi. Login va parolni
+talabaga o'zingiz bering; u parolni keyin profilida o'zgartira oladi. Hisob yaratilgani va har bir
+berilgan kurs **Audit jurnali**ga yoziladi (parol yozilmaydi).
 
 1. **Talabalar** bo'limida ism, telefon yoki email bo'yicha qidiring.
 2. Talabani ochsangiz: profil, **Kurslarga kirish**, **O'zlashtirish**, **Natijalar**,

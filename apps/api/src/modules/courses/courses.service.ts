@@ -11,6 +11,7 @@ import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { iso, paged } from './content.utils';
+import { withVideoStream } from '../media/media-url';
 
 /**
  * Public catalog. Only PUBLISHED courses are visible; inside a course only published lessons
@@ -50,6 +51,8 @@ const detailInclude = {
           durationMinutes: true,
           position: true,
           isPreview: true,
+          // Types only: the public outline shows an icon per kind, never material content.
+          materials: { select: { type: true } },
         },
       },
     },
@@ -105,7 +108,10 @@ export function toPublicCourseDetail(c: DetailRow): PublicCourseDetail {
       title: m.title,
       description: m.description,
       position: m.position,
-      lessons: m.lessons,
+      lessons: m.lessons.map(({ materials, ...l }) => ({
+        ...l,
+        materialTypes: [...new Set(materials.map((x) => x.type))],
+      })),
     })),
   };
 }
@@ -214,6 +220,7 @@ export class CoursesService {
             mimeType: true,
             sizeBytes: true,
             videoUrl: true,
+            videoKey: true,
             position: true,
           },
         },
@@ -221,6 +228,6 @@ export class CoursesService {
     });
     if (!row) throw AppException.notFound();
     const { module, materials, ...lesson } = row;
-    return { course: module.course, lesson, materials };
+    return { course: module.course, lesson, materials: materials.map(withVideoStream) };
   }
 }

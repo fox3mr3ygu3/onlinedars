@@ -5,9 +5,23 @@
  * - MemoryStorageService (tests)
  * Inject `StorageService`; never depend on a concrete driver.
  */
+import type { Readable } from 'node:stream';
+import { VIDEO_KEY_RE } from '@onlinedars/shared';
+
 export interface StoredObject {
   body: Buffer;
   contentType: string;
+}
+
+export interface ObjectInfo {
+  size: number;
+  contentType: string;
+}
+
+/** Inclusive byte range, already checked against the object's size. */
+export interface ByteRange {
+  start: number;
+  end: number;
 }
 
 export type StorageDriver = 's3' | 'local' | 'memory';
@@ -20,13 +34,28 @@ export abstract class StorageService {
   abstract get(key: string): Promise<StoredObject | null>;
   /** Deletes an object; deleting a missing key is not an error. */
   abstract delete(key: string): Promise<void>;
-  /** Public URL the browser can load the object from. */
+  /** Public URL the browser can load the object from (never for private `videos/` keys). */
   abstract publicUrl(key: string): string;
+  /** Stores a file from disk without loading it into memory (large uploads such as videos). */
+  abstract putFile(key: string, filePath: string, contentType: string): Promise<void>;
+  /** Size and content type, or null if the object does not exist. */
+  abstract stat(key: string): Promise<ObjectInfo | null>;
+  /** Streams a byte range of an existing object (used for video playback and seeking). */
+  abstract readRange(key: string, range: ByteRange): Promise<Readable>;
 }
 
 /** Keys look like `uploads/2026/11/<random>.<ext>` — validated before touching any driver. */
 export const STORAGE_KEY_RE = /^uploads\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.[a-z0-9]{1,8}$/;
 
+/**
+ * Private certificate PDFs: `certificates/OD-XXXX-XXXX-XXXX.pdf`. Never served publicly; only the
+ * owner downloads them through `GET /me/certificates/:id/pdf`.
+ */
+export const CERTIFICATE_KEY_RE = /^certificates\/OD-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}\.pdf$/;
+
+/** Public uploads (`uploads/…`), private videos (`videos/…`) or certificate PDFs; nothing else. */
 export function assertValidKey(key: string): void {
-  if (!STORAGE_KEY_RE.test(key)) throw new Error(`Invalid storage key: ${key}`);
+  if (!STORAGE_KEY_RE.test(key) && !VIDEO_KEY_RE.test(key) && !CERTIFICATE_KEY_RE.test(key)) {
+    throw new Error(`Invalid storage key: ${key}`);
+  }
 }

@@ -1,20 +1,6 @@
-import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
-import { AuthCard } from '@/features/auth/auth-card';
-import { RegisterForm } from '@/features/auth/register-form';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata() {
-  const t = await getTranslations('auth');
-  return { title: t('registerTitle') };
-}
-
-export default async function RegisterPage() {
-  const t = await getTranslations('auth');
-  return (
-    <AuthCard title={t('registerTitle')} subtitle={t('registerSubtitle')}>
-      <Suspense>
-        <RegisterForm />
-      </Suspense>
-    </AuthCard>
-  );
+/** There is no public sign-up (an admin creates accounts); old links land on the login page. */
+export default function RegisterPage() {
+  redirect('/login');
 }

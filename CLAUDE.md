@@ -1,7 +1,7 @@
 # OnlineDars — project context (auto-loaded every prompt)
 
-OnlineDars is an online learning platform (modelled on mohirdev.uz UX). A student registers,
-asks for a course (an admin grants access), studies lessons, completes interactive practices, passes a final exam and
+OnlineDars is an online learning platform (modelled on mohirdev.uz UX). An admin creates the student's account,
+the student asks for a course (an admin grants access), studies lessons, completes interactive practices, passes a final exam and
 receives a verifiable PDF certificate. Full spec (Uzbek): `docs/SPEC_uz.txt`.
 
 ## Repo location (read first)
@@ -25,7 +25,7 @@ receives a verifiable PDF certificate. Full spec (Uzbek): `docs/SPEC_uz.txt`.
 4. Lesson complete = material viewed + required practices done. Sequential unlocking of next lesson/module is a per-course admin setting.
 5. Final exam unlocks only after all required lessons are complete. Question count, time limit, pass score are admin-configured. Grading is server-side and automatic.
 6. Passing the exam auto-issues a PDF certificate: full name, course name, issue date, unique certificate ID, public verify URL `/verify/{certificateId}`.
-7. Roles: `ADMIN`, `CONTENT_MANAGER`, `STUDENT`. **Authorization is always checked on the server**; hiding UI is not enough. A student can only read their own data.
+7. Roles: `ADMIN`, `CONTENT_MANAGER`, `STUDENT`. **There is no public sign-up** (decided 2026-12-10): only an ADMIN creates accounts (`POST /admin/students`, choosing the student's login, first password and courses; students sign in with that login); nobody else can sign in. **Authorization is always checked on the server**; hiding UI is not enough. A student can only read their own data.
 8. Course access (decided 2026-11-24; replaces payments): **courses are never sold or self-enrolled.** Access is granted **only by an ADMIN**, either directly (student page → grant) or by approving a student's access request (`PENDING` → `APPROVED` | `REJECTED`, a rejection needs a reason the student sees). This applies to every course; courses have no price. Staff cannot request or enrol. Every grant, revoke, approval and rejection is written to the audit log and notifies the student. There is no Payme/Click, checkout, order or payment code.
 9. Correct answers are never sent to the client before submission.
 
@@ -35,9 +35,9 @@ Native mobile apps, live video/webinars, HR/ERP/warehouse/payroll, complex gamif
 
 ## Conventions
 
-- UI language: Uzbek (Latin) only in v1, but **all UI strings go through i18n** (`messages/uz.json`) — no hard-coded text.
+- UI languages (decided 2026-12-10): **Uzbek (Latin, default), Russian, English.** All UI strings go through i18n — add every new key to `apps/web/messages/uz.json`, `ru.json` and `en.json` (a unit test fails if keys or `{placeholders}` differ). No hard-coded text. Course content (titles, lessons, questions) is not translated. A client component that uses a new top-level namespace needs it in `apps/web/src/i18n/client-namespaces.ts` (a spec checks this).
 - Code, identifiers, commits, comments: English.
-- Mobile-first responsive; minimal, clean design.
+- Mobile-first responsive; minimal, clean design. Visual rules (colours, shapes, account bar, **no people or animals in the UI**): `docs/DESIGN.md`.
 - Stack, libraries and coding rules: see the `onlinedars-stack` skill (`.claude/skills/onlinedars-stack/SKILL.md`). Follow it; don't add new major dependencies without noting it in `docs/DECISIONS.md`.
 - Folder layout: `docs/STRUCTURE.md` (imported below). Put files where it says.
 - Work split / ownership per agent: `docs/TASKS.md`. Before starting work, find your agent's section and stay inside its owned paths.

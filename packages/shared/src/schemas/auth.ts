@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { OTP_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants';
 import { OtpPurpose, Role } from '../enums';
-import { emailSchema, loginIdentifierSchema, phoneSchema } from './identity';
+import { loginIdentifierSchema, phoneSchema } from './identity';
 
 export const passwordSchema = z
   .string()
@@ -16,26 +16,9 @@ export const otpCodeSchema = z
   .regex(new RegExp(`^[0-9]{${OTP_LENGTH}}$`), { message: 'validation.otp' });
 
 /**
- * Register with email and/or phone. A phone sign-up must carry the OTP code that was sent
- * to that phone (`POST /auth/otp/request` with purpose REGISTER).
+ * There is no public sign-up: only an ADMIN creates accounts (`POST /admin/students`,
+ * `createStudentSchema`). Visitors without an account cannot sign in.
  */
-export const registerSchema = z
-  .object({
-    fullName: fullNameSchema,
-    email: emailSchema.optional(),
-    phone: phoneSchema.optional(),
-    password: passwordSchema,
-    otpCode: otpCodeSchema.optional(),
-  })
-  .superRefine((v, ctx) => {
-    if (!v.email && !v.phone) {
-      ctx.addIssue({ code: 'custom', path: ['email'], message: 'validation.emailOrPhone' });
-    }
-    if (v.phone && !v.otpCode) {
-      ctx.addIssue({ code: 'custom', path: ['otpCode'], message: 'validation.otpRequired' });
-    }
-  });
-export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
   login: loginIdentifierSchema,
@@ -45,7 +28,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const otpRequestSchema = z.object({
   phone: phoneSchema,
-  purpose: z.enum([OtpPurpose.REGISTER, OtpPurpose.VERIFY_PHONE]),
+  purpose: z.enum([OtpPurpose.VERIFY_PHONE]),
 });
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
 
@@ -71,7 +54,7 @@ export const authUserSchema = z.object({
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
-/** Body of login / register / refresh responses. The refresh token is only in the httpOnly cookie. */
+/** Body of login / refresh responses. The refresh token is only in the httpOnly cookie. */
 export const authResponseSchema = z.object({
   accessToken: z.string(),
   expiresIn: z.number().int(),

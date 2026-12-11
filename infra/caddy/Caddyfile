@@ -1,5 +1,5 @@
-# Caddy: automatic HTTPS (Let's Encrypt) in front of web, api and file downloads.
-# SITE_DOMAIN / FILES_DOMAIN / ACME_EMAIL come from the server .env via docker-compose.prod.yml.
+# Caddy: automatic HTTPS (Let's Encrypt) in front of web and api (the api serves uploaded files).
+# SITE_DOMAIN / ACME_EMAIL come from the server .env via docker-compose.prod.yml.
 
 {
 	email {$ACME_EMAIL}
@@ -22,8 +22,17 @@
 	import security_headers
 	encode zstd gzip
 
+	# Lesson video uploads (admin): up to 2 GB, written to a temp file by the API.
+	handle /api/v1/admin/files/video {
+		request_body {
+			max_size 2GB
+		}
+		reverse_proxy api:4000
+	}
+
 	# API (/api/v1/...) on the same origin as the web app,
 	# so auth cookies stay first-party and the web image is environment-independent.
+	# Private lesson videos stream from /api/v1/media/... after an access check per request.
 	handle /api/* {
 		request_body {
 			max_size 50MB
@@ -48,18 +57,3 @@
 	}
 }
 
-# Presigned downloads/uploads for lesson files, images and certificate PDFs.
-# The original Host header is passed through (Caddy's default), which presigned S3 signatures need:
-# the api must sign URLs against S3_PUBLIC_URL (https://FILES_DOMAIN).
-# No X-Frame-Options here so certificate PDFs can be previewed in an iframe on the site.
-{$FILES_DOMAIN} {
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		-Server
-	}
-	request_body {
-		max_size 200MB
-	}
-	reverse_proxy minio:9000
-}

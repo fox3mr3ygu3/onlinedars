@@ -27,7 +27,7 @@ export function configureApp(app: INestApplication): void {
   const doc = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
-      .setTitle('OnlineDars API')
+      .setTitle('Sino Education API')
       .setVersion('1.0')
       .addBearerAuth()
       .addCookieAuth(REFRESH_COOKIE_NAME)

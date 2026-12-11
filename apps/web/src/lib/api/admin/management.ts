@@ -1,5 +1,6 @@
 import type {
   CertificateTemplateInput,
+  CreateStudentInput,
   DirectionInput,
   ExamConfigInput,
   FaqInput,
@@ -117,6 +118,9 @@ export const getActivityReport = async (r: ReportRange = {}) =>
 // ---------- students ----------
 export const listStudents = (q: { search?: string; page?: number; pageSize?: number } = {}) =>
   adminFetch<Paginated<AdminStudentListItem>>(`/admin/students${qs({ ...q })}`);
+/** ADMIN creates a student account with course access (the only way to get an account). */
+export const createStudent = (body: CreateStudentInput) =>
+  adminFetch<AdminStudentListItem>('/admin/students', { method: 'POST', body });
 export const getStudent = (id: string) => adminFetch<AdminStudentDetail>(`/admin/students/${id}`);
 export const grantEnrollment = (studentId: string, courseId: string) =>
   adminFetch<void>(`/admin/students/${studentId}/enrollments`, {

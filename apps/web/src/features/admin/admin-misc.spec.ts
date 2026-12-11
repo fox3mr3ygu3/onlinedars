@@ -5,6 +5,7 @@ import {
   renderCertificatePreview,
   missingPlaceholders,
   DEFAULT_CERTIFICATE_HTML,
+  SAMPLE_QR_CODE,
 } from './certificates/preview';
 import { dateInputToIso, formatDateTime } from './common/format';
 import { courseFieldFor, emptyCourseForm, slugify, toCourseInput } from './courses/courseFormModel';
@@ -37,6 +38,8 @@ describe('admin messages', () => {
       course: 'x',
       student: 'x',
       date: 'x',
+      percent: 1,
+      max: 'x',
     };
     for (const k of keys(messages.admin)) {
       expect(() => t(k as never, values as never), k).not.toThrow();
@@ -83,12 +86,39 @@ describe('certificate preview', () => {
     const out = renderCertificatePreview(html, {
       fullName: '<script>x</script>',
       courseTitle: 'Python',
+      startDate: '',
       issueDate: '',
+      hours: '',
       certificateId: '',
       verifyUrl: '',
+      qrCode: '',
       backgroundImageUrl: '',
     });
     expect(out).toBe('<p>&lt;script&gt;x&lt;/script&gt; — Python {{unknown}}</p>');
+  });
+
+  it('fills the new fields and treats {{issuedAt}} as {{issueDate}}', () => {
+    const out = renderCertificatePreview(
+      '{{startDate}}-{{issuedAt}} {{hours}} <img src="{{qrCode}}">',
+      {
+        fullName: '',
+        courseTitle: '',
+        startDate: '03.08.2026',
+        issueDate: '17.08.2026',
+        hours: '72',
+        certificateId: '',
+        verifyUrl: '',
+        qrCode: SAMPLE_QR_CODE,
+        backgroundImageUrl: '',
+      },
+    );
+    expect(out).toBe(`03.08.2026-17.08.2026 72 <img src="${SAMPLE_QR_CODE}">`);
+  });
+
+  it('a QR code counts as showing the verify link', () => {
+    expect(
+      missingPlaceholders('{{fullName}}{{courseTitle}}{{issuedAt}}{{certificateId}}{{qrCode}}'),
+    ).toEqual([]);
   });
 
   it('default template contains every required placeholder', () => {

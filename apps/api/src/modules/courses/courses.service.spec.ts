@@ -44,8 +44,24 @@ const courseRow = () => ({
       description: null,
       position: 1,
       lessons: [
-        { id: 'l1', title: 'Dars 1', summary: null, durationMinutes: 10, position: 1 },
-        { id: 'l2', title: 'Dars 2', summary: null, durationMinutes: null, position: 2 },
+        {
+          id: 'l1',
+          title: 'Dars 1',
+          summary: null,
+          durationMinutes: 10,
+          position: 1,
+          isPreview: false,
+          materials: [{ type: 'VIDEO' }, { type: 'TEXT' }, { type: 'VIDEO' }],
+        },
+        {
+          id: 'l2',
+          title: 'Dars 2',
+          summary: null,
+          durationMinutes: null,
+          position: 2,
+          isPreview: false,
+          materials: [],
+        },
       ],
     },
     // Module with no published lessons is hidden from the program.
@@ -120,6 +136,18 @@ describe('public catalog', () => {
     }
     // The Prisma query itself must not load practices either.
     expect(JSON.stringify(prisma.course.findFirst.mock.calls[0]![0])).not.toContain('practices');
+  });
+
+  it('course detail lists each lesson material types once, never material content', async () => {
+    prisma.course.findFirst.mockResolvedValue(courseRow());
+    const d = await service.getPublicBySlug('python');
+    expect(d.modules[0]!.lessons.map((l) => l.materialTypes)).toEqual([['VIDEO', 'TEXT'], []]);
+    const keys = allKeys(d);
+    for (const k of ['materials', 'content', 'videoUrl', 'fileUrl', 'fileKey']) {
+      expect(keys.has(k)).toBe(false);
+    }
+    const select = JSON.stringify(prisma.course.findFirst.mock.calls[0]![0]);
+    expect(select).toContain('"materials":{"select":{"type":true}}');
   });
 
   it('course detail also resolves by id (links may carry the course id), still PUBLISHED only', async () => {

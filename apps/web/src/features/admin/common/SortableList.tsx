@@ -85,7 +85,7 @@ export function SortableList<T extends { id: string }>({
             }}
             onKeyDown={(e) => onKey(e, index, false)}
             className={cn(
-              'bg-card flex items-start gap-2 rounded-md border p-2 sm:p-3',
+              'bg-card hover:border-primary/30 flex items-start gap-2 rounded-xl border p-2 transition-colors sm:p-3',
               dragIndex === index && 'opacity-50',
               overIndex === index && dragIndex !== index && 'ring-primary ring-2',
             )}

@@ -14,8 +14,8 @@ Staging and production are separate servers (or at least separate databases, sto
 
 - **Data residency:** Uzbek law is understood to require personal data of Uzbek citizens to be stored on servers in Uzbekistan. **Confirm this with legal counsel**, then pick a local cloud or data-center provider for production.
 - Start with **one Linux VPS** (Ubuntu LTS, 4–8 vCPU, 8–16 GB RAM, SSD) per environment.
-- Run everything with **Docker Compose**: `caddy` (HTTPS reverse proxy, automatic Let's Encrypt), `web`, `api`, `worker` (BullMQ jobs), `postgres`, `redis`, `minio`.
-- DNS: `onlinedars.uz` → the server. Caddy serves web and API on the **same origin** (`/api/*` → api container), and `files.onlinedars.uz` → MinIO for presigned downloads. Same-origin keeps auth cookies first-party and lets one web image serve staging and production (`NEXT_PUBLIC_API_URL=/api/v1`).
+- Run everything with **Docker Compose**: `caddy` (HTTPS reverse proxy, automatic Let's Encrypt), `web`, `api`, `worker` (BullMQ jobs), `postgres`, `redis`. Uploaded files, lesson videos and certificate PDFs are stored on the server disk in the `uploads` volume shared by `api` and `worker` (`STORAGE_DRIVER=local`); MinIO was dropped because its images are no longer published. A provider's S3 can replace the volume later (`STORAGE_DRIVER=s3`, see `infra/docker/prod.env.example`).
+- DNS: `onlinedars.uz` → the server. Caddy serves web and API on the **same origin** (`/api/*` → api container); files are served by the api under `/api/v1/files/…` (`FILES_PUBLIC_URL`), private videos and certificate PDFs only after an access check. One DNS name is enough. Same-origin keeps auth cookies first-party and lets one web image serve staging and production (`NEXT_PUBLIC_API_URL=/api/v1`).
 
 ## CI (GitHub Actions — `.github/workflows/ci.yml`)
 
@@ -72,22 +72,50 @@ Deploy jobs are **skipped** until the repo variable for that environment exists,
 
 ## Backups
 
-- Nightly `pg_dump` (compressed) plus MinIO bucket sync, copied **off-server** (a second provider or location). Keep 7 daily, 4 weekly and 6 monthly copies.
+- Nightly `scripts/pg_dump.sh` (database) and `scripts/files_backup.sh` (uploads volume), copied **off-server** with rclone when `BACKUP_REMOTE` is set (a second provider or location). Cron lines are at the top of each script. Keep 7 daily, 4 weekly and 6 monthly copies. Restore: `infra/scripts/RESTORE.md`.
 - Back up before every production deploy.
 - **Practise a restore monthly** on staging, and write down how long it takes.
 
 ## Monitoring & alerts
 
-- **Sentry** (web + api + worker): errors with release tags.
+- **Sentry** (web server + browser, api, worker): errors with release tags. Off until `SENTRY_DSN` is set in the server `.env`. One Sentry project is enough: each event has a `service` tag (`web`, `web-browser`, `api`, `worker`) and `SENTRY_ENVIRONMENT` (`staging` / `production`) tells the servers apart. The DSN is read at runtime, so the same image works everywhere (browser stack traces stay minified: no source-map upload yet).
 - **Uptime monitor** (e.g. UptimeRobot or Better Stack) on `/` and `/health`. Alerts go to Telegram.
 - **Server metrics:** CPU, RAM, disk, DB connections (Netdata, or Grafana + Prometheus later).
-- **Logs:** pino JSON → `docker logs` with rotation. Centralize (Loki) once there is more than one server.
+- **Logs:** see "Logs" below. Centralize (Loki) once there is more than one server.
 - **Business alerts:** access requests waiting over 1 working day, certificate job failures, 5xx rate above 1%.
+
+## Logs
+
+Every app writes JSON lines (one event per line) to **files on the server that survive restarts and deploys**, in `/opt/onlinedars/logs/` (bind-mounted into the containers as `/app/logs`; `deploy.sh` creates the folders):
+
+| Folder    | Files                      | What is in them                                                              |
+| --------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `api/`    | `app.<date>.<n>.log`       | every request and app message at `LOG_LEVEL` (4xx as `warn`, 5xx as `error`) |
+| `api/`    | `error.<date>.<n>.log`     | errors only: 5xx and failed jobs, with stack traces                          |
+| `worker/` | `app.*.log`, `error.*.log` | the same for background jobs (certificate PDFs)                              |
+| `web/`    | `error.<date>.log`         | Next.js server errors: page, route, stack and the `digest` code              |
+
+- **Rotation:** a new file each day (UTC) and whenever a file passes 100 MB; about 30 files of each kind are kept, older ones are deleted automatically.
+- **Secrets are never logged:** auth headers, cookies, passwords and OTP codes are replaced with `[redacted]`.
+- **Error code on the page:** when a page crashes the student sees "Error code: …". That code is the `digest` in `web/error.*.log`, so a support message can be matched to the logged error.
+- Container stdout is also kept by Docker (`docker compose logs api`, 5 × 10 MB per container), but it is **deleted on every deploy**. Use the files for anything older than the last deploy.
+
+Reading them on the server (`cd /opt/onlinedars/logs`):
+
+```bash
+tail -f api/app.*.log                                   # live
+ls -lt api/ | head                                      # newest files
+cat api/error.*.log | jq -r '[(.time/1000|floor|todate), .req.method, .req.url, .msg] | @tsv'   # errors, short
+grep -h '"digest":"1234567"' web/error.*.log | jq .     # one error by the code a student sent
+grep -h '"statusCode":500' api/app.*.log | jq -c '{time, url: .req.url, ms: .responseTime}'
+```
+
+Copying them to your PC (PowerShell): `scp -r deploy@<server>:/opt/onlinedars/logs .\server-logs`. Then open the files in any editor, or use `jq`. `jq` on the server: `sudo apt install jq`.
 
 ## Security checklist
 
 - SSH key login only, firewall (ports 22, 80, 443 only), fail2ban, automatic OS security updates.
-- DB, Redis and MinIO are **not** exposed publicly (Docker internal network only).
+- DB and Redis are **not** exposed publicly (Docker internal network only).
 - Rate limiting on auth, OTP and exam submit; CORS limited to our domains; secure cookies.
 - Dependabot + `pnpm audit` in CI; review and update dependencies monthly.
 

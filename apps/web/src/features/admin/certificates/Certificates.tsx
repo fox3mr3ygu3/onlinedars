@@ -6,7 +6,7 @@ import { ArrowLeft, Loader2, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,9 @@ import {
 } from '../common/ui';
 import {
   CERTIFICATE_PLACEHOLDERS,
+  DEFAULT_CERTIFICATE_BACKGROUND,
   DEFAULT_CERTIFICATE_HTML,
+  SAMPLE_QR_CODE,
   missingPlaceholders,
   renderCertificatePreview,
 } from './preview';
@@ -128,17 +130,21 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const deferredHtml = useDeferredValue(html);
+  const defaultBg = useInlineImage(DEFAULT_CERTIFICATE_BACKGROUND);
 
   const sample = useMemo(
     () => ({
       fullName: t('certificates.sample.fullName'),
       courseTitle: t('certificates.sample.courseTitle'),
+      startDate: formatDate(new Date(Date.now() - 14 * 86_400_000).toISOString()),
       issueDate: formatDate(new Date().toISOString()),
+      hours: '72',
       certificateId: t('certificates.sample.certificateId'),
       verifyUrl: certificateVerifyPath(t('certificates.sample.certificateId')),
-      backgroundImageUrl: bg,
+      qrCode: SAMPLE_QR_CODE,
+      backgroundImageUrl: bg || defaultBg,
     }),
-    [t, bg],
+    [t, bg, defaultBg],
   );
   const preview = useMemo(
     () => renderCertificatePreview(deferredHtml, sample),
@@ -250,16 +256,73 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
       </Section>
       <Section title={t('certificates.preview')} className="xl:sticky xl:top-6 xl:self-start">
         {/* sandbox without allow-scripts: template HTML can't run JS in the admin's origin */}
-        <div className="overflow-hidden rounded border bg-white">
-          <iframe
-            title={t('certificates.preview')}
-            sandbox=""
-            srcDoc={preview}
-            className="aspect-[297/210] w-full"
-            data-testid="certificate-preview"
-          />
-        </div>
+        <CertificatePreviewFrame title={t('certificates.preview')} html={preview} />
       </Section>
     </div>
   );
+}
+
+/** A4 landscape at 96 dpi: templates are laid out in mm for this page size. */
+const PAGE_W = 1123;
+const PAGE_H = 794;
+
+/** Shows the template at its real page size, scaled down to the card's width. */
+function CertificatePreviewFrame({ title, html }: { title: string; html: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const update = () => setScale(box.clientWidth / PAGE_W);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={boxRef}
+      className="relative overflow-hidden rounded border bg-white"
+      style={{ height: PAGE_H * scale }}
+    >
+      {/* sandbox without allow-scripts: template HTML can't run JS in the admin's origin */}
+      <iframe
+        title={title}
+        sandbox=""
+        srcDoc={html}
+        scrolling="no"
+        className="absolute left-0 top-0 origin-top-left border-0"
+        style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${scale})` }}
+        data-testid="certificate-preview"
+      />
+    </div>
+  );
+}
+
+/**
+ * The image as a data URI: the sandboxed preview frame has an opaque origin, and some browsers
+ * won't load linked images there. Empty until loaded (the preview then has no background).
+ */
+function useInlineImage(src: string): string {
+  const [uri, setUri] = useState('');
+  useEffect(() => {
+    let alive = true;
+    fetch(src)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then(
+        (blob) =>
+          new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+          }),
+      )
+      .then((data) => alive && setUri(data))
+      .catch(() => alive && setUri(src));
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  return uri;
 }

@@ -94,11 +94,33 @@ describe('session bootstrap', () => {
     expect(getSessionState().status).toBe('unauthenticated');
   });
 
-  it('keeps the role hint on a network error', async () => {
+  it('keeps the role hint on a network error (after retrying)', async () => {
     setRoleHint('STUDENT');
     useFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     expect(await getSession()).toBeNull();
     expect(readRoleHint()).toBe('STUDENT');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('retries a rate-limited or failed refresh instead of signing the user out', async () => {
+    setRoleHint('ADMIN');
+    const replies = [
+      () => jsonResponse(429, { code: 'TOO_MANY_REQUESTS', message: 'x' }),
+      () => jsonResponse(503, { code: 'INTERNAL', message: 'x' }),
+      () => jsonResponse(200, authBody('t-ok', 'ADMIN')),
+    ];
+    useFetch(() => replies.shift()!());
+    const session = await getSession();
+    expect(session?.accessToken).toBe('t-ok');
+    expect(getSessionState().status).toBe('authenticated');
+    expect(readRoleHint()).toBe('ADMIN');
+  });
+
+  it('does not retry when the refresh token is rejected', async () => {
+    setRoleHint('ADMIN');
+    useFetch(() => jsonResponse(401, { code: 'REFRESH_TOKEN_INVALID', message: 'x' }));
+    await getSession();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

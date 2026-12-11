@@ -195,7 +195,7 @@ function ModuleRow({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left font-medium"
+          className="hover:text-primary flex min-h-10 min-w-0 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -204,7 +204,10 @@ function ModuleRow({
           ) : (
             <ChevronRight className="size-4 shrink-0" aria-hidden />
           )}
-          <span className="text-muted-foreground tabular-nums">{index + 1}.</span>
+          <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold tabular-nums">
+            {index + 1}
+            <span className="sr-only">.</span>
+          </span>
           <span className="truncate">{m.title}</span>
         </button>
         {m.lessons !== undefined && (
@@ -243,7 +246,7 @@ function LessonsOfModule({ moduleId }: { moduleId: string }) {
   const reorder = useReorder<AdminLesson>(key, (ids) => reorderLessons(moduleId, ids));
 
   return (
-    <div className="mt-3 grid gap-2 border-l pl-3 sm:pl-5">
+    <div className="border-primary/15 mt-3 grid gap-2 border-l-2 pl-3 sm:ml-4 sm:pl-5">
       {lessons.isPending ? (
         <LoadingState />
       ) : lessons.error ? (
@@ -259,7 +262,7 @@ function LessonsOfModule({ moduleId }: { moduleId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/admin/lessons/${l.id}`}
-                className="text-primary min-w-0 flex-1 truncate text-sm hover:underline"
+                className="text-primary min-w-0 flex-1 truncate text-sm font-medium hover:underline"
               >
                 <span className="text-muted-foreground mr-1 tabular-nums">{i + 1}.</span>
                 {l.title}

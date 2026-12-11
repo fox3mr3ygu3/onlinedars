@@ -65,7 +65,9 @@ export function materialData(m: LessonMaterialInput) {
         : null,
     mimeType: m.mimeType ?? null,
     sizeBytes: m.sizeBytes ?? null,
-    videoUrl: m.type === LessonMaterialType.VIDEO ? (m.videoUrl ?? null) : null,
+    // An uploaded (private) video replaces any external link.
+    videoUrl: m.type === LessonMaterialType.VIDEO && !m.videoKey ? (m.videoUrl ?? null) : null,
+    videoKey: m.type === LessonMaterialType.VIDEO ? (m.videoKey ?? null) : null,
   };
 }
 
@@ -246,6 +248,7 @@ export class LessonsService {
       mimeType: current.mimeType,
       sizeBytes: current.sizeBytes,
       videoUrl: current.videoUrl,
+      videoKey: current.videoKey,
       ...stripUndefined(input),
     });
     if (!merged.success) {

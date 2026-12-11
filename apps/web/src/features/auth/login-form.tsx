@@ -51,8 +51,8 @@ export function LoginForm() {
         id="login"
         label={t('loginPlaceholder')}
         autoComplete="username"
-        inputMode="email"
-        hint={t('loginHint')}
+        autoCapitalize="none"
+        spellCheck={false}
         error={fieldMessage(errors.login?.message)}
         {...register('login')}
       />
@@ -71,14 +71,8 @@ export function LoginForm() {
       <Button type="submit" disabled={isSubmitting}>
         {t('submitLogin')}
       </Button>
-      <p className="text-muted-foreground text-center text-sm">
-        {t('noAccount')}{' '}
-        <Link
-          href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}
-          className="text-primary font-medium hover:underline"
-        >
-          {t('registerLink')}
-        </Link>
+      <p className="text-muted-foreground text-center text-sm" data-testid="no-account-hint">
+        {t('noAccount')} {t('noAccountHint')}
       </p>
     </form>
   );

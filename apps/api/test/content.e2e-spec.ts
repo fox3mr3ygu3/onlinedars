@@ -11,6 +11,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
+import { createUserAndLogin } from './users';
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const RUN = `c${Date.now()}`;
@@ -63,18 +64,13 @@ describe.skipIf(!hasDb)('content e2e', () => {
       ['manager', Role.CONTENT_MANAGER],
       ['admin', Role.ADMIN],
     ] as const) {
-      await http
-        .post('/api/v1/auth/register')
-        .send({ fullName: `Kontent ${name}`, email: email(name), password: PASSWORD })
-        .expect(201);
-      if (role !== Role.STUDENT) {
-        await prisma.user.update({ where: { email: email(name) }, data: { role } });
-      }
-      const login = await http
-        .post('/api/v1/auth/login')
-        .send({ login: email(name), password: PASSWORD })
-        .expect(200);
-      tokens[name] = login.body.accessToken;
+      const login = await createUserAndLogin(app, http, prisma, {
+        fullName: `Kontent ${name}`,
+        email: email(name),
+        password: PASSWORD,
+        role,
+      });
+      tokens[name] = login.accessToken;
     }
   });
 

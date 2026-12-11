@@ -13,7 +13,7 @@ import {
   loginApi,
   perfectAnswer,
   raw,
-  registerStudent,
+  createStudent,
   signInBrowser,
   trueFalse,
 } from './support';
@@ -71,7 +71,7 @@ test.describe('learning, exam and certificate @fullstack', () => {
     });
 
     // ── student asks for the course; an admin approves (the only way in) ──
-    const student = await registerStudent(request, "O'quvchi");
+    const student = await createStudent(request, "O'quvchi");
     const token = student.token;
     await grantAccess(request, token, course.id);
 
@@ -180,7 +180,7 @@ test.describe('learning, exam and certificate @fullstack', () => {
     const pdf = await raw(request, 'GET', `/me/certificates/${certId}/pdf`, { token });
     expect([200, 409]).toContain(pdf.status());
     if (pdf.status() === 409) expect((await pdf.json()).code).toBe('CERTIFICATE_PDF_PENDING');
-    const other = await registerStudent(request, 'Begona');
+    const other = await createStudent(request, 'Begona');
     const stolen = await raw(request, 'GET', `/me/certificates/${certId}/pdf`, {
       token: other.token,
     });

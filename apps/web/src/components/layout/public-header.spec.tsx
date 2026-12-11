@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { PublicHeader } from './public-header';
@@ -23,24 +23,52 @@ beforeEach(() => {
 });
 
 describe('<PublicHeader /> account area', () => {
-  it('anonymous: login and register, no profile icon', () => {
+  it('anonymous: login only (no sign-up), no profile icon', () => {
     renderWithIntl(<PublicHeader />);
     expect(screen.getByRole('link', { name: 'Kirish' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: /ro'yxatdan/i })).toBeNull();
     expect(screen.queryByTestId('header-profile')).toBeNull();
   });
 
-  it('student: profile icon with initials and first name links to the profile', () => {
+  it('student: profile button opens a menu with the profile link and sign out', () => {
     session.value = {
       user: { fullName: 'Ali Valiyev', role: 'STUDENT', avatarUrl: null },
       isLoading: false,
     };
     renderWithIntl(<PublicHeader />);
-    const profile = screen.getByRole('link', { name: 'Profil: Ali Valiyev' });
-    expect(profile).toHaveAttribute('href', '/cabinet/profile');
+    const profile = screen.getByRole('button', { name: 'Profil: Ali Valiyev' });
     expect(profile).toHaveTextContent('AV');
     expect(profile).toHaveTextContent('Ali');
-    expect(screen.getByRole('button', { name: 'Chiqish' })).toBeInTheDocument();
+    expect(profile).toHaveAttribute('aria-haspopup', 'menu');
+    expect(profile).toHaveAttribute('aria-expanded', 'false');
+    // Sign out is hidden until the menu is opened.
+    expect(screen.queryByRole('menuitem', { name: 'Chiqish' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Kirish' })).toBeNull();
+
+    fireEvent.click(profile);
+    expect(profile).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Mening profilim' })).toHaveAttribute(
+      'href',
+      '/cabinet/profile',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Chiqish' })).toBeInTheDocument();
+  });
+
+  it('closes the profile menu on Escape and on an outside click', () => {
+    session.value = {
+      user: { fullName: 'Ali Valiyev', role: 'STUDENT', avatarUrl: null },
+      isLoading: false,
+    };
+    renderWithIntl(<PublicHeader />);
+    const profile = screen.getByRole('button', { name: 'Profil: Ali Valiyev' });
+
+    fireEvent.click(profile);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(profile);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('shows the uploaded avatar photo when there is one', () => {
@@ -55,12 +83,28 @@ describe('<PublicHeader /> account area', () => {
     );
   });
 
-  it('staff: profile icon goes to the admin panel', () => {
+  it('staff: the profile menu item goes to the admin panel', () => {
     session.value = {
       user: { fullName: 'Admin User', role: 'ADMIN', avatarUrl: null },
       isLoading: false,
     };
     renderWithIntl(<PublicHeader />);
-    expect(screen.getByTestId('header-profile')).toHaveAttribute('href', '/admin');
+    fireEvent.click(screen.getByTestId('header-profile'));
+    expect(screen.getByTestId('account-menu-profile')).toHaveAttribute('href', '/admin');
+  });
+
+  it('signed-in controls are ordered: profile menu first, then the panel link', () => {
+    session.value = {
+      user: { fullName: 'Ali Valiyev', role: 'ADMIN', avatarUrl: null },
+      isLoading: false,
+    };
+    renderWithIntl(<PublicHeader />);
+    const bar = screen.getAllByTestId('account-bar')[0]!;
+    const order = Array.from(bar.querySelectorAll('[data-testid]')).map((el) =>
+      el.getAttribute('data-testid'),
+    );
+    expect(order).toEqual(['header-profile', 'header-panel']);
+    expect(screen.getByTestId('header-panel')).toHaveAttribute('href', '/admin');
+    expect(screen.getByTestId('header-panel')).toHaveTextContent('Boshqaruv paneli');
   });
 });

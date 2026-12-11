@@ -22,7 +22,7 @@
  *   Example: `useQuery({ queryKey: ['me'], queryFn: () => authFetch<AuthUser>('/auth/me') })`.
  * - `getSession()` → `Promise<Session | null>` (`{ accessToken, user, expiresAt }`), refreshing
  *   if the token is missing/near expiry. Returns null on the server.
- * - Actions: `login({ login, password })`, `register(RegisterInput)` → `AuthUser`;
+ * - Actions: `login({ login, password })` → `AuthUser` (no sign-up: an admin creates accounts);
  *   `logout()` (best-effort API call, always clears locally). Callers navigate afterwards
  *   (`roleHome(user.role)` or a validated `safeNextPath(next)`).
  *
@@ -51,7 +51,6 @@ export {
   login,
   logout,
   refreshSession,
-  register,
   type Session,
   type SessionState,
   type SessionStatus,

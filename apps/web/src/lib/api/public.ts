@@ -1,6 +1,7 @@
 import {
   type CertificateVerify,
   type CourseLevel,
+  type LessonMaterialType,
   type Paginated,
   type PublicLessonPreview,
 } from '@onlinedars/shared';
@@ -46,6 +47,8 @@ export interface CourseCard {
   level: CourseLevel;
   lessonCount: number;
   moduleCount?: number;
+  /** Sum of lesson minutes (0 when unknown). */
+  durationMinutes?: number;
   direction?: DirectionSummary | null;
 }
 
@@ -55,6 +58,8 @@ export interface CourseLessonOutline {
   durationMinutes: number | null;
   /** Free preview: materials open without enrolling. */
   isPreview?: boolean;
+  /** Kinds of material in the lesson (VIDEO, TEXT, IMAGE, FILE): icons only. */
+  materialTypes?: LessonMaterialType[];
 }
 
 export interface CourseModuleOutline {

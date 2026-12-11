@@ -41,6 +41,14 @@ log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 [[ -f "$DIR/.env" ]] || { echo "missing $DIR/.env" >&2; exit 1; }
 
+# Log folders bind-mounted into web/api/worker (docker-compose.prod.yml). The containers write as
+# uid 1000 ("node"), which may not be the deploy user, so the folders are world-writable. Without
+# this Docker would create them as root and the apps could not write their log files.
+for service in web api worker; do
+  mkdir -p "$DIR/logs/$service"
+  chmod 0777 "$DIR/logs/$service" 2>/dev/null || true
+done
+
 PREV_TAG="$(cat "$STATE_FILE" 2>/dev/null || true)"
 log "deploying $IMAGE_PREFIX-*:$TAG (previous: ${PREV_TAG:-none})"
 

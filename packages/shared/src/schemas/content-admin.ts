@@ -216,6 +216,9 @@ export interface AdminLessonMaterial {
   mimeType: string | null;
   sizeBytes: number | null;
   videoUrl: string | null;
+  /** Uploaded private video (`videos/...`); `videoStreamUrl` plays it for staff. */
+  videoKey: string | null;
+  videoStreamUrl: string | null;
   position: number;
 }
 

@@ -58,7 +58,7 @@ export function CourseForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6">
       <Section title={t('courses.tabs.general')}>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label={t('courses.fields.title')} error={err('title')}>

@@ -2,10 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { certificateVerifyPath } from '@onlinedars/shared';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { BUILTIN_CERTIFICATE_HTML } from '../../templates/certificate/default-template';
+import {
+  BUILTIN_CERTIFICATE_HTML,
+  builtinCertificateBackground,
+} from '../../templates/certificate/default-template';
 import { PdfRenderer } from './pdf/pdf-renderer';
+import { qrCodeDataUri } from './qr-code';
 import { CertificateStorage, certificatePdfKey } from './storage/certificate-storage';
-import { formatIssueDate, renderCertificateHtml } from './template-render';
+import { courseHours, formatIssueDate, renderCertificateHtml } from './template-render';
 
 /** Public verify URL printed on the PDF: `${WEB_URL}/verify/{publicId}`. */
 export function verifyUrlFor(webUrl: string, publicId: string): string {
@@ -50,7 +54,9 @@ export class CertificatePdfService {
       orderBy: { updatedAt: 'desc' },
       select,
     });
-    return def ?? { html: BUILTIN_CERTIFICATE_HTML, backgroundImageUrl: null };
+    return (
+      def ?? { html: BUILTIN_CERTIFICATE_HTML, backgroundImageUrl: builtinCertificateBackground() }
+    );
   }
 
   async buildHtml(certificateId: string): Promise<string> {
@@ -63,17 +69,37 @@ export class CertificatePdfService {
         issuedAt: true,
         templateId: true,
         courseId: true,
+        userId: true,
       },
     });
     if (!cert) throw new Error(`Certificate ${certificateId} not found`);
-    const template = await this.resolveTemplate(cert.templateId, cert.courseId);
+    const [template, enrollment, course] = await Promise.all([
+      this.resolveTemplate(cert.templateId, cert.courseId),
+      this.prisma.enrollment.findUnique({
+        where: { userId_courseId: { userId: cert.userId, courseId: cert.courseId } },
+        select: { enrolledAt: true },
+      }),
+      this.prisma.course.findUnique({
+        where: { id: cert.courseId },
+        select: { modules: { select: { lessons: { select: { durationMinutes: true } } } } },
+      }),
+    ]);
+    const verifyUrl = verifyUrlFor(this.config.env.WEB_URL, cert.publicId);
+    const lessonMinutes = (course?.modules ?? []).flatMap((m) =>
+      m.lessons.map((l) => l.durationMinutes ?? 0),
+    );
     return renderCertificateHtml(template.html, {
       fullName: cert.fullName,
       courseTitle: cert.courseTitle,
       issuedAt: formatIssueDate(cert.issuedAt),
+      // Training period: from the student's access grant to the certificate date.
+      startDate: formatIssueDate(enrollment?.enrolledAt ?? cert.issuedAt),
+      hours: courseHours(lessonMinutes),
       certificateId: cert.publicId,
-      verifyUrl: verifyUrlFor(this.config.env.WEB_URL, cert.publicId),
-      backgroundImageUrl: template.backgroundImageUrl ?? '',
+      verifyUrl,
+      qrCode: qrCodeDataUri(verifyUrl),
+      // A template without its own background is printed on the academy's certificate image.
+      backgroundImageUrl: template.backgroundImageUrl || builtinCertificateBackground(),
     });
   }
 

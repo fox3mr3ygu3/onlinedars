@@ -39,6 +39,7 @@ const lesson: StudentLessonView = {
       mimeType: null,
       sizeBytes: null,
       videoUrl: null,
+      videoStreamUrl: null,
       position: 1,
     },
     {
@@ -50,6 +51,7 @@ const lesson: StudentLessonView = {
       mimeType: null,
       sizeBytes: null,
       videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+      videoStreamUrl: null,
       position: 2,
     },
     {
@@ -61,6 +63,7 @@ const lesson: StudentLessonView = {
       mimeType: 'application/pdf',
       sizeBytes: 2048,
       videoUrl: null,
+      videoStreamUrl: null,
       position: 3,
     },
     {
@@ -72,6 +75,7 @@ const lesson: StudentLessonView = {
       mimeType: 'image/png',
       sizeBytes: 10,
       videoUrl: null,
+      videoStreamUrl: null,
       position: 4,
     },
   ],

@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import { isOptimizableImage } from '@/lib/image-hosts';
 import { cn } from '@/lib/utils';
 
 function initials(name: string): string {
@@ -20,11 +22,13 @@ export function TeacherAvatar({
 }) {
   if (photoUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      // 160px source covers the largest avatar (80px) on 2x screens.
+      <Image
         src={photoUrl}
         alt=""
-        loading="lazy"
+        width={160}
+        height={160}
+        unoptimized={!isOptimizableImage(photoUrl)}
         className={cn('size-12 shrink-0 rounded-full object-cover', className)}
       />
     );
@@ -33,7 +37,7 @@ export function TeacherAvatar({
     <span
       aria-hidden
       className={cn(
-        'bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full font-semibold',
+        'from-primary to-brand-sky flex size-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white',
         className,
       )}
     >

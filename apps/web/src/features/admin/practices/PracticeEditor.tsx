@@ -137,7 +137,7 @@ export function PracticeEditor({ practiceId }: { practiceId: string }) {
           </Button>
         }
       />
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <PracticeSettings key={practice.data.id} practice={practice.data} />
         {questions.isPending ? (
           <LoadingState />

@@ -5,7 +5,6 @@ import type {
   LoginInput,
   OtpRequestInput,
   OtpRequestResponse,
-  RegisterInput,
   ResetPasswordInput,
 } from '@onlinedars/shared';
 import { apiFetch } from './client';
@@ -14,15 +13,11 @@ import { apiFetch } from './client';
  * Raw auth endpoints (apps/api/src/modules/auth/auth.controller.ts). The refresh token only ever
  * travels in the httpOnly `od_refresh` cookie (path /api/v1/auth), so these must run in the
  * browser through the same-origin `/api/v1` proxy. UI code should use the actions in
- * `@/lib/auth` (login/register/logout), which also update the session store.
+ * `@/lib/auth` (login/logout), which also update the session store.
  */
 
 export function postLogin(input: LoginInput): Promise<AuthResponse> {
   return apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: input });
-}
-
-export function postRegister(input: RegisterInput): Promise<AuthResponse> {
-  return apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: input });
 }
 
 export function postRefresh(): Promise<AuthResponse> {

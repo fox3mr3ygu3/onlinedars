@@ -169,7 +169,7 @@ export function ExamEditor({ courseId }: { courseId: string }) {
       ) : exam.error ? (
         <ErrorState error={exam.error} onRetry={() => exam.refetch()} />
       ) : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <ExamConfigForm
             key={exam.data?.id ?? 'new'}
             courseId={courseId}

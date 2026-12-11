@@ -10,7 +10,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Menu,
-  User,
+  UserRound,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -19,8 +19,11 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { cabinetRoutes, qk } from '@/features/cabinet/routes';
 import { useMe } from '@/features/profile/useMe';
+import { AccountBar } from '@/components/layout/account-bar';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { meApi } from '@/lib/api/me';
 import { cn } from '@/lib/utils';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 type NavKey =
   'dashboard' | 'courses' | 'results' | 'certificates' | 'requests' | 'notifications' | 'profile';
@@ -32,7 +35,7 @@ const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: 'certificates', href: cabinetRoutes.certificates, icon: Award },
   { key: 'requests', href: cabinetRoutes.requests, icon: KeyRound },
   { key: 'notifications', href: cabinetRoutes.notifications, icon: Bell },
-  { key: 'profile', href: cabinetRoutes.profile, icon: User },
+  { key: 'profile', href: cabinetRoutes.profile, icon: UserRound },
 ];
 
 export function isNavActive(pathname: string, href: string): boolean {
@@ -71,16 +74,23 @@ function NavLinks({
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors',
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors',
                 active
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  ? 'bg-primary text-primary-foreground shadow-soft'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground',
               )}
             >
               <Icon className="size-4" aria-hidden="true" />
               <span className="flex-1">{t(key)}</span>
               {key === 'notifications' && unread > 0 ? (
-                <span className="bg-primary text-primary-foreground rounded-full px-2 text-xs">
+                <span
+                  className={cn(
+                    'rounded-full px-2 text-xs',
+                    active
+                      ? 'bg-primary-foreground text-primary'
+                      : 'bg-primary text-primary-foreground',
+                  )}
+                >
                   {unread}
                 </span>
               ) : null}
@@ -114,8 +124,8 @@ export function CabinetShell({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <div className="bg-muted/30 min-h-dvh">
-      <header className="bg-background sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-4">
+    <div className="bg-tint min-h-dvh">
+      <header className="bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-4 backdrop-blur">
         <button
           type="button"
           className="hover:bg-accent -ml-2 rounded-md p-2 lg:hidden"
@@ -126,33 +136,42 @@ export function CabinetShell({ children }: { children: ReactNode }) {
         >
           <Menu className="size-5" />
         </button>
-        <Link href="/" className="text-primary font-semibold">
-          {tc('appName')}
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-lg font-extrabold tracking-tight"
+        >
+          <BrandLogo size={36} />
+          <span className="hidden sm:inline">{tc('appName')}</span>
         </Link>
-        <span className="text-muted-foreground hidden text-sm sm:inline">/ {t('title')}</span>
-        <div className="ml-auto flex items-center gap-2">
-          <Link
-            href={cabinetRoutes.notifications}
-            className="hover:bg-accent relative rounded-md p-2"
-            aria-label={tn('bell', { count: unread })}
+        <span className="text-muted-foreground hidden text-sm font-medium md:inline">
+          / {t('title')}
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <LanguageSwitcher />
+          <AccountBar
+            compact
+            user={{
+              fullName: me.data?.fullName ?? t('nav.profile'),
+              avatarUrl: me.data?.avatarUrl ?? null,
+            }}
+            profileHref={cabinetRoutes.profile}
+            panel={{ href: cabinetRoutes.dashboard, label: t('title') }}
+            panelPosition="menu"
           >
-            <Bell className="size-5" aria-hidden="true" />
-            {unread > 0 ? (
-              <span
-                className="bg-destructive absolute right-1 top-1 size-2 rounded-full"
-                aria-hidden="true"
-              />
-            ) : null}
-          </Link>
-          <Link
-            href={cabinetRoutes.profile}
-            className="hover:bg-accent flex items-center gap-2 rounded-md p-2 text-sm"
-          >
-            <User className="size-5" aria-hidden="true" />
-            <span className="hidden max-w-40 truncate sm:inline">
-              {me.data?.fullName ?? t('nav.profile')}
-            </span>
-          </Link>
+            <Link
+              href={cabinetRoutes.notifications}
+              className="hover:bg-accent relative rounded-full p-2"
+              aria-label={tn('bell', { count: unread })}
+            >
+              <Bell className="size-5" aria-hidden="true" />
+              {unread > 0 ? (
+                <span
+                  className="bg-destructive ring-background absolute right-1.5 top-1.5 size-2 rounded-full ring-2"
+                  aria-hidden="true"
+                />
+              ) : null}
+            </Link>
+          </AccountBar>
         </div>
       </header>
 

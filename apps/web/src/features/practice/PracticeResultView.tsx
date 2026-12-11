@@ -1,11 +1,12 @@
 'use client';
 
 import type { PublicQuestion } from '@onlinedars/shared';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, Lightbulb, Trophy, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { PracticeResult } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
+import { Pill, ScoreCard } from '../cabinet/ui';
 import { emptyAnswer } from './answers';
 import { QuestionView } from './questions/QuestionView';
 
@@ -27,24 +28,24 @@ export function PracticeResultView({
 
   return (
     <div className="space-y-6">
-      <div
-        role="status"
-        className={cn(
-          'rounded-xl border p-5',
-          attempt.passed ? 'border-green-600/40 bg-green-50' : 'border-amber-500/40 bg-amber-50',
-        )}
+      <ScoreCard
+        percent={attempt.percent}
+        passed={attempt.passed}
+        title={t('title')}
+        verdict={attempt.passed ? t('passed') : t('failed', { score: passScore })}
+        percentLabel={t('percent', { percent: Math.round(attempt.percent) })}
+        percentTestId="practice-percent"
+        actions={actions}
       >
-        <h2 className="text-lg font-semibold">{t('title')}</h2>
-        <p className="mt-1 text-3xl font-bold" data-testid="practice-percent">
-          {t('percent', { percent: Math.round(attempt.percent) })}
+        <p className="font-medium">
+          {t('score', { correct: attempt.correctCount, total: attempt.totalCount })}
         </p>
-        <p>{t('score', { correct: attempt.correctCount, total: attempt.totalCount })}</p>
-        <p className="mt-2 font-medium">
-          {attempt.passed ? t('passed') : t('failed', { score: passScore })}
-        </p>
-        {result.lesson.isCompleted ? <p className="mt-1">{t('lessonCompleted')}</p> : null}
-        {actions ? <div className="mt-4 flex flex-wrap gap-2">{actions}</div> : null}
-      </div>
+        {result.lesson.isCompleted ? (
+          <Pill tone="success" icon={Trophy}>
+            {t('lessonCompleted')}
+          </Pill>
+        ) : null}
+      </ScoreCard>
 
       <ol className="space-y-4">
         {result.questions.map((r, i) => {
@@ -55,24 +56,22 @@ export function PracticeResultView({
               key={r.questionId}
               data-testid={`result-${r.questionId}`}
               data-correct={r.isCorrect}
-              className="bg-card space-y-3 rounded-xl border p-4 sm:p-6"
+              className={cn(
+                'bg-card shadow-soft space-y-4 rounded-2xl border border-l-4 p-4 sm:p-6',
+                r.isCorrect ? 'border-l-emerald-500' : 'border-l-red-500',
+              )}
             >
-              <p
-                className={cn(
-                  'flex items-center gap-2 text-sm font-medium',
-                  r.isCorrect ? 'text-green-700' : 'text-red-700',
-                )}
-              >
-                {r.isCorrect ? (
-                  <CheckCircle2 className="size-4" aria-hidden="true" />
-                ) : (
-                  <XCircle className="size-4" aria-hidden="true" />
-                )}
-                {r.isCorrect ? t('correct') : t('incorrect')}
-                <span className="text-muted-foreground font-normal">
+              <div className="flex flex-wrap items-center gap-2">
+                <Pill
+                  tone={r.isCorrect ? 'success' : 'danger'}
+                  icon={r.isCorrect ? CheckCircle2 : XCircle}
+                >
+                  {r.isCorrect ? t('correct') : t('incorrect')}
+                </Pill>
+                <span className="text-muted-foreground text-xs font-semibold tabular-nums">
                   ({r.pointsAwarded}/{r.points})
                 </span>
-              </p>
+              </div>
               <QuestionView
                 number={i + 1}
                 question={q}
@@ -83,9 +82,12 @@ export function PracticeResultView({
               />
               {!r.answer ? <p className="text-muted-foreground text-sm">{t('noAnswer')}</p> : null}
               {r.explanation ? (
-                <div className="bg-secondary rounded-lg p-3 text-sm">
-                  <p className="font-medium">{t('explanation')}</p>
-                  <p className="whitespace-pre-line">{r.explanation}</p>
+                <div className="bg-tint flex gap-3 rounded-xl p-4 text-sm">
+                  <Lightbulb className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <div>
+                    <p className="font-bold">{t('explanation')}</p>
+                    <p className="mt-0.5 whitespace-pre-line">{r.explanation}</p>
+                  </div>
                 </div>
               ) : null}
             </li>

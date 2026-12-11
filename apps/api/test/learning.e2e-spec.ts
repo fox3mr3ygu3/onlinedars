@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_COURSE } from '../prisma/seed-data';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
+import { createUserAndLogin } from './users';
 import { CertificatePdfQueue, InlineCertificatePdfQueue } from '../src/jobs/certificate-pdf.queue';
 import { CertificatePdfService } from '../src/modules/certificates/certificate-pdf.service';
 import { PdfRenderer } from '../src/modules/certificates/pdf/pdf-renderer';
@@ -108,14 +109,15 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     courseId = course.id;
 
     for (const who of ['s1', 's2', 'admin'] as const) {
-      const res = await http
-        .post('/api/v1/auth/register')
-        .send({ fullName: `Test ${who}`, email: email(who), password: PASSWORD })
-        .expect(201);
-      tokens[who] = res.body.accessToken;
-      if (who !== 'admin') ids[who] = res.body.user.id;
+      const body = await createUserAndLogin(app, http, prisma, {
+        fullName: `Test ${who}`,
+        email: email(who),
+        password: PASSWORD,
+        role: who === 'admin' ? Role.ADMIN : Role.STUDENT,
+      });
+      tokens[who] = body.accessToken;
+      if (who !== 'admin') ids[who] = body.user.id;
     }
-    await prisma.user.update({ where: { email: email('admin') }, data: { role: Role.ADMIN } });
     await prisma.enrollment.create({ data: { userId: ids.s1, courseId, source: 'ADMIN' } });
   });
 

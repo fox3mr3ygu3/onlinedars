@@ -7,6 +7,7 @@ import {
   InlineCertificatePdfQueue,
   redisUrlFromEnv,
 } from '../../jobs/certificate-pdf.queue';
+import { createStorage } from '../files/files.module';
 import { CertificatePdfService } from './certificate-pdf.service';
 import { CertificateTemplatesService } from './certificate-templates.service';
 import {
@@ -17,7 +18,7 @@ import {
 import { CertificatesService } from './certificates.service';
 import { PdfRenderer, PuppeteerPdfRenderer } from './pdf/pdf-renderer';
 import { CertificateStorage } from './storage/certificate-storage';
-import { S3CertificateStorage } from './storage/s3-certificate-storage';
+import { StorageCertificateStorage } from './storage/storage-certificate-storage';
 
 /** Rendering + storage, shared by the API (inline mode) and the worker. */
 const pdfProviders: Provider[] = [
@@ -26,7 +27,9 @@ const pdfProviders: Provider[] = [
   {
     provide: CertificateStorage,
     inject: [AppConfig],
-    useFactory: (config: AppConfig) => new S3CertificateStorage(config),
+    // Same driver as uploads (STORAGE_DRIVER), so PDFs work on local disk too. The API and the
+    // worker must share it: same UPLOAD_DIR for local disk, same bucket for S3.
+    useFactory: (config: AppConfig) => new StorageCertificateStorage(createStorage(config)),
   },
 ];
 

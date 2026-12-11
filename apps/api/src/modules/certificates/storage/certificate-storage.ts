@@ -1,10 +1,6 @@
 /**
- * Minimal object storage used for certificate PDFs.
- *
- * NOTE for the coordinator: backend-content builds the platform `StorageService` in
- * `modules/files`. Until that lands, certificates use this small interface with its own S3
- * implementation. To unify, provide `CertificateStorage` with an adapter over StorageService
- * (put/get by key) in CertificatesModule — nothing else in this module needs to change.
+ * Object storage for certificate PDFs. Production wiring: `StorageCertificateStorage` over the
+ * platform `StorageService` (see CertificatesModule); tests use `MemoryCertificateStorage`.
  */
 export abstract class CertificateStorage {
   abstract put(key: string, body: Buffer, contentType: string): Promise<void>;

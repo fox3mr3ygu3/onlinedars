@@ -8,6 +8,7 @@ import {
   fullNameSchema,
 } from '@onlinedars/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { useForm } from 'react-hook-form';
@@ -25,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { meApi } from '@/lib/api/me';
+import { isOptimizableImage } from '@/lib/image-hosts';
 import { qk } from '../cabinet/routes';
 import { formatDate, PageHeader, QueryBoundary, useErrorMessage } from '../cabinet/ui';
 import { useMe } from './useMe';
@@ -80,13 +82,19 @@ export function ProfileScreen() {
 function ProfileSummary({ user }: { user: AuthUser }) {
   const t = useTranslations('profile');
   return (
-    <section className="bg-card flex items-center gap-4 rounded-xl border p-5">
+    <section className="bg-card shadow-soft flex items-center gap-4 rounded-2xl border p-5">
       {user.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={user.avatarUrl} alt="" className="size-16 rounded-full object-cover" />
+        <Image
+          src={user.avatarUrl}
+          alt=""
+          width={128}
+          height={128}
+          unoptimized={!isOptimizableImage(user.avatarUrl)}
+          className="size-16 rounded-full object-cover"
+        />
       ) : (
         <div
-          className="bg-primary/10 text-primary flex size-16 items-center justify-center rounded-full text-xl font-semibold"
+          className="bg-primary/10 text-primary flex size-16 items-center justify-center rounded-full text-xl font-bold"
           aria-hidden="true"
         >
           {user.fullName.slice(0, 1).toUpperCase()}
@@ -136,7 +144,7 @@ function ProfileForm({ user }: { user: AuthUser }) {
   });
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="bg-card shadow-soft rounded-2xl border p-5">
       <h2 className="mb-4 font-semibold">{t('edit')}</h2>
       <Form {...form}>
         <form
@@ -214,7 +222,7 @@ function PasswordFormCard() {
   });
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="bg-card shadow-soft rounded-2xl border p-5">
       <h2 className="mb-4 font-semibold">{t('changePassword')}</h2>
       <Form {...form}>
         <form

@@ -57,7 +57,7 @@ export function AdminNav({
         if (groupItems.length === 0) return null;
         return (
           <div key={group} className="grid gap-1">
-            <p className="text-muted-foreground px-3 text-xs font-medium uppercase tracking-wide">
+            <p className="text-muted-foreground px-3 text-xs font-bold uppercase tracking-wider">
               {t(`shell.groups.${group}`)}
             </p>
             <ul className="grid gap-0.5">
@@ -71,9 +71,9 @@ export function AdminNav({
                       onClick={onNavigate}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                        'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
                         active
-                          ? 'bg-primary/10 text-primary font-medium'
+                          ? 'bg-primary text-primary-foreground shadow-soft font-semibold'
                           : 'text-foreground/80 hover:bg-accent hover:text-foreground',
                       )}
                     >

@@ -9,14 +9,8 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiCookieAuth,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiTags,
-} from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type AuthPrincipal,
   type AuthResponse,
@@ -34,7 +28,6 @@ import {
   LoginDto,
   OtpRequestDto,
   OtpRequestResponseDto,
-  RegisterDto,
   ResetPasswordDto,
 } from './dto';
 import type { SessionMeta } from './token.service';
@@ -52,17 +45,6 @@ export class AuthController {
   ) {}
 
   @Public()
-  @Post('register')
-  @ApiCreatedResponse({ type: AuthResponseDto })
-  async register(
-    @Body() dto: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<AuthResponse> {
-    return this.withCookie(res, await this.auth.register(dto, meta(req)));
-  }
-
-  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })
@@ -74,8 +56,12 @@ export class AuthController {
     return this.withCookie(res, await this.auth.login(dto, meta(req)));
   }
 
-  /** Rotates the refresh cookie and returns a new access token. */
+  /**
+   * Rotates the refresh cookie and returns a new access token. Runs on every page load, and needs
+   * a valid httpOnly cookie, so only the per-IP ceiling applies (not the sign-in limit).
+   */
   @Public()
+  @SkipThrottle({ default: true })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth(REFRESH_COOKIE_NAME)
@@ -94,6 +80,7 @@ export class AuthController {
 
   /** Public so an expired access token can still log out; uses the refresh cookie. */
   @Public()
+  @SkipThrottle({ default: true })
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
@@ -102,6 +89,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @SkipThrottle({ default: true })
   @Get('me')
   @ApiOkResponse({ type: AuthUserDto })
   me(@CurrentUser() user: AuthPrincipal): Promise<AuthUser> {

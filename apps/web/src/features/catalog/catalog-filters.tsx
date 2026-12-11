@@ -9,7 +9,7 @@ import type { DirectionSummary } from '@/lib/api/public';
 import type { CatalogUrlState } from './catalog-params';
 
 const selectClass =
-  'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
+  'border-input bg-background h-11 w-full rounded-xl border px-3.5 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
 
 /**
  * Plain GET form (works without JS); selects submit on change. Changing any filter resets the page

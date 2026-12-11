@@ -21,7 +21,7 @@ export default async function TeachersPage() {
   return (
     <>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Container className="py-8">
+      <Container className="py-10 sm:py-14">
         {!teachers ? (
           <ErrorState>{t('loadError')}</ErrorState>
         ) : teachers.length === 0 ? (
@@ -32,17 +32,17 @@ export default async function TeachersPage() {
               <li
                 key={tch.id}
                 id={tch.slug}
-                className="bg-card flex flex-col gap-4 rounded-xl border p-5 shadow-sm"
+                className="bg-card shadow-soft flex flex-col gap-4 rounded-2xl border p-5"
               >
                 <div className="flex items-center gap-4">
-                  <TeacherAvatar name={tch.fullName} photoUrl={tch.photoUrl} className="size-16" />
+                  <TeacherAvatar name={tch.fullName} photoUrl={null} className="size-16 text-lg" />
                   <div>
-                    <h2 className="font-semibold">{tch.fullName}</h2>
-                    {tch.title && <p className="text-muted-foreground text-sm">{tch.title}</p>}
+                    <h2 className="text-lg font-bold">{tch.fullName}</h2>
+                    {tch.title && <p className="text-primary text-sm font-semibold">{tch.title}</p>}
                   </div>
                 </div>
                 {tch.bio && (
-                  <p className="text-muted-foreground line-clamp-6 whitespace-pre-line text-sm">
+                  <p className="text-muted-foreground line-clamp-6 whitespace-pre-line">
                     {tch.bio}
                   </p>
                 )}

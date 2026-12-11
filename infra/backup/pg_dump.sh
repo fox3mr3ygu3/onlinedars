@@ -11,7 +11,7 @@
 #   PG_CONTAINER=onlinedars-postgres-1 POSTGRES_USER=onlinedars POSTGRES_DB=onlinedars ./infra/backup/pg_dump.sh
 #
 # Cron (03:15 every night):
-#   15 3 * * * cd /opt/onlinedars && ./infra/backup/pg_dump.sh >> /var/log/onlinedars-backup.log 2>&1
+#   15 3 * * * cd /opt/onlinedars && PG_CONTAINER=onlinedars-postgres-1 POSTGRES_USER=onlinedars POSTGRES_DB=onlinedars bash ./scripts/pg_dump.sh >> /var/log/onlinedars-backup.log 2>&1
 #
 # Restore:
 #   pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" <file>.dump

@@ -70,7 +70,7 @@ export default async function LessonPreviewPage({ params }: Props) {
         {lesson.summary && <p className="text-muted-foreground">{lesson.summary}</p>}
       </header>
       <section
-        className="bg-card space-y-6 rounded-xl border p-4 sm:p-6"
+        className="bg-card shadow-soft space-y-6 rounded-2xl border p-4 sm:p-6"
         data-testid="preview-materials"
       >
         {materials.map((m) => (

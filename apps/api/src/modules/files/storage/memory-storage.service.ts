@@ -1,4 +1,12 @@
-import { assertValidKey, StorageService, type StoredObject } from './storage.service';
+import { readFile } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import {
+  assertValidKey,
+  type ByteRange,
+  type ObjectInfo,
+  StorageService,
+  type StoredObject,
+} from './storage.service';
 
 /** In-memory storage for tests. */
 export class MemoryStorageService extends StorageService {
@@ -26,5 +34,22 @@ export class MemoryStorageService extends StorageService {
 
   publicUrl(key: string): string {
     return `${this.baseUrl}/${key.replace(/^uploads\//, '')}`;
+  }
+
+  async putFile(key: string, filePath: string, contentType: string): Promise<void> {
+    await this.put(key, await readFile(filePath), contentType);
+  }
+
+  async stat(key: string): Promise<ObjectInfo | null> {
+    assertValidKey(key);
+    const o = this.objects.get(key);
+    return o ? { size: o.body.length, contentType: o.contentType } : null;
+  }
+
+  async readRange(key: string, range: ByteRange): Promise<Readable> {
+    assertValidKey(key);
+    const o = this.objects.get(key);
+    if (!o) throw new Error(`Missing object: ${key}`);
+    return Readable.from([o.body.subarray(range.start, range.end + 1)]);
   }
 }

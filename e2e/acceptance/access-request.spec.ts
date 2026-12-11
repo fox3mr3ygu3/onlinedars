@@ -5,7 +5,7 @@ import {
   gotoReady,
   loginApi,
   raw,
-  registerStudent,
+  createStudent,
   signInBrowser,
 } from './support';
 
@@ -26,7 +26,7 @@ test.describe('course access by admin approval @fullstack', () => {
   }) => {
     const admin = await loginApi(request, ADMIN);
     const course = await createPublishedCourse(request, admin);
-    const student = await registerStudent(request, "So'rovchi");
+    const student = await createStudent(request, "So'rovchi");
 
     // ── student: course page shows "Kirish so'rash", no price ──
     await signInBrowser(context, baseURL!, student);
@@ -74,7 +74,7 @@ test.describe('course access by admin approval @fullstack', () => {
   }) => {
     const admin = await loginApi(request, ADMIN);
     const course = await createPublishedCourse(request, admin);
-    const student = await registerStudent(request, 'Rad');
+    const student = await createStudent(request, 'Rad');
 
     await signInBrowser(context, baseURL!, student);
     await gotoReady(page, `/courses/${course.slug}`);

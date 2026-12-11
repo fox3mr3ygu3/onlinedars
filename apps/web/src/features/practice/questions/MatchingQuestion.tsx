@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -70,11 +70,12 @@ export function MatchingQuestion({
                 onDragLeave={() => setDragOver((d) => (d === o.id ? null : d))}
                 onDrop={(e) => onDrop(e, o.id)}
                 className={cn(
-                  'rounded-lg border p-2 transition-colors',
-                  active === o.id && 'border-primary bg-primary/5',
-                  dragOver === o.id && 'border-primary border-dashed',
-                  reviewState === 'correct' && 'border-green-600 bg-green-50',
-                  reviewState === 'wrong' && 'border-red-600 bg-red-50',
+                  'bg-card rounded-xl border-2 p-2 transition-all',
+                  active === o.id && 'border-primary bg-primary/5 shadow-soft',
+                  dragOver === o.id && 'border-primary bg-tint border-dashed',
+                  reviewState === 'correct' &&
+                    'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40',
+                  reviewState === 'wrong' && 'border-red-500 bg-red-50 dark:bg-red-950/40',
                 )}
               >
                 <button
@@ -87,14 +88,25 @@ export function MatchingQuestion({
                 >
                   {o.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={o.imageUrl} alt="" className="size-10 rounded object-cover" />
+                    <img
+                      src={o.imageUrl}
+                      alt=""
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-10 rounded object-cover"
+                    />
                   ) : null}
                   <span>{o.text}</span>
                 </button>
                 <div className="flex items-center gap-2 px-2 pb-1 text-sm">
-                  <span aria-hidden="true">→</span>
+                  <ArrowRight
+                    className="text-muted-foreground size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   {matched ? (
-                    <span className="bg-secondary inline-flex items-center gap-1 rounded px-2 py-1">
+                    <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold">
                       <span data-testid={`match-value-${o.id}`}>{matched}</span>
                       {!disabled ? (
                         <button
@@ -111,11 +123,11 @@ export function MatchingQuestion({
                     <span className="text-muted-foreground">{t('matchChoose')}</span>
                   )}
                   {reviewState === 'correct' ? (
-                    <Check className="size-4 text-green-700" aria-label={t('result.correct')} />
+                    <Check className="size-4 text-emerald-700" aria-label={t('result.correct')} />
                   ) : null}
                 </div>
                 {reviewState === 'wrong' && correctText ? (
-                  <p className="px-2 text-sm text-green-800">
+                  <p className="px-2 text-sm font-semibold text-emerald-700">
                     {t('result.correctAnswer')}: {correctText}
                   </p>
                 ) : null}
@@ -126,7 +138,9 @@ export function MatchingQuestion({
 
         {!disabled ? (
           <div>
-            <p className="mb-2 text-sm font-medium">{t('matchTargets')}</p>
+            <p className="text-muted-foreground mb-2 text-xs font-bold uppercase tracking-wider">
+              {t('matchTargets')}
+            </p>
             <ul className="flex flex-wrap gap-2 md:flex-col">
               {targets.map((text) => {
                 const used = usedTargets.has(text);
@@ -143,10 +157,10 @@ export function MatchingQuestion({
                       aria-disabled={!active}
                       aria-label={t('matchPick', { text })}
                       className={cn(
-                        'min-h-11 w-full cursor-grab rounded-lg border px-3 py-2 text-left text-sm transition-colors',
+                        'bg-card shadow-soft min-h-11 w-full cursor-grab rounded-xl border-2 px-3.5 py-2 text-left text-sm font-medium transition-all',
                         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-                        active && 'hover:border-primary',
-                        used && 'text-muted-foreground border-dashed',
+                        active && 'hover:border-primary hover:bg-primary/5',
+                        used && 'text-muted-foreground border-dashed shadow-none',
                       )}
                     >
                       {text}

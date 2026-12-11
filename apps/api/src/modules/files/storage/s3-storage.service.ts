@@ -1,11 +1,22 @@
 import { createHash, createHmac } from 'node:crypto';
-import { assertValidKey, StorageService, type StoredObject } from './storage.service';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import {
+  assertValidKey,
+  type ByteRange,
+  type ObjectInfo,
+  StorageService,
+  type StoredObject,
+} from './storage.service';
 
 /**
  * Minimal S3 client (PutObject / GetObject / DeleteObject) with AWS Signature V4, path-style
  * URLs (MinIO-compatible). Hand-written to avoid pulling in the AWS SDK for three calls —
  * see docs/DECISIONS.md. Objects are read publicly via S3_PUBLIC_URL (public-read bucket policy
- * on the `uploads/` prefix, keys are unguessable).
+ * on the `uploads/` prefix, keys are unguessable). `videos/` objects must stay private: the
+ * bucket policy never grants anonymous reads on them; the API streams them after a check.
  */
 export interface S3Config {
   endpoint: string;
@@ -94,16 +105,23 @@ export class S3StorageService extends StorageService {
     return { href: `${endpoint}${path}`, host: new URL(endpoint).host, path };
   }
 
-  private async send(method: string, key: string, body?: Buffer, contentType?: string) {
+  private async send(
+    method: string,
+    key: string,
+    body?: Buffer,
+    contentType?: string,
+    extra: { headers?: Record<string, string>; stream?: Readable; payloadHash?: string } = {},
+  ) {
     assertValidKey(key);
     const { href, host, path } = this.url(key);
-    const payloadHash = sha256hex(body ?? '');
+    const payloadHash = extra.payloadHash ?? sha256hex(body ?? '');
     const amzDate = amzDateOf(new Date());
     const headers: Record<string, string> = {
       host,
       'x-amz-date': amzDate,
       'x-amz-content-sha256': payloadHash,
       ...(contentType ? { 'content-type': contentType } : {}),
+      ...extra.headers,
     };
     const authorization = signV4({
       method,
@@ -116,11 +134,16 @@ export class S3StorageService extends StorageService {
       amzDate,
     });
     const { host: _host, ...sendHeaders } = headers;
-    return this.fetchFn(href, {
+    const init: RequestInit & { duplex?: 'half' } = {
       method,
       headers: { ...sendHeaders, authorization },
       ...(body ? { body: new Uint8Array(body) } : {}),
-    });
+    };
+    if (extra.stream) {
+      init.body = Readable.toWeb(extra.stream) as unknown as RequestInit['body'];
+      init.duplex = 'half';
+    }
+    return this.fetchFn(href, init);
   }
 
   async put(key: string, body: Buffer, contentType: string): Promise<void> {
@@ -141,6 +164,37 @@ export class S3StorageService extends StorageService {
   async delete(key: string): Promise<void> {
     const res = await this.send('DELETE', key);
     if (!res.ok && res.status !== 404) throw new Error(`S3 DELETE ${key} failed: ${res.status}`);
+  }
+
+  /** Streams the file twice: once to hash it (signed payload), once to upload it. */
+  async putFile(key: string, filePath: string, contentType: string): Promise<void> {
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(filePath)) hash.update(chunk as Buffer);
+    const { size } = await stat(filePath);
+    const res = await this.send('PUT', key, undefined, contentType, {
+      headers: { 'content-length': String(size) },
+      payloadHash: hash.digest('hex'),
+      stream: createReadStream(filePath),
+    });
+    if (!res.ok) throw new Error(`S3 PUT ${key} failed: ${res.status} ${await res.text()}`);
+  }
+
+  async stat(key: string): Promise<ObjectInfo | null> {
+    const res = await this.send('HEAD', key);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`S3 HEAD ${key} failed: ${res.status}`);
+    return {
+      size: Number(res.headers.get('content-length') ?? 0),
+      contentType: res.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  }
+
+  async readRange(key: string, range: ByteRange): Promise<Readable> {
+    const res = await this.send('GET', key, undefined, undefined, {
+      headers: { range: `bytes=${range.start}-${range.end}` },
+    });
+    if (!res.ok || !res.body) throw new Error(`S3 GET ${key} (range) failed: ${res.status}`);
+    return Readable.fromWeb(res.body as unknown as WebReadableStream);
   }
 
   publicUrl(key: string): string {

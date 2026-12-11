@@ -8,8 +8,9 @@ import {
   type PracticeInput,
   QUESTIONS_PER_PRACTICE,
   type QuestionInput,
+  type UploadedVideo,
 } from '@onlinedars/shared';
-import { adminFetch, adminUpload, qs } from './http';
+import { adminFetch, adminUpload, adminUploadWithProgress, qs } from './http';
 import type {
   AdminCourse,
   AdminLesson,
@@ -175,6 +176,16 @@ export const deleteQuestion = (id: string) =>
   adminFetch<void>(`/admin/questions/${id}`, { method: 'DELETE' });
 
 // ---------- files ----------
+/** Uploads a lesson video to private storage; `onProgress` gets 0..1. */
+export function uploadVideo(
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<UploadedVideo> {
+  const form = new FormData();
+  form.append('file', file);
+  return adminUploadWithProgress<UploadedVideo>('/admin/files/video', form, onProgress);
+}
+
 export function uploadFile(file: File, purpose?: string): Promise<UploadedFile> {
   const form = new FormData();
   form.append('file', file);

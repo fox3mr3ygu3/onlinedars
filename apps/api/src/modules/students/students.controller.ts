@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -22,6 +23,7 @@ import {
   type AdminStudentListItem,
   type AdminStudentProfile,
   type AuthPrincipal,
+  createStudentSchema,
   grantEnrollmentSchema,
   type Paginated,
   Role,
@@ -31,6 +33,7 @@ import { type AuthedRequest, CurrentUser, Roles } from '../../common/decorators'
 import { StudentsService } from './students.service';
 
 export class AdminStudentsQueryDto extends createZodDto(adminStudentsQuerySchema) {}
+export class CreateStudentDto extends createZodDto(createStudentSchema) {}
 export class GrantEnrollmentDto extends createZodDto(grantEnrollmentSchema) {}
 
 const metaOf = (user: AuthPrincipal, req: AuthedRequest) => ({
@@ -51,6 +54,21 @@ export class StudentsController {
   @ApiOkResponse({ description: 'Paginated<AdminStudentListItem>' })
   list(@Query() q: AdminStudentsQueryDto): Promise<Paginated<AdminStudentListItem>> {
     return this.students.list(q);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary:
+      'Create a student account with course access (audited). The only way to get an account: ' +
+      'there is no public sign-up. 409 EMAIL_TAKEN / PHONE_TAKEN, 404 if a course id is unknown',
+  })
+  @ApiCreatedResponse({ description: 'AdminStudentListItem' })
+  create(
+    @Body() dto: CreateStudentDto,
+    @CurrentUser() user: AuthPrincipal,
+    @Req() req: AuthedRequest,
+  ): Promise<AdminStudentListItem> {
+    return this.students.create(dto, metaOf(user, req));
   }
 
   @Get(':id')

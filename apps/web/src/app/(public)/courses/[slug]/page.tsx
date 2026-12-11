@@ -1,10 +1,9 @@
-import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Container, ErrorState } from '@/features/catalog/page-section';
 import { excerpt } from '@/features/catalog/seo';
+import { CourseHero } from '@/features/course/course-hero';
 import { CourseIntroVideo } from '@/features/course/course-intro-video';
 import { CourseProgram } from '@/features/course/course-program';
 import { CourseAccessCard, CourseGoals } from '@/features/course/course-access-card';
@@ -38,7 +37,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CoursePage({ params }: Props) {
   const { slug } = await params;
   const t = await getTranslations('course');
-  const tc = await getTranslations('catalog');
   const res = await loadCourse(slug);
   if (res.kind === 'notFound') notFound();
   if (res.kind === 'error') {
@@ -54,7 +52,7 @@ export default async function CoursePage({ params }: Props) {
     '@type': 'Course',
     name: course.title,
     description: excerpt(course.shortDescription || course.description, 300),
-    provider: { '@type': 'Organization', name: 'OnlineDars' },
+    provider: { '@type': 'Organization', name: 'Sino Education' },
     inLanguage: 'uz',
   };
 
@@ -65,50 +63,13 @@ export default async function CoursePage({ params }: Props) {
         // JSON.stringify output with `<` escaped cannot break out of the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <div className="bg-muted/40 border-b">
-        <Container className="py-8 sm:py-12">
-          <nav aria-label="breadcrumb" className="text-muted-foreground mb-4 text-sm">
-            <ol className="flex flex-wrap items-center gap-1">
-              <li>
-                <Link href="/courses" className="hover:text-foreground">
-                  {t('breadcrumbCourses')}
-                </Link>
-              </li>
-              {course.direction && (
-                <li className="flex items-center gap-1">
-                  <ChevronRight className="size-3.5" aria-hidden />
-                  <Link
-                    href={`/courses?directionId=${encodeURIComponent(course.direction.id)}`}
-                    className="hover:text-foreground"
-                  >
-                    {course.direction.name}
-                  </Link>
-                </li>
-              )}
-            </ol>
-          </nav>
-          <h1 className="max-w-3xl text-2xl font-bold tracking-tight sm:text-4xl">
-            {course.title}
-          </h1>
-          {course.shortDescription && (
-            <p className="text-muted-foreground mt-3 max-w-3xl text-lg">
-              {course.shortDescription}
-            </p>
-          )}
-          <p className="mt-4 text-sm">
-            <span className="text-muted-foreground">{t('level')}: </span>
-            <span className="font-medium">{tc(`level_${course.level}`)}</span>
-            <span className="text-muted-foreground"> · </span>
-            <span className="font-medium">{tc('lessons', { count: course.lessonCount })}</span>
-          </p>
-        </Container>
-      </div>
+      <CourseHero course={course} />
 
-      <Container className="grid gap-8 py-8 lg:grid-cols-[1fr_340px] lg:py-12">
-        <div className="order-2 min-w-0 space-y-10 lg:order-1">
+      <Container className="grid gap-10 py-10 lg:grid-cols-[1fr_380px] lg:py-14">
+        <div className="order-2 min-w-0 space-y-12 lg:order-1">
           {course.introVideoUrl && (
             <section aria-labelledby="intro">
-              <h2 id="intro" className="mb-3 text-xl font-semibold">
+              <h2 id="intro" className="mb-4 text-2xl font-bold">
                 {t('introVideo')}
               </h2>
               <CourseIntroVideo url={course.introVideoUrl} title={course.title} />
@@ -116,39 +77,42 @@ export default async function CoursePage({ params }: Props) {
           )}
           {course.description && (
             <section aria-labelledby="about">
-              <h2 id="about" className="mb-3 text-xl font-semibold">
+              <h2 id="about" className="mb-4 text-2xl font-bold">
                 {t('about')}
               </h2>
-              <div className="text-foreground/90 whitespace-pre-line leading-relaxed">
+              <div className="text-foreground/90 whitespace-pre-line text-lg leading-relaxed">
                 {course.description}
               </div>
             </section>
           )}
           {course.goals.length > 0 && (
             <section aria-labelledby="goals">
-              <h2 id="goals" className="mb-4 text-xl font-semibold">
+              <h2 id="goals" className="mb-5 text-2xl font-bold">
                 {t('goals')}
               </h2>
               <CourseGoals goals={course.goals} />
             </section>
           )}
           <section aria-labelledby="program">
-            <h2 id="program" className="mb-4 text-xl font-semibold">
+            <h2 id="program" className="mb-5 text-2xl font-bold">
               {t('program')}
             </h2>
-            <CourseProgram modules={course.modules} courseSlug={course.slug} />
+            <CourseProgram modules={course.modules} courseSlug={course.slug} courseId={course.id} />
           </section>
           {course.teachers.length > 0 && (
             <section aria-labelledby="teachers">
-              <h2 id="teachers" className="mb-4 text-xl font-semibold">
+              <h2 id="teachers" className="mb-5 text-2xl font-bold">
                 {t('teachers')}
               </h2>
               <ul className="grid gap-4 sm:grid-cols-2">
                 {course.teachers.map((tch) => (
-                  <li key={tch.id} className="flex items-center gap-3 rounded-xl border p-4">
-                    <TeacherAvatar name={tch.fullName} photoUrl={tch.photoUrl} />
+                  <li
+                    key={tch.id}
+                    className="bg-card shadow-soft flex items-center gap-4 rounded-2xl border p-5"
+                  >
+                    <TeacherAvatar name={tch.fullName} photoUrl={null} />
                     <div>
-                      <p className="font-medium">{tch.fullName}</p>
+                      <p className="text-lg font-semibold">{tch.fullName}</p>
                       {tch.title && <p className="text-muted-foreground text-sm">{tch.title}</p>}
                     </div>
                   </li>

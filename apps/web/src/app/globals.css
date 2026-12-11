@@ -4,26 +4,35 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.875rem;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.22 0.05 262);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* OnlineDars brand blue */
-  --primary: oklch(0.546 0.215 262.88);
+  /* Sino Education royal navy, taken from the logo (2026-12-10). */
+  --primary: oklch(0.44 0.15 260);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.962 0.014 250);
+  --secondary-foreground: oklch(0.24 0.06 262);
+  --muted: oklch(0.97 0.011 250);
+  --muted-foreground: oklch(0.5 0.03 260);
+  --accent: oklch(0.955 0.022 250);
+  --accent-foreground: oklch(0.24 0.06 262);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.546 0.215 262.88);
+  --border: oklch(0.92 0.014 250);
+  --input: oklch(0.905 0.016 250);
+  --ring: oklch(0.55 0.16 255);
+  /* Second brand colour: the logo's azure tiles. Progress gradients and soft glows. */
+  --brand-sky: oklch(0.72 0.13 230);
+  /* Logo gold: small highlights only (certificate, footer headings, kicker underline). */
+  --brand-gold: oklch(0.82 0.13 85);
+  --brand-gold-foreground: oklch(0.25 0.06 262);
+  /* Deep navy of the logo's centre: footer and dark CTA panels. */
+  --brand-navy: oklch(0.25 0.08 262);
+  /* Very light azure section background. */
+  --tint: oklch(0.98 0.011 245);
 }
 
 .dark {
@@ -33,7 +42,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.623 0.214 259.815);
+  --primary: oklch(0.62 0.17 255);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -44,10 +53,31 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.623 0.214 259.815);
+  --ring: oklch(0.62 0.17 255);
+  --brand-sky: oklch(0.7 0.12 230);
+  --brand-gold: oklch(0.8 0.12 85);
+  --brand-gold-foreground: oklch(0.22 0.05 262);
+  --brand-navy: oklch(0.2 0.05 262);
+  --tint: oklch(0.18 0.01 260);
+}
+
+/* Readability: the two smallest text sizes are one step larger than Tailwind's defaults. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --shadow-soft: 0 10px 30px -14px oklch(0.35 0.12 262 / 0.26);
+  --shadow-lift: 0 18px 40px -18px oklch(0.35 0.12 262 / 0.36);
 }
 
 @theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-foreground: var(--brand-gold-foreground);
+  --color-brand-navy: var(--brand-navy);
+  --color-tint: var(--tint);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -78,5 +108,43 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Accordion: animate <details> content open (no JS). */
+@layer components {
+  details[data-animate] > div {
+    animation: details-open 200ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details[data-animate] > div {
+      animation: none;
+    }
+  }
+}
+
+@keyframes details-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
   }
 }

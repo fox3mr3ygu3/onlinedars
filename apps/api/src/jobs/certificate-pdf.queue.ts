@@ -62,21 +62,33 @@ export class BullmqCertificatePdfQueue extends CertificatePdfQueue implements On
   private readonly logger = new Logger(BullmqCertificatePdfQueue.name);
   private readonly queue: Queue<CertificatePdfJobData>;
 
-  constructor(redisUrl: string) {
+  constructor(redisUrl: string, queue?: Queue<CertificatePdfJobData>) {
     super();
-    this.queue = new Queue<CertificatePdfJobData>(CERTIFICATE_PDF_QUEUE, {
-      connection: redisConnectionFromUrl(redisUrl),
-    });
+    this.queue =
+      queue ??
+      new Queue<CertificatePdfJobData>(CERTIFICATE_PDF_QUEUE, {
+        connection: redisConnectionFromUrl(redisUrl),
+      });
   }
 
   async enqueue(certificateId: string): Promise<void> {
+    const jobId = `certificate-${certificateId}`;
     try {
+      // BullMQ ignores add() for a job id it still remembers, and finished jobs are kept
+      // (removeOnComplete/removeOnFail). Without this, a certificate whose PDF has to be made
+      // again (failed job, PDF lost, template changed) would stay "being prepared" for good.
+      const existing = await this.queue.getJob(jobId);
+      if (existing) {
+        const state = await existing.getState();
+        if (state !== 'completed' && state !== 'failed') return; // already waiting or running
+        await existing.remove();
+      }
       await this.queue.add(
         'render',
         { certificateId },
         {
           // One job per certificate: re-enqueueing while it's pending is a no-op.
-          jobId: `certificate-${certificateId}`,
+          jobId,
           attempts: 5,
           backoff: { type: 'exponential', delay: 10_000 },
           removeOnComplete: 1000,

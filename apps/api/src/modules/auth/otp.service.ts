@@ -52,7 +52,10 @@ export class OtpService {
         expiresAt: new Date(now + OTP_TTL_SECONDS * 1000),
       },
     });
-    await this.sms.send(phone, `OnlineDars tasdiqlash kodi: ${code}. Kodni hech kimga bermang.`);
+    await this.sms.send(
+      phone,
+      `Sino Education tasdiqlash kodi: ${code}. Kodni hech kimga bermang.`,
+    );
     return { expiresIn: OTP_TTL_SECONDS, resendIn: OTP_RESEND_COOLDOWN_SECONDS };
   }
 

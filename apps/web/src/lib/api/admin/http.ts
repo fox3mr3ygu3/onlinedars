@@ -59,6 +59,62 @@ export async function adminUpload<T>(path: string, form: FormData): Promise<T> {
   return data as T;
 }
 
+function sendWithProgress(
+  url: string,
+  form: FormData,
+  token: string | null,
+  onProgress?: (fraction: number) => void,
+): Promise<{ status: number; data: unknown }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      let data: unknown = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        data = null;
+      }
+      resolve({ status: xhr.status, data });
+    };
+    xhr.onerror = () => reject(new ApiError(0, ErrorCode.INTERNAL_ERROR, 'Network error'));
+    xhr.send(form);
+  });
+}
+
+/**
+ * Multipart upload that reports progress (large files such as lesson videos). Same auth
+ * handling as adminUpload: one refresh-and-retry after a 401.
+ */
+export async function adminUploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (fraction: number) => void,
+): Promise<T> {
+  const url = `${apiBaseUrl()}${path}`;
+  let res = await sendWithProgress(url, form, await tokenProvider(), onProgress);
+  if (res.status === 401) {
+    const fresh = await refreshSession();
+    if (fresh) res = await sendWithProgress(url, form, fresh.accessToken, onProgress);
+  }
+  if (res.status < 200 || res.status >= 300) {
+    const err = (res.data ?? {}) as { code?: ErrorCode; message?: string; details?: unknown };
+    throw new ApiError(
+      res.status,
+      err.code ?? ErrorCode.INTERNAL_ERROR,
+      err.message ?? `HTTP ${res.status}`,
+      err.details,
+    );
+  }
+  return res.data as T;
+}
+
 /** Builds a query string, skipping empty values. */
 export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const sp = new URLSearchParams();

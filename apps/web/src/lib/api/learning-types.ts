@@ -79,6 +79,8 @@ export interface LessonMaterialView {
   mimeType: string | null;
   sizeBytes: number | null;
   videoUrl: string | null;
+  /** Uploaded private video: plays only with the media cookie (see useMediaSession). */
+  videoStreamUrl: string | null;
   position: number;
 }
 

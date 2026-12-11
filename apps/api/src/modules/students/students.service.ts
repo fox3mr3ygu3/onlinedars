@@ -3,6 +3,7 @@ import {
   type AdminStudentListItem,
   type AdminStudentProfile,
   type AdminStudentsQuery,
+  type CreateStudentInput,
   EnrollmentSource,
   ErrorCode,
   ExamAttemptStatus,
@@ -10,10 +11,11 @@ import {
   type Paginated,
   Role,
 } from '@onlinedars/shared';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessRequestsService } from '../access-requests/access-requests.service';
+import { PasswordService } from '../auth/password.service';
 import { CertificatesService, itemSelect } from '../certificates/certificates.service';
 import { toResultSummary } from '../exams/exams.service';
 import {
@@ -32,6 +34,7 @@ export interface AuditMeta {
 const listSelect = {
   id: true,
   fullName: true,
+  username: true,
   email: true,
   phone: true,
   isActive: true,
@@ -43,6 +46,7 @@ const listSelect = {
 type ListRow = {
   id: string;
   fullName: string;
+  username: string | null;
   email: string | null;
   phone: string | null;
   isActive: boolean;
@@ -54,6 +58,7 @@ type ListRow = {
 const toListItem = (u: ListRow): AdminStudentListItem => ({
   id: u.id,
   fullName: u.fullName,
+  username: u.username,
   email: u.email,
   phone: u.phone,
   isActive: u.isActive,
@@ -63,7 +68,7 @@ const toListItem = (u: ListRow): AdminStudentListItem => ({
   certificates: u._count.certificates,
 });
 
-/** Builds the `where` for the student search (name, email, phone; case-insensitive). */
+/** Builds the `where` for the student search (name, login, email, phone; case-insensitive). */
 export function studentSearchWhere(search: string | undefined): Prisma.UserWhereInput {
   const where: Prisma.UserWhereInput = { role: Role.STUDENT };
   const s = search?.trim();
@@ -71,6 +76,7 @@ export function studentSearchWhere(search: string | undefined): Prisma.UserWhere
     const digits = s.replace(/[^\d+]/g, '');
     where.OR = [
       { fullName: { contains: s, mode: 'insensitive' } },
+      { username: { contains: s.toLowerCase() } },
       { email: { contains: s.toLowerCase() } },
       ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
     ];
@@ -78,7 +84,7 @@ export function studentSearchWhere(search: string | undefined): Prisma.UserWhere
   return where;
 }
 
-/** Admin students: list, profile with progress/results, grant/revoke access (ADMIN). */
+/** Admin students: create, list, profile with progress/results, grant/revoke access (ADMIN). */
 @Injectable()
 export class StudentsService {
   constructor(
@@ -86,7 +92,117 @@ export class StudentsService {
     private readonly state: CourseStateService,
     private readonly certificates: CertificatesService,
     private readonly notifications: NotificationsService,
+    private readonly passwords: PasswordService,
   ) {}
+
+  /**
+   * Creates a student account (the only way an account comes to exist: there is no public
+   * sign-up) and grants the chosen courses in the same transaction. Audited (USER_CREATED +
+   * one ENROLLMENT_GRANTED per course); the student is notified about each course.
+   */
+  async create(input: CreateStudentInput, meta: AuditMeta): Promise<AdminStudentListItem> {
+    const { username, email, phone } = input;
+    const courseIds = [...new Set(input.courseIds)];
+    if (await this.prisma.user.findUnique({ where: { username }, select: { id: true } })) {
+      throw AppException.conflict(ErrorCode.USERNAME_TAKEN);
+    }
+    if (email && (await this.prisma.user.findUnique({ where: { email }, select: { id: true } }))) {
+      throw AppException.conflict(ErrorCode.EMAIL_TAKEN);
+    }
+    if (phone && (await this.prisma.user.findUnique({ where: { phone }, select: { id: true } }))) {
+      throw AppException.conflict(ErrorCode.PHONE_TAKEN);
+    }
+    const courses =
+      courseIds.length === 0
+        ? []
+        : await this.prisma.course.findMany({
+            where: { id: { in: courseIds } },
+            select: { id: true, title: true, slug: true },
+          });
+    if (courses.length !== courseIds.length) throw AppException.notFound();
+
+    const passwordHash = await this.passwords.hash(input.password);
+    let created: { user: ListRow; notificationIds: string[] };
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            fullName: input.fullName,
+            username,
+            email: email ?? null,
+            phone: phone ?? null,
+            passwordHash,
+            role: Role.STUDENT,
+          },
+          select: listSelect,
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: meta.actorId,
+            action: 'USER_CREATED',
+            entityType: 'User',
+            entityId: user.id,
+            // Never the password or its hash.
+            after: {
+              fullName: user.fullName,
+              username: user.username,
+              email: user.email,
+              phone: user.phone,
+              role: Role.STUDENT,
+              courseIds: courses.map((c) => c.id),
+            },
+            ip: meta.ip ?? null,
+            userAgent: meta.userAgent ?? null,
+          },
+        });
+        const notificationIds: string[] = [];
+        for (const course of courses) {
+          const enrollment = await tx.enrollment.create({
+            data: { userId: user.id, courseId: course.id, source: EnrollmentSource.ADMIN },
+          });
+          await tx.auditLog.create({
+            data: {
+              actorId: meta.actorId,
+              action: 'ENROLLMENT_GRANTED',
+              entityType: 'Enrollment',
+              entityId: enrollment.id,
+              after: JSON.parse(JSON.stringify(enrollment)) as Prisma.InputJsonValue,
+              ip: meta.ip ?? null,
+              userAgent: meta.userAgent ?? null,
+            },
+          });
+          const n = await this.notifications.create(
+            accessGrantedNotification({
+              userId: user.id,
+              courseId: course.id,
+              courseTitle: course.title,
+              courseSlug: course.slug,
+            }),
+            tx,
+          );
+          notificationIds.push(n.id);
+        }
+        return { user, notificationIds };
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        const target = String((e.meta as { target?: unknown } | undefined)?.target ?? '');
+        throw AppException.conflict(
+          target.includes('username')
+            ? ErrorCode.USERNAME_TAKEN
+            : target.includes('phone')
+              ? ErrorCode.PHONE_TAKEN
+              : ErrorCode.EMAIL_TAKEN,
+        );
+      }
+      throw e;
+    }
+    for (const id of created.notificationIds) await this.notifications.deliver(id);
+    return toListItem({
+      ...created.user,
+      _count: { enrollments: courses.length, certificates: 0 },
+    });
+  }
 
   async list(q: AdminStudentsQuery): Promise<Paginated<AdminStudentListItem>> {
     const where = studentSearchWhere(q.search);

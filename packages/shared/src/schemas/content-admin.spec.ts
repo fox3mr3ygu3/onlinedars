@@ -52,7 +52,7 @@ describe('catalog query', () => {
 
 describe('settings & files schemas', () => {
   it('has defaults for every setting and a strict PATCH', () => {
-    expect(PLATFORM_SETTINGS_DEFAULTS.platformName).toBe('OnlineDars');
+    expect(PLATFORM_SETTINGS_DEFAULTS.platformName).toBe('Sino Education');
     expect(platformSettingsUpdateSchema.safeParse({ unknownKey: 1 }).success).toBe(false);
     // payment settings were removed with payments
     expect(platformSettingsUpdateSchema.safeParse({ orderTtlMinutes: 60 }).success).toBe(false);

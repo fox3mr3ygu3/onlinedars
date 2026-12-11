@@ -83,6 +83,8 @@ enum NotificationType {
 
 model User {
   id              String    @id @default(cuid())
+  /// Sign-in name chosen by the admin who creates the account. Stored lower-cased.
+  username        String?   @unique
   /// Stored lower-cased.
   email           String?   @unique
   /// Stored as E.164, e.g. +998901234567.
@@ -287,6 +289,8 @@ model LessonMaterial {
   mimeType  String?
   sizeBytes Int?
   videoUrl  String?
+  /// Uploaded video in private storage (`videos/...`); never public, streamed by GET /media/materials/:id.
+  videoKey  String?
   position  Int
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
@@ -507,7 +511,7 @@ model ExamAttempt {
 model CertificateTemplate {
   id                 String   @id @default(cuid())
   name               String
-  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issuedAt}}, {{certificateId}}, {{verifyUrl}}.
+  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
   html               String
   backgroundImageUrl String?
   isDefault          Boolean  @default(false)
