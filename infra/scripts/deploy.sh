@@ -64,9 +64,15 @@ fi
 
 # 2. Backup (before touching the schema)
 if [[ "$BACKUP_BEFORE_DEPLOY" == "true" ]]; then
-  log "pre-deploy database backup"
-  compose up -d postgres
-  "$DIR/scripts/backup-db.sh" "predeploy-${TAG}"
+  if [[ -z "$PREV_TAG" ]]; then
+    # First deploy on this server: the database is created right now, so there is nothing to back up.
+    log "first deploy: no database to back up yet"
+  else
+    log "pre-deploy database backup"
+    # --wait: pg_dump needs postgres to accept connections, not just a started container.
+    compose up -d --wait postgres
+    "$DIR/scripts/backup-db.sh" "predeploy-${TAG}"
+  fi
 fi
 
 # 3. Migrate
