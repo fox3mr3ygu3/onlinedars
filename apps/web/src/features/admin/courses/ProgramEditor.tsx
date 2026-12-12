@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -177,7 +177,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
       ) : modules.error ? (
         <ErrorState error={modules.error} onRetry={() => modules.refetch()} />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {modules.data.length === 0 ? (
             <EmptyState>{t('modules.empty')}</EmptyState>
           ) : (
@@ -185,8 +185,9 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
               items={modules.data}
               label={(m) => m.title}
               onReorder={(next) => reorder(next)}
-              renderItem={(m, i) => (
+              renderItem={(m, i, controls) => (
                 <ModuleRow
+                  controls={controls}
                   module={m}
                   index={i}
                   others={modules.data.filter((x) => x.id !== m.id)}
@@ -267,6 +268,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
 }
 
 function ModuleRow({
+  controls,
   module: m,
   index,
   others,
@@ -278,6 +280,7 @@ function ModuleRow({
   onMoveLesson,
   onFiles,
 }: {
+  controls: ReactNode;
   module: AdminModule;
   index: number;
   others: AdminModule[];
@@ -331,7 +334,7 @@ function ModuleRow({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
+          className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors max-sm:basis-full"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -344,7 +347,7 @@ function ModuleRow({
             {index + 1}
             <span className="sr-only">.</span>
           </span>
-          <span className="truncate">{m.title}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{m.title}</span>
         </button>
         <Badge>{t('modules.lessonsCount', { count: lessons.length })}</Badge>
         <Button
@@ -361,9 +364,10 @@ function ModuleRow({
           message={t('modules.deleteConfirm')}
           onConfirm={onDelete}
         />
+        <div className="max-sm:ml-auto">{controls}</div>
       </div>
       {open && (
-        <div className="border-primary/15 mt-3 grid gap-3 border-l-2 pl-3 sm:ml-4 sm:pl-5">
+        <div className="border-primary/15 mt-3 grid grid-cols-1 gap-3 sm:ml-4 sm:border-l-2 sm:pl-5">
           {lessons.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('lessons.empty')}</p>
           ) : (
@@ -373,8 +377,9 @@ function ModuleRow({
               dragType={LESSON_DRAG_TYPE}
               onReceive={(lessonId, i) => onMoveLesson(lessonId, m.id, i)}
               onReorder={onReorderLessons}
-              renderItem={(l, i) => (
+              renderItem={(l, i, controls) => (
                 <LessonRow
+                  controls={controls}
                   lesson={l}
                   index={i}
                   modules={others}
@@ -405,7 +410,7 @@ function ModuleRow({
                 if (files.length > 0) onFiles(files);
               }}
             />
-            <Button type="button" onClick={() => picker.current?.click()}>
+            <Button type="button" className="max-sm:w-full" onClick={() => picker.current?.click()}>
               <Upload aria-hidden />
               {t('lessons.upload')}
             </Button>
@@ -420,12 +425,14 @@ function ModuleRow({
 }
 
 function LessonRow({
+  controls,
   lesson: l,
   index,
   modules,
   onRename,
   onMove,
 }: {
+  controls: ReactNode;
   lesson: AdminLesson;
   index: number;
   modules: AdminModule[];
@@ -441,7 +448,7 @@ function LessonRow({
     return (
       <form
         noValidate
-        className="flex items-center gap-2"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
           const next = title.trim();
@@ -463,6 +470,7 @@ function LessonRow({
           value={title}
           maxLength={200}
           aria-label={t('lessons.fields.title')}
+          className="min-w-40 flex-1 basis-full sm:basis-40"
           aria-invalid={title.trim().length < 2}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
@@ -481,11 +489,11 @@ function LessonRow({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="grid min-w-40 flex-1">
+      <div className="grid min-w-0 flex-1 basis-40 max-sm:basis-full">
         <Link
           href={`/admin/lessons/${l.id}`}
           draggable={false}
-          className="text-primary truncate text-sm font-medium hover:underline"
+          className="text-primary pointer-coarse:py-1 text-sm font-medium [overflow-wrap:anywhere] hover:underline sm:truncate"
         >
           <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
           {l.title}
@@ -515,7 +523,7 @@ function LessonRow({
       {modules.length > 0 && (
         // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
         <NativeSelect
-          className="h-9 w-32 text-xs"
+          className="pointer-coarse:h-10 h-9 w-32 text-xs max-sm:order-last max-sm:min-w-28 max-sm:flex-1"
           aria-label={`${t('modules.moveTo')}: ${l.title}`}
           value=""
           onChange={(e) => onMove(e.target.value)}
@@ -530,11 +538,17 @@ function LessonRow({
           ))}
         </NativeSelect>
       )}
-      <Button asChild size="sm" variant="outline">
+      <Button
+        asChild
+        size="sm"
+        variant="outline"
+        className="max-sm:order-last max-sm:min-w-28 max-sm:flex-1"
+      >
         <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
           {t('lessons.practicesLink')}
         </Link>
       </Button>
+      <div className="max-sm:ml-auto">{controls}</div>
     </div>
   );
 }

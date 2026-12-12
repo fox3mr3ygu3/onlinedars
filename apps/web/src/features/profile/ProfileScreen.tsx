@@ -60,17 +60,17 @@ function ProfileSummary({ user }: { user: AuthUser }) {
           width={128}
           height={128}
           unoptimized={!isOptimizableImage(user.avatarUrl)}
-          className="size-16 rounded-full object-cover"
+          className="size-16 shrink-0 rounded-full object-cover"
         />
       ) : (
         <div
-          className="bg-primary/10 text-primary flex size-16 items-center justify-center rounded-full text-xl font-bold"
+          className="bg-primary/10 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-bold"
           aria-hidden="true"
         >
           {user.fullName.slice(0, 1).toUpperCase()}
         </div>
       )}
-      <dl className="min-w-0 space-y-0.5 text-sm">
+      <dl className="min-w-0 space-y-0.5 text-sm [overflow-wrap:anywhere]">
         <dt className="sr-only">{t('fullName')}</dt>
         <dd className="text-lg font-semibold">{user.fullName}</dd>
         <dt className="sr-only">{t('phone')}</dt>

@@ -43,7 +43,12 @@ function Harness({ onReorder }: { onReorder: (ids: string[]) => void }) {
         setList(next);
         onReorder(orderIds(next));
       }}
-      renderItem={(i) => <span>{i.title}</span>}
+      renderItem={(i, _index, controls) => (
+        <>
+          <span>{i.title}</span>
+          {controls}
+        </>
+      )}
     />
   );
 }

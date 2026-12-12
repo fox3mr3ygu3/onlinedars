@@ -112,7 +112,7 @@ export function AuditLog() {
                   <td className="max-w-56 text-sm">{log.reason ?? '—'}</td>
                   <td className="min-w-56">
                     <details>
-                      <summary className="text-primary cursor-pointer text-sm">
+                      <summary className="text-primary pointer-coarse:py-2.5 cursor-pointer text-sm">
                         {t('common.details')}
                       </summary>
                       <div className="mt-2 grid gap-2">

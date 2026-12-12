@@ -70,7 +70,7 @@ export function MatchingQuestion({
                 onDragLeave={() => setDragOver((d) => (d === o.id ? null : d))}
                 onDrop={(e) => onDrop(e, o.id)}
                 className={cn(
-                  'bg-card rounded-xl border-2 p-2 transition-all',
+                  'bg-card scroll-mt-20 rounded-xl border-2 p-2 transition-all max-md:[.exam-question_&]:scroll-mt-48',
                   active === o.id && 'border-primary bg-primary/5 shadow-soft',
                   dragOver === o.id && 'border-primary bg-tint border-dashed',
                   reviewState === 'correct' &&
@@ -83,7 +83,15 @@ export function MatchingQuestion({
                   disabled={disabled}
                   aria-pressed={active === o.id}
                   aria-label={t('matchSelectLeft', { text: o.text })}
-                  onClick={() => setActive((a) => (a === o.id ? null : o.id))}
+                  onClick={(e) => {
+                    const next = active === o.id ? null : o.id;
+                    setActive(next);
+                    // Phones: bring the item to the top, clear of the answers shown at the bottom.
+                    if (next && window.matchMedia?.('(width < 48rem)').matches) {
+                      const item = e.currentTarget.closest('li');
+                      requestAnimationFrame(() => item?.scrollIntoView({ block: 'start' }));
+                    }
+                  }}
                   className="focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left font-medium outline-none focus-visible:ring-[3px]"
                 >
                   {o.imageUrl ? (
@@ -113,7 +121,7 @@ export function MatchingQuestion({
                           type="button"
                           onClick={() => onChange(removeMatch(value, o.id))}
                           aria-label={t('matchRemove', { text: o.text })}
-                          className="hover:text-destructive rounded p-0.5"
+                          className="hover:text-destructive pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:p-3 rounded p-0.5"
                         >
                           <X className="size-3.5" />
                         </button>
@@ -137,7 +145,13 @@ export function MatchingQuestion({
         </ul>
 
         {!disabled ? (
-          <div>
+          // On phones the answers follow the finger: after a tap on the left item they stay in view.
+          <div
+            className={cn(
+              active &&
+                'max-md:bg-card max-md:shadow-lift max-md:sticky max-md:bottom-2 max-md:z-10 max-md:max-h-[45dvh] max-md:overflow-y-auto max-md:rounded-2xl max-md:border max-md:p-3',
+            )}
+          >
             <p className="text-muted-foreground mb-2 text-xs font-bold uppercase tracking-wider">
               {t('matchTargets')}
             </p>

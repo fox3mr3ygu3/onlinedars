@@ -21,7 +21,14 @@ export function setLocaleCookie(locale: Locale) {
  * UI language picker (uz / ru / en). A rounded pop-up list (not the native select,
  * whose OS-drawn list can't be styled). Stores the choice in a cookie and re-renders.
  */
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher({
+  className,
+  align = 'end',
+}: {
+  className?: string;
+  /** Which side of the button the list lines up with (`start` when the button is at the left). */
+  align?: 'start' | 'end';
+}) {
   const t = useTranslations('language');
   const locale = useLocale();
   const router = useRouter();
@@ -91,7 +98,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           }
         }}
         className={cn(
-          'hover:bg-accent text-muted-foreground focus-visible:ring-ring flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
+          'hover:bg-accent text-muted-foreground focus-visible:ring-ring pointer-coarse:h-10 flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
           open && 'bg-accent',
           pending && 'opacity-60',
         )}
@@ -112,7 +119,10 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           aria-label={t('label')}
           aria-activedescendant={`${listId}-${LOCALES[active]}`}
           onKeyDown={onListKeyDown}
-          className="bg-popover text-popover-foreground shadow-lift absolute right-0 top-full z-50 mt-2 min-w-40 rounded-2xl border p-1.5 outline-none"
+          className={cn(
+            'bg-popover text-popover-foreground shadow-lift absolute top-full z-50 mt-2 min-w-40 rounded-2xl border p-1.5 outline-none',
+            align === 'start' ? 'left-0' : 'right-0',
+          )}
         >
           {LOCALES.map((code, i) => {
             const selected = code === locale;
@@ -126,7 +136,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                 onPointerMove={() => setActive(i)}
                 onClick={() => choose(code)}
                 className={cn(
-                  'flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm',
+                  'pointer-coarse:py-2.5 flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm',
                   i === active && 'bg-accent',
                   selected && 'text-primary font-semibold',
                 )}

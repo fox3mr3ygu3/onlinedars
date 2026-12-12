@@ -223,7 +223,7 @@ export function DirectionsPage() {
           <Field label={t('description')}>
             {(id) => <Textarea id={id} {...f.register('description')} />}
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t('icon')}>{(id) => <Input id={id} {...f.register('icon')} />}</Field>
             <Field
               label={t('position')}

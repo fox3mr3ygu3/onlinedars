@@ -93,7 +93,7 @@ function ExamConfigForm({
       <p className="text-muted-foreground mb-4 text-sm">{t('exams.unlockHint')}</p>
       <form
         noValidate
-        className="grid gap-4 md:grid-cols-2"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2"
         onSubmit={f.handleSubmit(async (v) => {
           try {
             const saved = await saveExam(courseId, toExamInput(v));

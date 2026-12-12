@@ -103,8 +103,9 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="grid grid-cols-2 items-center gap-3 sm:flex sm:justify-between">
         <Button
+          className={cn(isLast && 'max-sm:col-span-2')}
           variant="outline"
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
           disabled={index === 0}
@@ -112,7 +113,7 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
           <ChevronLeft aria-hidden="true" />
           {t('prev')}
         </Button>
-        <div className="flex gap-2">
+        <div className="contents gap-2 sm:flex">
           {!isLast ? (
             <Button variant="outline" onClick={() => setIndex((i) => i + 1)}>
               {t('next')}
@@ -120,6 +121,7 @@ export function PracticePlayer({ questions, submitting, onSubmit, initialAnswers
             </Button>
           ) : null}
           <Button
+            className="max-sm:col-span-2"
             onClick={requestSubmit}
             disabled={submitting}
             variant={isLast ? 'default' : 'secondary'}

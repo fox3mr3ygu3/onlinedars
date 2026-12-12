@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-12 — coordinator — feat/mobile-ui
+
+- Done: the public site, student cabinet and admin panel work on phones from 320 px, upright and
+  sideways: admin tables become cards, dialogs and menus stay on screen, bigger touch targets, no zoom
+  when a field is tapped. New `acceptance/mobile-panels.spec.ts` (every page, admin jobs, an exam).
+- Not tested on a real iPhone or Android phone, only in Chromium with phone emulation. Tailwind v4
+  needs about iOS 16.4 / Chrome 111 or newer.
+- Next: merge, release with a tag (user's yes), then try it on a real phone.
+- Blockers / questions: none.
+
 ## 2026-12-12 — coordinator — chore/release-v1.1.0
 
 - Done: changelog for v1.1.0 (intro video upload, one-page course builder). No migration.

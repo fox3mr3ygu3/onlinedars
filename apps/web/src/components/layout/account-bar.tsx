@@ -16,7 +16,7 @@ export interface AccountBarUser {
 }
 
 const ITEM =
-  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:opacity-60';
+  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 pointer-coarse:py-2.5 text-left text-sm font-medium outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:opacity-60';
 
 /**
  * Signed-in account controls, the same in every panel and always in this order:

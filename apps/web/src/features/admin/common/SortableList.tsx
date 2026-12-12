@@ -27,7 +27,8 @@ export function SortableList<T extends { id: string }>({
 }: {
   items: T[];
   label: (item: T) => string;
-  renderItem: (item: T, index: number) => ReactNode;
+  /** `controls`: the up/down buttons, to be placed inside the row. */
+  renderItem: (item: T, index: number, controls: ReactNode) => ReactNode;
   onReorder: (next: T[], moved: T) => void;
   disabled?: boolean;
   className?: string;
@@ -73,7 +74,7 @@ export function SortableList<T extends { id: string }>({
 
   return (
     <>
-      <ol className={cn('grid gap-2', className)}>
+      <ol className={cn('grid grid-cols-1 gap-2', className)}>
         {items.map((item, index) => (
           <li
             key={item.id}
@@ -138,34 +139,39 @@ export function SortableList<T extends { id: string }>({
                 e.stopPropagation();
                 onKey(e, index, true);
               }}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 mt-1 cursor-grab rounded p-1 outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 pointer-coarse:hidden mt-1 cursor-grab rounded p-1 outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed"
             >
               <GripVertical className="size-4" aria-hidden />
             </button>
-            <div className="min-w-0 flex-1">{renderItem(item, index)}</div>
-            <div className="flex shrink-0 flex-col gap-1">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-7"
-                aria-label={`${t('moveUp')}: ${label(item)}`}
-                disabled={disabled || index === 0}
-                onClick={() => move(index, index - 1)}
-              >
-                <ArrowUp aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-7"
-                aria-label={`${t('moveDown')}: ${label(item)}`}
-                disabled={disabled || index === items.length - 1}
-                onClick={() => move(index, index + 1)}
-              >
-                <ArrowDown aria-hidden />
-              </Button>
+            <div className="min-w-0 flex-1">
+              {renderItem(
+                item,
+                index,
+                <div className="flex shrink-0 items-center">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="pointer-coarse:size-10 size-8"
+                    aria-label={`${t('moveUp')}: ${label(item)}`}
+                    disabled={disabled || index === 0}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    <ArrowUp aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="pointer-coarse:size-10 size-8"
+                    aria-label={`${t('moveDown')}: ${label(item)}`}
+                    disabled={disabled || index === items.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    <ArrowDown aria-hidden />
+                  </Button>
+                </div>,
+              )}
             </div>
           </li>
         ))}

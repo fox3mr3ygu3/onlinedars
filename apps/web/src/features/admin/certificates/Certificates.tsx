@@ -185,9 +185,9 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
       <Section>
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Field label={t('certificates.fields.name')} error={vmsg(errors.name)}>
             {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
@@ -211,7 +211,7 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
                 <button
                   key={p}
                   type="button"
-                  className="bg-muted hover:bg-accent rounded px-2 py-0.5 font-mono text-xs"
+                  className="bg-muted hover:bg-accent pointer-coarse:py-2.5 rounded px-2 py-0.5 font-mono text-xs"
                   onClick={() => void navigator.clipboard?.writeText(`{{${p}}}`)}
                 >
                   {`{{${p}}}`}

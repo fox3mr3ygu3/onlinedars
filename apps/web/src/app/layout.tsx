@@ -24,6 +24,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#1f4c9e',
+  // Android: the on-screen keyboard shrinks the page instead of covering dialogs and their buttons.
+  interactiveWidget: 'resizes-content',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

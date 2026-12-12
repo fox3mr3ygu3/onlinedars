@@ -150,7 +150,7 @@ export function PracticesBoard({
       {practices.length === 0 ? (
         <EmptyState>{t('practices.empty')}</EmptyState>
       ) : (
-        <ol className="grid gap-3 sm:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {practices.map((p, i) => {
             const qc = completeness ? questionsFor(completeness, p.id) : (p.questionsCount ?? 0);
             return (
