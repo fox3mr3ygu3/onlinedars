@@ -522,7 +522,6 @@
     "modules": {
       "title": "Modules and lessons",
       "add": "Add module",
-      "newTitle": "New module",
       "editTitle": "Edit module",
       "fields": {
         "title": "Module title",
@@ -530,11 +529,25 @@
       },
       "empty": "No modules yet. Add the first module.",
       "lessonsCount": "{count} lessons",
-      "deleteConfirm": "The module and all its lessons will be deleted. Continue?"
+      "deleteConfirm": "The module and all its lessons will be deleted. Continue?",
+      "quickAdd": "New module name, then Enter",
+      "moveTo": "Move to another module",
+      "moveToShort": "Move to…",
+      "uploads": {
+        "title": "Uploading videos: {done} of {total} done",
+        "waiting": "Waiting",
+        "done": "Lesson created",
+        "failed": "Failed",
+        "retry": "Try again",
+        "dismiss": "Hide the list",
+        "keepOpen": "Keep this browser tab open until the uploads finish.",
+        "wrongType": "{name}: only MP4 and WebM videos can be uploaded",
+        "tooLarge": "{name}: too large (max {max})",
+        "fallback": "New lesson"
+      }
     },
     "lessons": {
       "add": "Add lesson",
-      "newTitle": "New lesson",
       "editTitle": "Edit lesson",
       "empty": "This module has no lessons yet",
       "fields": {
@@ -591,7 +604,14 @@
           "required": "Upload the video file"
         }
       },
-      "previewBadge": "Free preview"
+      "previewBadge": "Free preview",
+      "quickAdd": "New lesson name, then Enter",
+      "rename": "Rename lesson",
+      "moved": "Lesson moved to “{module}”",
+      "upload": "Upload videos",
+      "uploadHint": "Or drop MP4 / WebM files here: each video becomes a lesson.",
+      "dropHere": "Drop to add the videos to this module",
+      "counters": "{practices}/4 practice sets · {questions}/24 questions"
     },
     "richText": {
       "toolbar": "Text formatting",
@@ -630,7 +650,8 @@
       "ready": "Lesson complete: ready to publish",
       "notReady": "Lesson not complete yet",
       "complete": "Complete",
-      "incomplete": "Incomplete"
+      "incomplete": "Incomplete",
+      "autoTitle": "Practice set {n}"
     },
     "questions": {
       "title": "Questions",

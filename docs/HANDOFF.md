@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-12 — coordinator — feat/course-builder (on top of feat/intro-video-upload)
+
+- Done: the course's Program tab is a one-page builder. Modules and lessons are added by typing a
+  name + Enter; videos dropped on a module (or picked) become lessons, one upload at a time with
+  progress and retry; lessons are renamed in place and dragged between modules ("Move to…" on
+  phones). New lessons get 4 empty practices.
+- API: `PATCH /admin/lessons/:id/move { moduleId, position? }` (same course only);
+  `POST /admin/modules/:id/lessons` accepts `practiceTitles[]`. No migration.
+- Tests: `e2e/acceptance/course-builder.spec.ts` drags with the real mouse.
+- Next: merge the intro video PR first, then this one. Idea: import the 24 questions from Excel.
+- Blockers / questions: none.
+
 ## 2026-12-12 — coordinator — feat/intro-video-upload
 
 - Done: the course form's intro video can be uploaded from the computer (or stay a link).

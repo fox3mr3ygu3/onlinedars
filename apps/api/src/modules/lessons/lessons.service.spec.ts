@@ -116,6 +116,52 @@ describe('LessonsService publish rules', () => {
   });
 });
 
+describe('LessonsService.create / move', () => {
+  let prisma: PrismaMock;
+  let service: LessonsService;
+
+  beforeEach(() => {
+    prisma = createPrismaMock();
+    service = new LessonsService(asPrisma(prisma));
+  });
+
+  it('create with practiceTitles also creates the empty practices, in order', async () => {
+    prisma.module.findUnique.mockResolvedValue({ id: 'm1' });
+    prisma.lesson.aggregate.mockResolvedValue({ _max: { position: null } });
+    prisma.lesson.create.mockResolvedValue({ id: 'l1', moduleId: 'm1', practices: [] });
+    await service.create('m1', {
+      title: 'Dars',
+      isRequired: true,
+      isPreview: false,
+      practiceTitles: ['Amaliyot 1', 'Amaliyot 2'],
+    });
+    const { data } = prisma.lesson.create.mock.calls[0]![0];
+    expect(data).not.toHaveProperty('practiceTitles');
+    expect(data.practices).toEqual({
+      create: [
+        { title: 'Amaliyot 1', position: 1 },
+        { title: 'Amaliyot 2', position: 2 },
+      ],
+    });
+  });
+
+  it('move refuses a module of another course', async () => {
+    prisma.lesson.findUnique.mockResolvedValue({ moduleId: 'm1', module: { courseId: 'c1' } });
+    prisma.module.findUnique.mockResolvedValue({ courseId: 'c2' });
+    const e = await errorOf(() => service.move('l1', { moduleId: 'm9' }));
+    expect(e.code).toBe(ErrorCode.VALIDATION_FAILED);
+    expect(prisma.lesson.update).not.toHaveBeenCalled();
+  });
+
+  it('move answers 404 for an unknown lesson or module', async () => {
+    prisma.lesson.findUnique.mockResolvedValue({ moduleId: 'm1', module: { courseId: 'c1' } });
+    prisma.module.findUnique.mockResolvedValue(null);
+    expect((await errorOf(() => service.move('l1', { moduleId: 'x' }))).code).toBe(
+      ErrorCode.NOT_FOUND,
+    );
+  });
+});
+
 describe('lesson materials', () => {
   let prisma: PrismaMock;
   let service: LessonsService;

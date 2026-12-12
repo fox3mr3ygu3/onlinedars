@@ -64,7 +64,7 @@ export interface AdminModule {
   description: string | null;
   position: number;
   /** GET /admin/courses/:id/modules includes each module's lessons. */
-  lessons?: { id: string }[];
+  lessons?: AdminLesson[];
 }
 
 export interface AdminLesson {
@@ -79,6 +79,9 @@ export interface AdminLesson {
   /** Free preview: visitors can open the materials before enrolling. */
   isPreview?: boolean;
   isPublished: boolean;
+  /** 4×6 counters, sent with lesson lists. */
+  practiceCount?: number;
+  questionCount?: number;
 }
 
 export interface AdminMaterial {

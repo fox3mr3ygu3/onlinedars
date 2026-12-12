@@ -23,6 +23,11 @@ describe('admin messages', () => {
   it('every admin.* message is valid ICU and formats with sample values', () => {
     const t = createTranslator({ locale: 'uz', messages, namespace: 'admin' });
     const values = {
+      done: 1,
+      total: 2,
+      practices: 4,
+      questions: 24,
+      module: 'x',
       count: 1,
       required: 4,
       have: 1,

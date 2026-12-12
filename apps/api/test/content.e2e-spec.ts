@@ -261,6 +261,45 @@ describe.skipIf(!hasDb)('content e2e', () => {
       expect(list.body.items[0]).toMatchObject({ lessonCount: 1, durationMinutes: 15 });
     });
 
+    it('moves a lesson with its practices to another module and renumbers both', async () => {
+      const add = async (path: string, body: object) =>
+        (await http.post(`/api/v1/admin${path}`).set(auth('manager')).send(body).expect(201)).body;
+      const from = await add(`/courses/${courseId}/modules`, { title: 'Manba' });
+      const to = await add(`/courses/${courseId}/modules`, { title: 'Maqsad' });
+      const practiceTitles = ['Amaliyot 1', 'Amaliyot 2', 'Amaliyot 3', 'Amaliyot 4'];
+      const a = await add(`/modules/${from.id}/lessons`, { title: 'Dars A', practiceTitles });
+      const b = await add(`/modules/${from.id}/lessons`, { title: 'Dars B' });
+      const c = await add(`/modules/${to.id}/lessons`, { title: 'Dars C' });
+      expect(a).toMatchObject({ practiceCount: 4, questionCount: 0, isPublished: false });
+
+      const moved = await http
+        .patch(`/api/v1/admin/lessons/${a.id}/move`)
+        .set(auth('manager'))
+        .send({ moduleId: to.id, position: 1 })
+        .expect(200);
+      expect(moved.body).toMatchObject({ moduleId: to.id, position: 1, practiceCount: 4 });
+      const order = async (id: string) =>
+        (
+          await http.get(`/api/v1/admin/modules/${id}/lessons`).set(auth('manager')).expect(200)
+        ).body.items.map((l: { id: string; position: number }) => [l.id, l.position]);
+      expect(await order(to.id)).toEqual([
+        [a.id, 1],
+        [c.id, 2],
+      ]);
+      expect(await order(from.id)).toEqual([[b.id, 1]]);
+
+      await http
+        .patch(`/api/v1/admin/lessons/${a.id}/move`)
+        .set(auth('manager'))
+        .send({ moduleId: 'unknown' })
+        .expect((r) => expect([400, 404]).toContain(r.status));
+      await http.patch(`/api/v1/admin/lessons/${a.id}/move`).send({ moduleId: to.id }).expect(401);
+
+      for (const id of [from.id, to.id]) {
+        await http.delete(`/api/v1/admin/modules/${id}`).set(auth('manager')).expect(204);
+      }
+    });
+
     it('public course page never exposes practices, questions or answers', async () => {
       const res = await http.get(`/api/v1/courses/${slug('python')}`).expect(200);
       expect(res.body.modules[0].lessons[0].id).toBe(lessonId);

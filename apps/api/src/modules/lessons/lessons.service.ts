@@ -5,11 +5,12 @@ import {
   type AdminLessonSummary,
   ErrorCode,
   type LessonCompletenessResponse,
-  type LessonInput,
+  type LessonCreateInput,
   type LessonMaterialInput,
   lessonMaterialInputSchema,
   type LessonMaterialUpdateInput,
   LessonMaterialType,
+  type LessonMoveInput,
   type LessonUpdateInput,
   type Paginated,
 } from '@onlinedars/shared';
@@ -87,18 +88,29 @@ export class LessonsService {
     return listOf(rows.map(toAdminLessonSummary));
   }
 
-  /** Lessons start unpublished and are appended at the end of the module. */
-  async create(moduleId: string, input: LessonInput): Promise<AdminLessonSummary> {
+  /**
+   * Lessons start unpublished and are appended at the end of the module. `practiceTitles` creates
+   * the lesson's empty practices in the same transaction.
+   */
+  async create(moduleId: string, input: LessonCreateInput): Promise<AdminLessonSummary> {
+    const { practiceTitles, ...data } = input;
     await this.assertModule(moduleId);
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const max = await tx.lesson.aggregate({ where: { moduleId }, _max: { position: true } });
         const row = await tx.lesson.create({
           data: {
-            ...input,
+            ...data,
             moduleId,
             position: nextPosition(max._max.position),
             isPublished: false,
+            ...(practiceTitles?.length
+              ? {
+                  practices: {
+                    create: practiceTitles.map((title, i) => ({ title, position: i + 1 })),
+                  },
+                }
+              : {}),
           },
           select: lessonSummarySelect,
         });
@@ -153,6 +165,60 @@ export class LessonsService {
       }
     });
     return this.listForModule(moduleId);
+  }
+
+  /**
+   * Moves a lesson (with its materials, practices and student progress) to another module of the
+   * same course. Both modules are renumbered 1..n in one transaction. Another course is refused:
+   * enrolments and progress belong to the course.
+   */
+  move(id: string, input: LessonMoveInput): Promise<AdminLessonSummary> {
+    return withContentErrors(() =>
+      this.prisma.$transaction(async (tx) => {
+        const [lesson, target] = await Promise.all([
+          tx.lesson.findUnique({
+            where: { id },
+            select: { moduleId: true, module: { select: { courseId: true } } },
+          }),
+          tx.module.findUnique({ where: { id: input.moduleId }, select: { courseId: true } }),
+        ]);
+        if (!lesson || !target) throw AppException.notFound();
+        if (lesson.module.courseId !== target.courseId) {
+          throw AppException.badRequest(
+            ErrorCode.VALIDATION_FAILED,
+            'A lesson can only be moved within its course',
+          );
+        }
+        const idsOf = async (moduleId: string) =>
+          (
+            await tx.lesson.findMany({
+              where: { moduleId },
+              orderBy: { position: 'asc' },
+              select: { id: true },
+            })
+          )
+            .map((l) => l.id)
+            .filter((x) => x !== id);
+
+        const next = await idsOf(input.moduleId);
+        next.splice(input.position ? input.position - 1 : next.length, 0, id);
+        for (const [i, lessonId] of next.entries()) {
+          await tx.lesson.update({
+            where: { id: lessonId },
+            data:
+              lessonId === id ? { moduleId: input.moduleId, position: i + 1 } : { position: i + 1 },
+          });
+        }
+        if (lesson.moduleId !== input.moduleId) {
+          for (const [i, lessonId] of (await idsOf(lesson.moduleId)).entries()) {
+            await tx.lesson.update({ where: { id: lessonId }, data: { position: i + 1 } });
+          }
+        }
+        return toAdminLessonSummary(
+          await tx.lesson.findUniqueOrThrow({ where: { id }, select: lessonSummarySelect }),
+        );
+      }),
+    );
   }
 
   // ---------- 4×6 completeness & publishing ----------
