@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-12 — coordinator — chore/release-v1.1.0
+
+- Done: changelog for v1.1.0 (intro video upload, one-page course builder). No migration.
+- Tested locally with the uploads sent straight to the API, as Caddy does: generated MP4s of 19 MB,
+  350 MB and 1.9 GB upload, move between modules and play with seeking.
+- Known: opening the web dev server directly, the Next.js `/api/v1` proxy cuts uploads at 10 MB
+  (`middlewareClientMaxBodySize`). Production is not affected: Caddy routes `/api/*` to the API.
+- Next: merge, tag `v1.1.0` (user's yes), approve `production`, upload one real video on the site.
+- Blockers / questions: none.
+
 ## 2026-12-12 — coordinator — feat/course-builder (on top of feat/intro-video-upload)
 
 - Done: the course's Program tab is a one-page builder. Modules and lessons are added by typing a

@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
 ### Added
 
 - Course form: the intro video can be uploaded from the computer (MP4/WebM, up to 2 GB), not only linked.
@@ -18,6 +20,18 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 ### Fixed
 
 - Admin forms: fields next to a field with a hint stay aligned (course title and URL name).
+
+## [1.0.2] - 2026-12-11
+
+### Fixed
+
+- Deploy: a server's first deploy no longer fails on the missing pre-deploy backup.
+
+## [1.0.1] - 2026-12-11
+
+### Added
+
+- Deploy: an optional `*_DOMAIN` variable overrides the site address.
 
 ## [1.0.0] - 2026-12-11
 
