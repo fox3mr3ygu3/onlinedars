@@ -70,6 +70,14 @@ export const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm'] as const;
 export const VIDEO_UPLOAD_MAX_BYTES = 2048 * MB;
 
 /**
+ * Query of POST /admin/files/video. `private` (default): lesson videos. `public`: course intro
+ * videos, stored with the public uploads; the response is then an `UploadedFile` with a `url`.
+ */
+export const videoUploadQuerySchema = z.object({
+  visibility: z.enum(['private', 'public']).default('private'),
+});
+
+/**
  * Storage key of an uploaded video: `videos/<yyyy>/<mm>/<random>.<mp4|webm>`. The `videos/`
  * prefix is never public; the file is only reachable through GET /media/materials/:id.
  */

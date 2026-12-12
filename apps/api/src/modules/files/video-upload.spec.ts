@@ -92,6 +92,29 @@ describe('FilesService.uploadVideo', () => {
     expect(await exists(path)).toBe(false);
   });
 
+  it('stores a public intro video under uploads/ with a URL', async () => {
+    const path = await tempFile('intro.upload', MP4);
+    const res = await service.uploadPublicVideo({
+      path,
+      mimetype: 'video/mp4',
+      size: MP4.length,
+      originalname: 'intro.mp4',
+    });
+    expect(res.key).toMatch(STORAGE_KEY_RE);
+    expect(res.url).toBe(storage.publicUrl(res.key));
+    expect(res).toMatchObject({ mimeType: 'video/mp4', originalName: 'intro.mp4' });
+    expect(await exists(path)).toBe(false);
+  });
+
+  it('checks public intro videos the same way', async () => {
+    const path = await tempFile('bad.upload', Buffer.from('<html></html>'));
+    const e = await errorOf(() =>
+      service.uploadPublicVideo({ path, mimetype: 'video/mp4', size: 13, originalname: 'x.mp4' }),
+    );
+    expect(e.code).toBe(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+    expect(storage.objects.size).toBe(0);
+  });
+
   it('accepts webm', async () => {
     const path = await tempFile('b.upload', WEBM);
     const res = await service.uploadVideo({

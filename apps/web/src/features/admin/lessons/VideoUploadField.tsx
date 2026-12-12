@@ -1,27 +1,35 @@
 'use client';
 
-import { type UploadedVideo, VIDEO_MIME_TYPES, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
+import { VIDEO_MIME_TYPES, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
 import { Film, Loader2, Upload, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { uploadVideo } from '@/lib/api/admin/content';
 import { formatBytes } from '@/features/lesson/content';
 import { useApiErrorMessage } from '../common/useApiErrorMessage';
 
 /**
- * Uploads a lesson video to private storage (with progress). The video gets no public link:
- * students play it through the lesson page, where every request is access-checked.
+ * Picks a video from the computer and uploads it with progress. `upload` decides where it goes:
+ * `uploadVideo` (private lesson video, the default texts) or `uploadIntroVideo` (public).
  */
-export function VideoUploadField({
+export function VideoUploadField<T>({
   value,
+  upload,
   onUploaded,
   onRemove,
+  onBusyChange,
+  label,
+  hint,
 }: {
-  value: { key: string; sizeBytes: number | null; name: string | null } | null;
-  onUploaded: (v: UploadedVideo) => void;
+  value: { sizeBytes: number | null; name: string | null } | null;
+  upload: (file: File, onProgress: (fraction: number) => void) => Promise<T>;
+  onUploaded: (v: T) => void;
   onRemove: () => void;
+  /** Lets a form block saving until the upload has finished. */
+  onBusyChange?: (busy: boolean) => void;
+  label?: ReactNode;
+  hint?: string;
 }) {
   const t = useTranslations('admin.lessons.materials.video');
   const errMsg = useApiErrorMessage();
@@ -39,21 +47,23 @@ export function VideoUploadField({
       return;
     }
     setProgress(0);
+    onBusyChange?.(true);
     try {
-      const up = await uploadVideo(file, setProgress);
+      const up = await upload(file, setProgress);
       onUploaded(up);
       toast.success(t('uploaded'));
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
       setProgress(null);
+      onBusyChange?.(false);
     }
   };
 
   return (
     <div className="grid gap-2">
       <span className="text-sm font-medium" id={`${id}-label`}>
-        {t('label')}
+        {label ?? t('label')}
       </span>
       {value ? (
         <div className="flex flex-wrap items-center gap-3 rounded-md border p-2">
@@ -103,7 +113,7 @@ export function VideoUploadField({
         </div>
       )}
       <p className="text-muted-foreground text-xs">
-        {t('hint', { max: formatBytes(VIDEO_UPLOAD_MAX_BYTES) })}
+        {hint ?? t('hint', { max: formatBytes(VIDEO_UPLOAD_MAX_BYTES) })}
       </p>
     </div>
   );

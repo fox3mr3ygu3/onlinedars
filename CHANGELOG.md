@@ -10,6 +10,14 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Course form: the intro video can be uploaded from the computer (MP4/WebM, up to 2 GB), not only linked.
+
+### Fixed
+
+- Admin forms: fields next to a field with a hint stay aligned (course title and URL name).
+
 ## [1.0.0] - 2026-12-11
 
 First production release (Sino Education, https://sino-mededu.uz).

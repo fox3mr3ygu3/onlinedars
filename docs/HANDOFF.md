@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-12 — coordinator — feat/intro-video-upload
+
+- Done: the course form's intro video can be uploaded from the computer (or stay a link).
+  `POST /admin/files/video?visibility=public` stores it under `uploads/` and returns a `url`;
+  without the query it is still a private lesson video. `GET /files/...` streams mp4/webm with
+  Range support. Admin `Field` no longer stretches next to a field with a hint (title / URL name).
+- Same upload path on purpose: Caddy's 2 GB limit matches it exactly, and a deploy copies the
+  Caddyfile without reloading Caddy.
+- Next: review and merge the PR.
+- Blockers / questions: none.
+
 ## 2026-12-11 — coordinator — feat/launch-prep (accounts)
 
 - Done: creating a student needs only login + password; the student enters name and phone on

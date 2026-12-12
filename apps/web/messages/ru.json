@@ -489,7 +489,8 @@
         "students": "Студенты",
         "updatedAt": "Обновлён",
         "introVideo": "Вводное видео",
-        "introVideoHint": "Ссылка на YouTube или Vimeo. Видна всем на странице курса — знакомит с курсом до записи."
+        "introVideoHint": "Ссылка на YouTube или Vimeo. Видна всем на странице курса — знакомит с курсом до записи.",
+        "introVideoUploadHint": "MP4 или WebM, до {max}. Видно всем на странице курса — знакомит с курсом до записи."
       },
       "levels": {
         "BEGINNER": "Начальный",

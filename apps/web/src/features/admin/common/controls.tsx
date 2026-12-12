@@ -151,7 +151,7 @@ export function FileUploadField({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <span className="text-sm font-medium" id={`${id}-label`}>
         {label}
       </span>
