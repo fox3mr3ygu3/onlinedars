@@ -489,7 +489,8 @@
         "students": "Students",
         "updatedAt": "Updated",
         "introVideo": "Intro video",
-        "introVideoHint": "A YouTube or Vimeo link. Shown to everyone on the course page — introduces the course before enrolment."
+        "introVideoHint": "A YouTube or Vimeo link. Shown to everyone on the course page — introduces the course before enrolment.",
+        "introVideoUploadHint": "MP4 or WebM, up to {max}. Shown to everyone on the course page — introduces the course before enrolment."
       },
       "levels": {
         "BEGINNER": "Beginner",

@@ -24,6 +24,7 @@ test.describe('course preview @fullstack', () => {
     // ── admin UI: intro video on the course form, "free preview" on the lesson editor ──
     await signInBrowser(context, baseURL!, ADMIN);
     await gotoReady(page, `/admin/courses/${course.id}`);
+    await page.getByRole('radio', { name: 'Havola' }).click();
     await page.getByLabel('Tanishtiruv videosi').fill(VIDEO);
     const savedCourse = page.waitForResponse(
       (r) => r.url().endsWith(`/admin/courses/${course.id}`) && r.request().method() === 'PATCH',

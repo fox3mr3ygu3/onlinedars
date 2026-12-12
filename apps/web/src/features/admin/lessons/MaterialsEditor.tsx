@@ -24,6 +24,7 @@ import {
   deleteMaterial,
   listMaterials,
   updateMaterial,
+  uploadVideo,
 } from '@/lib/api/admin/content';
 import type { AdminMaterial } from '@/lib/api/admin/types';
 import { DeleteIconButton, FileUploadField } from '../common/controls';
@@ -330,11 +331,8 @@ function MaterialDialog({
             {d.videoSource === 'upload' ? (
               <div className="grid gap-2">
                 <VideoUploadField
-                  value={
-                    d.videoKey
-                      ? { key: d.videoKey, sizeBytes: d.sizeBytes, name: d.videoName || null }
-                      : null
-                  }
+                  upload={uploadVideo}
+                  value={d.videoKey ? { sizeBytes: d.sizeBytes, name: d.videoName || null } : null}
                   onUploaded={(v) =>
                     set({
                       videoKey: v.key,

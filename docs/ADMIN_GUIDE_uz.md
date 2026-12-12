@@ -104,7 +104,7 @@ Bu bo'limlar ochiq saytda (katalog, o'qituvchilar sahifasi, FAQ) ko'rinadigan ma
    - **Kurs maqsadlari** — har bir qatorga bitta maqsad;
    - **Muqova rasmi**, **Daraja** (Boshlang'ich / O'rta / Yuqori);
    - **Yo'nalish**, **O'qituvchilar**;
-   - **Tanishtiruv videosi** — YouTube yoki Vimeo havolasi, kurs sahifasida hamma uchun ko'rinadi;
+   - **Tanishtiruv videosi** — kompyuterdan video fayl (MP4/WebM) yoki YouTube, Vimeo havolasi; kurs sahifasida hamma uchun ko'rinadi;
    - **Sertifikat shabloni** (bo'sh qoldirilsa — Standart shablon);
    - **Darslarni ketma-ket ochish** — yoqilsa, talaba keyingi darsni faqat oldingisini tugatgandan
      keyin ocha oladi.

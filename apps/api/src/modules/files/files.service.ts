@@ -12,7 +12,7 @@ import {
   VIDEO_UPLOAD_MAX_BYTES,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
-import { StorageService } from './storage/storage.service';
+import { type ByteRange, StorageService } from './storage/storage.service';
 
 /** The subset of a multer file we use (avoids depending on @types/multer). */
 export interface IncomingFile {
@@ -167,7 +167,23 @@ export class FilesService {
    * MediaService). Checks type (declared MIME + magic bytes) and size. The temp file is always
    * removed.
    */
-  async uploadVideo(file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
+  uploadVideo(file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
+    return this.storeVideo(file, 'videos');
+  }
+
+  /**
+   * Stores a course intro video under a public `uploads/` key: it is shown to everyone on the
+   * course page, so unlike lesson videos it has a URL. Same checks as `uploadVideo`.
+   */
+  async uploadPublicVideo(file: IncomingDiskFile | undefined): Promise<UploadedFile> {
+    const video = await this.storeVideo(file, 'uploads');
+    return { id: video.key, url: this.storage.publicUrl(video.key), ...video };
+  }
+
+  private async storeVideo(
+    file: IncomingDiskFile | undefined,
+    prefix: 'videos' | 'uploads',
+  ): Promise<UploadedVideo> {
     try {
       if (!file || !file.path || file.size === 0) {
         throw AppException.badRequest(ErrorCode.FILE_REQUIRED);
@@ -188,7 +204,7 @@ export class FilesService {
           },
         );
       }
-      const key = newStorageKey(VIDEO_EXTENSION_BY_MIME[mime], new Date(), 'videos');
+      const key = newStorageKey(VIDEO_EXTENSION_BY_MIME[mime], new Date(), prefix);
       await this.storage.putFile(key, file.path, mime);
       return {
         key,
@@ -204,6 +220,14 @@ export class FilesService {
   /** For the local-disk driver's public file route. */
   read(key: string) {
     return this.storage.get(key);
+  }
+
+  stat(key: string) {
+    return this.storage.stat(key);
+  }
+
+  readRange(key: string, range: ByteRange) {
+    return this.storage.readRange(key, range);
   }
 
   get driver() {

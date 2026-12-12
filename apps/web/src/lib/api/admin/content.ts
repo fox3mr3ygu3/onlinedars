@@ -8,6 +8,7 @@ import {
   type PracticeInput,
   QUESTIONS_PER_PRACTICE,
   type QuestionInput,
+  type UploadedFile as UploadedPublicVideo,
   type UploadedVideo,
 } from '@onlinedars/shared';
 import { adminFetch, adminUpload, adminUploadWithProgress, qs } from './http';
@@ -184,6 +185,20 @@ export function uploadVideo(
   const form = new FormData();
   form.append('file', file);
   return adminUploadWithProgress<UploadedVideo>('/admin/files/video', form, onProgress);
+}
+
+/** Uploads a course intro video (public, anyone can watch it); `onProgress` gets 0..1. */
+export function uploadIntroVideo(
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<UploadedPublicVideo> {
+  const form = new FormData();
+  form.append('file', file);
+  return adminUploadWithProgress<UploadedPublicVideo>(
+    '/admin/files/video?visibility=public',
+    form,
+    onProgress,
+  );
 }
 
 export function uploadFile(file: File, purpose?: string): Promise<UploadedFile> {

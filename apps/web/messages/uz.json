@@ -489,7 +489,8 @@
         "students": "Talabalar",
         "updatedAt": "Yangilangan",
         "introVideo": "Tanishtiruv videosi",
-        "introVideoHint": "YouTube yoki Vimeo havolasi. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi."
+        "introVideoHint": "YouTube yoki Vimeo havolasi. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi.",
+        "introVideoUploadHint": "MP4 yoki WebM, {max} gacha. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi."
       },
       "levels": {
         "BEGINNER": "Boshlang'ich",

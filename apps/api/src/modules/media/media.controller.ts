@@ -22,6 +22,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { CurrentUser, Public } from '../../common/decorators';
 import { AppConfig } from '../../config/app-config';
 import { StorageService } from '../files/storage/storage.service';
+import { streamObject } from '../files/stream-object';
 import {
   MEDIA_COOKIE_NAME,
   MEDIA_COOKIE_TTL_SECONDS,
@@ -29,7 +30,6 @@ import {
   MEDIA_RENEW_AFTER_SECONDS,
 } from './media-url';
 import { MediaService } from './media.service';
-import { parseRange } from './range';
 
 @ApiTags('media')
 @Controller('media')
@@ -83,39 +83,10 @@ export class MediaController {
     const cookies = req.cookies as Record<string, string | undefined> | undefined;
     const { key, info } = await this.media.authorize(cookies?.[MEDIA_COOKIE_NAME], id);
 
-    res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Content-Type', info.contentType);
     res.setHeader('Content-Disposition', 'inline');
     res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-
-    const range = parseRange(req.headers.range, info.size);
-    if (range === 'unsatisfiable') {
-      res.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
-      res.setHeader('Content-Range', `bytes */${info.size}`);
-      res.end();
-      return;
-    }
-    if (info.size === 0) {
-      res.status(HttpStatus.OK).setHeader('Content-Length', '0');
-      res.end();
-      return;
-    }
-    const part = range ?? { start: 0, end: info.size - 1 };
-    res.status(range ? HttpStatus.PARTIAL_CONTENT : HttpStatus.OK);
-    res.setHeader('Content-Length', String(part.end - part.start + 1));
-    if (range) res.setHeader('Content-Range', `bytes ${part.start}-${part.end}/${info.size}`);
-    if (req.method === 'HEAD') {
-      res.end();
-      return;
-    }
-
-    const body = await this.storage.readRange(key, part);
-    // Seeking aborts the previous request: stop reading storage when the client goes away.
-    res.on('close', () => body.destroy());
-    body.on('error', () => res.destroy());
-    body.pipe(res);
+    await streamObject(req, res, info, (range) => this.storage.readRange(key, range));
   }
 
   private cookieOptions(): CookieOptions {

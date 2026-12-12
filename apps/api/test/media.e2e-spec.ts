@@ -147,6 +147,32 @@ describe.skipIf(!hasDb)('private lesson video e2e', () => {
       .expect(400);
   });
 
+  it('a public intro video gets a URL anyone can play and seek', async () => {
+    await http
+      .post('/api/v1/admin/files/video?visibility=public')
+      .set(bearer('student'))
+      .attach('file', MP4, { filename: 'intro.mp4', contentType: 'video/mp4' })
+      .expect(403);
+    const up = await http
+      .post('/api/v1/admin/files/video?visibility=public')
+      .set(bearer('admin'))
+      .attach('file', MP4, { filename: 'intro.mp4', contentType: 'video/mp4' })
+      .expect(201);
+    expect(up.body.key).toMatch(/^uploads\//);
+    expect(up.body.url.endsWith(up.body.key.replace('uploads/', ''))).toBe(true);
+
+    // The API serves the file itself only with the local / memory storage drivers.
+    const path = `/api/v1/files/${up.body.key.replace('uploads/', '')}`;
+    if (process.env.STORAGE_DRIVER === 's3') return;
+    const full = await http.get(path).expect(200);
+    expect(full.headers['content-type']).toBe('video/mp4');
+    expect(full.headers['content-disposition']).toBe('inline');
+    expect(full.headers['accept-ranges']).toBe('bytes');
+    const part = await http.get(path).set('Range', 'bytes=4-11').expect(206);
+    expect(part.headers['content-range']).toBe(`bytes 4-11/${MP4.length}`);
+    await http.get(path).set('Range', 'bytes=99999-').expect(416);
+  });
+
   it('the student sees a stream URL, never the storage key', async () => {
     const res = await http.get(`/api/v1/me/lessons/${lessonId}`).set(bearer('student')).expect(200);
     const m = (res.body.materials as { id: string; videoStreamUrl: string | null }[]).find(

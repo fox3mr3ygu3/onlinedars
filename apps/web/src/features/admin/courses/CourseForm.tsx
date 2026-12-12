@@ -4,6 +4,7 @@ import { CourseLevel, courseInputSchema } from '@onlinedars/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import {
   slugify,
   toCourseInput,
 } from './courseFormModel';
+import { IntroVideoField } from './IntroVideoField';
 
 export function CourseForm({
   course,
@@ -46,6 +48,7 @@ export function CourseForm({
     resolver: mappedZodResolver(courseInputSchema, toCourseInput, courseFieldFor),
   });
   const { register, control, setValue, formState } = form;
+  const [videoUploading, setVideoUploading] = useState(false);
   const err = (k: keyof CourseFormValues) =>
     vmsg(formState.errors[k]?.message as string | undefined);
 
@@ -135,23 +138,18 @@ export function CourseForm({
               />
             )}
           />
-          <Field
-            label={t('courses.fields.introVideo')}
-            hint={t('courses.fields.introVideoHint')}
-            error={err('introVideoUrl')}
-          >
-            {(id, d) => (
-              <Input
-                id={id}
-                type="url"
-                inputMode="url"
-                placeholder="https://www.youtube.com/watch?v=..."
-                aria-describedby={d}
-                aria-invalid={!!formState.errors.introVideoUrl}
-                {...register('introVideoUrl')}
+          <Controller
+            control={control}
+            name="introVideoUrl"
+            render={({ field }) => (
+              <IntroVideoField
+                value={field.value}
+                onChange={field.onChange}
+                onBusyChange={setVideoUploading}
+                error={err('introVideoUrl')}
               />
             )}
-          </Field>
+          />
           <Field label={t('courses.fields.level')}>
             {(id) => (
               <NativeSelect id={id} {...register('level')}>
@@ -232,7 +230,7 @@ export function CourseForm({
       </Section>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={formState.isSubmitting}>
+        <Button type="submit" disabled={formState.isSubmitting || videoUploading}>
           {formState.isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
           {course ? t('common.save') : t('common.create')}
         </Button>

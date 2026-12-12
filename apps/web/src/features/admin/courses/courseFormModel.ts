@@ -69,6 +69,11 @@ export function fromCourse(c: AdminCourse): CourseFormValues {
   };
 }
 
+/** An intro video uploaded to our storage, as opposed to a pasted YouTube / Vimeo / other link. */
+export function isUploadedVideoUrl(url: string): boolean {
+  return /\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.(mp4|webm)$/.test(url);
+}
+
 /** Maps a CourseInput issue path back to the form field. */
 export function courseFieldFor(path: PropertyKey[]): string {
   const k = String(path[0] ?? 'root');
