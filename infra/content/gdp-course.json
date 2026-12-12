@@ -1,0 +1,119 @@
+{
+  "course": {
+    "slug": "gdp-yaxshi-distribyutorlik-amaliyoti",
+    "title": "GDP: yaxshi distribyutorlik amaliyoti",
+    "shortDescription": "Dori vositalari va tibbiy buyumlarni saqlash va tarqatishda GDP talablari.",
+    "sequentialUnlock": true
+  },
+  "modules": [
+    {
+      "title": "GDP asoslari",
+      "lessons": [
+        {
+          "title": "1-mavzu. GDPning umumiy tamoyillari",
+          "durationMinutes": 20,
+          "materials": [
+            { "title": "Video dars", "file": "1/video_2026-12-12_15-17-08.mp4" },
+            {
+              "title": "GDPning umumiy tamoyillari (taqdimot)",
+              "file": "1/GDP ning umumiy Tamoyillari.pdf"
+            }
+          ]
+        },
+        {
+          "title": "2-mavzu. Sifatni boshqarish",
+          "durationMinutes": 30,
+          "materials": [
+            { "title": "Video dars", "file": "2/video_2026-12-12_15-17-10.mp4" },
+            {
+              "title": "Sifatni boshqarish (taqdimot)",
+              "file": "2/2-mavzu. Sifatni_boshqarish.pdf"
+            },
+            { "title": "Sifat sharhi (namuna)", "file": "2/2. Sifat_sharhi.pptx" }
+          ]
+        },
+        {
+          "title": "3-mavzu. Xodimlar",
+          "durationMinutes": 21,
+          "materials": [
+            { "title": "Video dars", "file": "3/video_2026-12-12_15-17-12.mp4" },
+            { "title": "Xodimlar (taqdimot)", "file": "3/3-mavzu.Xodimlar.pdf" },
+            {
+              "title": "Vakolatli shaxsning lavozim yo'riqnomasi (namuna)",
+              "file": "3/3.Vakolatli_shaxs_lavozim_yoriqnomasi.pptx"
+            },
+            {
+              "title": "Ichki o'qitish bo'yicha reja (namuna)",
+              "file": "3/3.Ichki_oqitish_boyicha_reja.pptx"
+            },
+            { "title": "O'quv dasturi (namuna)", "file": "3/3.O'quv_dasturi.pptx" },
+            {
+              "title": "Xodimning shaxsiy o'quv varaqasi (namuna)",
+              "file": "3/3.Xodimning_shaxsiy_oquv_varaqasi.pptx"
+            }
+          ]
+        },
+        {
+          "title": "4-mavzu. Bino va xonalar",
+          "durationMinutes": 35,
+          "materials": [
+            { "title": "Video dars", "file": "4/video_2026-12-12_15-17-13.mp4" },
+            { "title": "Bino va xonalar (taqdimot)", "file": "4/4_Bino_va_xonalar_SINO_TTM.pptx" },
+            {
+              "title": "Ombor xonalarining tasnifi",
+              "file": "4/4.Ombor_xonalarining_tasnifi.pptx"
+            },
+            {
+              "title": "Tozalash ishlari jadvali (namuna)",
+              "file": "4/4.Tozalash_ishlari_jadvali.pptx"
+            }
+          ]
+        },
+        {
+          "title": "5-mavzu. Uskunalar",
+          "durationMinutes": 17,
+          "materials": [
+            { "title": "Video dars", "file": "5/video_2026-12-12_15-17-14.mp4" },
+            { "title": "Uskunalar (taqdimot)", "file": "5/5_Uskunalar_SINO_TTM.pptx" },
+            {
+              "title": "Jihozlarga texnik xizmat ko'rsatish yillik rejasi (namuna)",
+              "file": "5/5_JIHOZLARNING_TEXNIK_XIZMAT_KO'RSATISH_VA_PROFILAKTIK_TA'MIR_ISHLARINING.pptx"
+            }
+          ]
+        },
+        {
+          "title": "6-mavzu. Kvalifikatsiya va validatsiya",
+          "durationMinutes": 28,
+          "materials": [
+            { "title": "Video dars", "file": "6/video_2026-12-12_15-17-15.mp4" },
+            {
+              "title": "Kvalifikatsiya va validatsiya (taqdimot)",
+              "file": "6/6_Kvalifikatsiya_va_validatsiya_SINO_TTM.pptx"
+            }
+          ]
+        },
+        {
+          "title": "7-mavzu. Hujjatlar",
+          "durationMinutes": 55,
+          "materials": [
+            { "title": "Video dars, 1-qism", "file": "7/1_part.mp4" },
+            { "title": "Video dars, 2-qism", "file": "7/2_part.mp4" },
+            { "title": "Hujjatlar (taqdimot)", "file": "7/7.Hujjatlar.pptx" },
+            {
+              "title": "Sifat bo'yicha qo'llanma (namuna)",
+              "file": "7/7.Sifat_boyicha_qollanma.pptx"
+            },
+            {
+              "title": "Qabul qilib olish tartibi (namuna)",
+              "file": "7/7.Qabul_qilib_olish_tartibi.pptx"
+            },
+            {
+              "title": "Distribyutsiya uchun zarur SOJlar ro'yxati",
+              "file": "7/7_DISTRIBYUTSIYA_UCHUN_KERAK_BO'LADIGAN_SOJ_ro'yxati_1.pptx"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
