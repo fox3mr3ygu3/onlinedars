@@ -21,9 +21,10 @@ import {
 import { Roles } from '../../common/decorators';
 import {
   LessonCompletenessDto,
-  LessonInputDto,
+  LessonCreateDto,
   LessonMaterialInputDto,
   LessonMaterialUpdateDto,
+  LessonMoveDto,
   LessonUpdateDto,
   ReorderDto,
 } from './dto';
@@ -42,8 +43,12 @@ export class LessonsController {
   }
 
   @Post('modules/:id/lessons')
-  @ApiOperation({ summary: 'Create a lesson (unpublished, appended at the end)' })
-  create(@Param('id') moduleId: string, @Body() dto: LessonInputDto): Promise<AdminLessonSummary> {
+  @ApiOperation({
+    summary:
+      'Create a lesson (unpublished, appended at the end); `practiceTitles` also creates its ' +
+      'empty practices',
+  })
+  create(@Param('id') moduleId: string, @Body() dto: LessonCreateDto): Promise<AdminLessonSummary> {
     return this.lessons.create(moduleId, dto);
   }
 
@@ -65,6 +70,14 @@ export class LessonsController {
   @Patch('lessons/:id')
   update(@Param('id') id: string, @Body() dto: LessonUpdateDto): Promise<AdminLessonSummary> {
     return this.lessons.update(id, dto);
+  }
+
+  @Patch('lessons/:id/move')
+  @ApiOperation({
+    summary: 'Move a lesson to another module of the same course (or reposition it)',
+  })
+  move(@Param('id') id: string, @Body() dto: LessonMoveDto): Promise<AdminLessonSummary> {
+    return this.lessons.move(id, dto);
   }
 
   @Delete('lessons/:id')

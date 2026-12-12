@@ -1,6 +1,7 @@
 import {
   type CourseInput,
   type CourseStatus,
+  type LessonCreateInput,
   type LessonInput,
   type LessonMaterialInput,
   type ModuleInput,
@@ -71,12 +72,18 @@ export const listLessons = async (moduleId: string) =>
   itemsOf(
     await adminFetch<AdminLesson[] | Paginated<AdminLesson>>(`/admin/modules/${moduleId}/lessons`),
   );
-export const createLesson = (moduleId: string, body: LessonInput) =>
+export const createLesson = (moduleId: string, body: LessonCreateInput) =>
   adminFetch<AdminLesson>(`/admin/modules/${moduleId}/lessons`, { method: 'POST', body });
 export const reorderLessons = (moduleId: string, ids: string[]) =>
   adminFetch<void>(`/admin/modules/${moduleId}/lessons/reorder`, {
     method: 'PATCH',
     body: { ids },
+  });
+/** Moves a lesson to a 1-based position (default: the end) of a module of the same course. */
+export const moveLesson = (id: string, moduleId: string, position?: number) =>
+  adminFetch<AdminLesson>(`/admin/lessons/${id}/move`, {
+    method: 'PATCH',
+    body: { moduleId, position },
   });
 export const getLesson = (id: string) => adminFetch<AdminLesson>(`/admin/lessons/${id}`);
 export const updateLesson = (id: string, body: Partial<LessonInput>) =>

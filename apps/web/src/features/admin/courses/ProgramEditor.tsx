@@ -1,11 +1,11 @@
 'use client';
 
-import { lessonInputSchema, moduleInputSchema } from '@onlinedars/shared';
+import { moduleInputSchema, PRACTICES_PER_LESSON, VIDEO_MIME_TYPES } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,13 +13,15 @@ import {
   createLesson,
   createModule,
   deleteModule,
-  listLessons,
   listModules,
+  moveLesson,
   reorderLessons,
   reorderModules,
+  updateLesson,
   updateModule,
 } from '@/lib/api/admin/content';
 import type { AdminLesson, AdminModule } from '@/lib/api/admin/types';
+import { cn } from '@/lib/utils';
 import { DeleteIconButton } from '../common/controls';
 import { FormDialog } from '../common/FormDialog';
 import { byPosition, orderIds } from '../common/reorder';
@@ -32,10 +34,15 @@ import {
   ErrorState,
   Field,
   LoadingState,
+  NativeSelect,
   PageHeader,
   Textarea,
 } from '../common/ui';
 import { CourseTabs, useCourse } from './CourseEditor';
+import { LESSON_DRAG_TYPE, moveLessonInModules } from './program/programModel';
+import { QuickAdd } from './program/QuickAdd';
+import { UploadList } from './program/UploadList';
+import { useLessonUploads } from './program/useLessonUploads';
 
 interface ModuleForm {
   title: string;
@@ -87,17 +94,66 @@ function useReorder<T extends { id: string }>(
 export function ProgramEditor({ courseId }: { courseId: string }) {
   const t = useTranslations('admin');
   const vmsg = useValidationMessage();
+  const errMsg = useApiErrorMessage();
   const qc = useQueryClient();
   const course = useCourse(courseId);
   const key = ['admin', 'modules', courseId] as const;
+  // Each module comes with its lessons, so the whole program is this one query.
   const modules = useQuery({
     queryKey: key,
-    queryFn: async () => byPosition(await listModules(courseId)),
+    queryFn: async () =>
+      byPosition(await listModules(courseId)).map((m) => ({
+        ...m,
+        lessons: byPosition(m.lessons ?? []),
+      })),
+    staleTime: 0, // lessons are edited on other pages
   });
-  const [dialog, setDialog] = useState<
-    { mode: 'create' } | { mode: 'edit'; module: AdminModule } | null
-  >(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const [editing, setEditing] = useState<AdminModule | null>(null);
   const reorder = useReorder<AdminModule>(key, (ids) => reorderModules(courseId, ids));
+
+  const practiceTitles = Array.from({ length: PRACTICES_PER_LESSON }, (_, i) =>
+    t('practices.autoTitle', { n: i + 1 }),
+  );
+  const uploads = useLessonUploads({ practiceTitles, onLessonCreated: refresh });
+
+  // A file dropped beside a module must not make the browser open it and leave the page.
+  useEffect(() => {
+    const ignore = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', ignore);
+    window.addEventListener('drop', ignore);
+    return () => {
+      window.removeEventListener('dragover', ignore);
+      window.removeEventListener('drop', ignore);
+    };
+  }, []);
+
+  /** Shows the change at once, then saves it; on an error the server's order is loaded again. */
+  const change = async (next: AdminModule[], save: () => Promise<unknown>, message: string) => {
+    await qc.cancelQueries({ queryKey: key });
+    qc.setQueryData(key, next);
+    try {
+      await save();
+      toast.success(message);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    await refresh();
+  };
+
+  const move = (lessonId: string, moduleId: string, index?: number) => {
+    const current = modules.data ?? [];
+    const target = current.find((m) => m.id === moduleId);
+    const next = moveLessonInModules(current, lessonId, moduleId, index);
+    if (!target || next === current) return;
+    void change(
+      next,
+      () => moveLesson(lessonId, moduleId, index === undefined ? undefined : index + 1),
+      t('lessons.moved', { module: target.title }),
+    );
+  };
 
   return (
     <>
@@ -108,54 +164,87 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
             <Link href="/admin/courses">{t('nav.courses')}</Link>
           </Button>
         }
-        actions={
-          <Button onClick={() => setDialog({ mode: 'create' })}>
-            <Plus aria-hidden />
-            {t('modules.add')}
-          </Button>
-        }
       />
       <CourseTabs courseId={courseId} active="program" />
+      <UploadList
+        uploads={uploads.uploads}
+        active={uploads.active}
+        onRetry={uploads.retry}
+        onClear={uploads.clear}
+      />
       {modules.isPending ? (
         <LoadingState />
       ) : modules.error ? (
         <ErrorState error={modules.error} onRetry={() => modules.refetch()} />
-      ) : modules.data.length === 0 ? (
-        <EmptyState>{t('modules.empty')}</EmptyState>
       ) : (
-        <SortableList
-          items={modules.data}
-          label={(m) => m.title}
-          onReorder={(next) => reorder(next)}
-          renderItem={(m, i) => (
-            <ModuleRow
-              module={m}
-              index={i}
-              onEdit={() => setDialog({ mode: 'edit', module: m })}
-              onDelete={async () => {
-                await deleteModule(m.id);
-                await qc.invalidateQueries({ queryKey: key });
-              }}
+        <div className="grid gap-4">
+          {modules.data.length === 0 ? (
+            <EmptyState>{t('modules.empty')}</EmptyState>
+          ) : (
+            <SortableList
+              items={modules.data}
+              label={(m) => m.title}
+              onReorder={(next) => reorder(next)}
+              renderItem={(m, i) => (
+                <ModuleRow
+                  module={m}
+                  index={i}
+                  others={modules.data.filter((x) => x.id !== m.id)}
+                  onEdit={() => setEditing(m)}
+                  onDelete={async () => {
+                    await deleteModule(m.id);
+                    await refresh();
+                  }}
+                  onAddLesson={async (title) => {
+                    await createLesson(m.id, {
+                      title,
+                      isRequired: true,
+                      isPreview: false,
+                      practiceTitles,
+                    });
+                    await refresh();
+                  }}
+                  onRenameLesson={async (id, title) => {
+                    await updateLesson(id, { title });
+                    await refresh();
+                  }}
+                  onReorderLessons={(next) =>
+                    void change(
+                      modules.data.map((x) => (x.id === m.id ? { ...x, lessons: next } : x)),
+                      () => reorderLessons(m.id, orderIds(next)),
+                      t('common.orderSaved'),
+                    )
+                  }
+                  onMoveLesson={move}
+                  onFiles={(files) => uploads.add(m.id, files)}
+                />
+              )}
             />
           )}
-        />
+          <div className="bg-card flex rounded-xl border border-dashed p-3 sm:p-4">
+            <QuickAdd
+              label={t('modules.quickAdd')}
+              buttonLabel={t('modules.add')}
+              onAdd={async (title) => {
+                await createModule(courseId, { title });
+                await refresh();
+              }}
+            />
+          </div>
+        </div>
       )}
 
       <FormDialog<ModuleForm, ReturnType<typeof toModuleInput>>
-        open={!!dialog}
-        onOpenChange={(o) => !o && setDialog(null)}
-        title={dialog?.mode === 'edit' ? t('modules.editTitle') : t('modules.newTitle')}
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={t('modules.editTitle')}
         schema={moduleInputSchema}
-        defaultValues={
-          dialog?.mode === 'edit'
-            ? { title: dialog.module.title, description: dialog.module.description ?? '' }
-            : { title: '', description: '' }
-        }
+        defaultValues={{ title: editing?.title ?? '', description: editing?.description ?? '' }}
         toInput={toModuleInput}
         onSubmit={async (input) => {
-          if (dialog?.mode === 'edit') await updateModule(dialog.module.id, input);
-          else await createModule(courseId, input);
-          await qc.invalidateQueries({ queryKey: key });
+          if (!editing) return;
+          await updateModule(editing.id, input);
+          await refresh();
           toast.success(t('common.saved'));
         }}
       >
@@ -180,22 +269,69 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
 function ModuleRow({
   module: m,
   index,
+  others,
   onEdit,
   onDelete,
+  onAddLesson,
+  onRenameLesson,
+  onReorderLessons,
+  onMoveLesson,
+  onFiles,
 }: {
   module: AdminModule;
   index: number;
+  others: AdminModule[];
   onEdit: () => void;
   onDelete: () => Promise<void>;
+  onAddLesson: (title: string) => Promise<void>;
+  onRenameLesson: (id: string, title: string) => Promise<void>;
+  onReorderLessons: (next: AdminLesson[]) => void;
+  onMoveLesson: (lessonId: string, moduleId: string, index?: number) => void;
+  onFiles: (files: File[]) => void;
 }) {
   const t = useTranslations('admin');
-  const [open, setOpen] = useState(index === 0);
+  const [open, setOpen] = useState(true);
+  const [over, setOver] = useState<'files' | 'lesson' | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const lessons = m.lessons ?? [];
+
   return (
-    <div>
+    <div
+      data-testid="module-row"
+      className={cn('rounded-lg', over && 'ring-primary ring-2 ring-offset-4')}
+      onDragOver={(e) => {
+        const types = Array.from(e.dataTransfer.types);
+        const kind = types.includes('Files')
+          ? 'files'
+          : types.includes(LESSON_DRAG_TYPE)
+            ? 'lesson'
+            : null;
+        if (!kind) return;
+        e.preventDefault();
+        setOver(kind);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+      }}
+      onDropCapture={() => setOver(null)}
+      onDrop={(e) => {
+        const files = Array.from(e.dataTransfer.files);
+        const lessonId = e.dataTransfer.getData(LESSON_DRAG_TYPE);
+        if (files.length > 0) {
+          e.preventDefault();
+          setOpen(true);
+          onFiles(files);
+        } else if (lessonId) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!lessons.some((l) => l.id === lessonId)) onMoveLesson(lessonId, m.id);
+        }
+      }}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="hover:text-primary flex min-h-10 min-w-0 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
+          className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -210,9 +346,7 @@ function ModuleRow({
           </span>
           <span className="truncate">{m.title}</span>
         </button>
-        {m.lessons !== undefined && (
-          <Badge>{t('modules.lessonsCount', { count: m.lessons.length })}</Badge>
-        )}
+        <Badge>{t('modules.lessonsCount', { count: lessons.length })}</Badge>
         <Button
           type="button"
           size="icon"
@@ -228,83 +362,179 @@ function ModuleRow({
           onConfirm={onDelete}
         />
       </div>
-      {open && <LessonsOfModule moduleId={m.id} />}
+      {open && (
+        <div className="border-primary/15 mt-3 grid gap-3 border-l-2 pl-3 sm:ml-4 sm:pl-5">
+          {lessons.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t('lessons.empty')}</p>
+          ) : (
+            <SortableList
+              items={lessons}
+              label={(l) => l.title}
+              dragType={LESSON_DRAG_TYPE}
+              onReceive={(lessonId, i) => onMoveLesson(lessonId, m.id, i)}
+              onReorder={onReorderLessons}
+              renderItem={(l, i) => (
+                <LessonRow
+                  lesson={l}
+                  index={i}
+                  modules={others}
+                  onRename={(title) => onRenameLesson(l.id, title)}
+                  onMove={(moduleId) => onMoveLesson(l.id, moduleId)}
+                />
+              )}
+            />
+          )}
+          <div className="flex flex-wrap items-start gap-2">
+            <QuickAdd
+              label={t('lessons.quickAdd')}
+              buttonLabel={t('lessons.add')}
+              onAdd={onAddLesson}
+            />
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              accept={VIDEO_MIME_TYPES.join(',')}
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={`${t('lessons.upload')}: ${m.title}`}
+              data-testid="lesson-videos-input"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                if (files.length > 0) onFiles(files);
+              }}
+            />
+            <Button type="button" onClick={() => picker.current?.click()}>
+              <Upload aria-hidden />
+              {t('lessons.upload')}
+            </Button>
+          </div>
+          <p className={cn('text-xs', over === 'files' ? 'text-primary' : 'text-muted-foreground')}>
+            {over === 'files' ? t('lessons.dropHere') : t('lessons.uploadHint')}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
 
-function LessonsOfModule({ moduleId }: { moduleId: string }) {
+function LessonRow({
+  lesson: l,
+  index,
+  modules,
+  onRename,
+  onMove,
+}: {
+  lesson: AdminLesson;
+  index: number;
+  modules: AdminModule[];
+  onRename: (title: string) => Promise<void>;
+  onMove: (moduleId: string) => void;
+}) {
   const t = useTranslations('admin');
-  const vmsg = useValidationMessage();
-  const qc = useQueryClient();
-  const key = ['admin', 'lessons', moduleId] as const;
-  const lessons = useQuery({
-    queryKey: key,
-    queryFn: async () => byPosition(await listLessons(moduleId)),
-  });
-  const [creating, setCreating] = useState(false);
-  const reorder = useReorder<AdminLesson>(key, (ids) => reorderLessons(moduleId, ids));
+  const errMsg = useApiErrorMessage();
+  const [title, setTitle] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  return (
-    <div className="border-primary/15 mt-3 grid gap-2 border-l-2 pl-3 sm:ml-4 sm:pl-5">
-      {lessons.isPending ? (
-        <LoadingState />
-      ) : lessons.error ? (
-        <ErrorState error={lessons.error} onRetry={() => lessons.refetch()} />
-      ) : lessons.data.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('lessons.empty')}</p>
-      ) : (
-        <SortableList
-          items={lessons.data}
-          label={(l) => l.title}
-          onReorder={(next) => reorder(next)}
-          renderItem={(l, i) => (
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/admin/lessons/${l.id}`}
-                className="text-primary min-w-0 flex-1 truncate text-sm font-medium hover:underline"
-              >
-                <span className="text-muted-foreground mr-1 tabular-nums">{i + 1}.</span>
-                {l.title}
-              </Link>
-              {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
-              <Badge tone={l.isPublished ? 'success' : 'neutral'}>
-                {l.isPublished ? t('lessons.published') : t('lessons.draft')}
-              </Badge>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/admin/lessons/${l.id}/practices`}>{t('lessons.practicesLink')}</Link>
-              </Button>
-            </div>
-          )}
-        />
-      )}
-      <div>
-        <Button type="button" size="sm" variant="outline" onClick={() => setCreating(true)}>
-          <Plus aria-hidden />
-          {t('lessons.add')}
-        </Button>
-      </div>
-      <FormDialog<LessonForm, ReturnType<typeof toLessonInput>>
-        open={creating}
-        onOpenChange={setCreating}
-        title={t('lessons.newTitle')}
-        schema={lessonInputSchema}
-        defaultValues={{
-          title: '',
-          summary: '',
-          durationMinutes: '',
-          isRequired: true,
-          isPreview: false,
-        }}
-        toInput={toLessonInput}
-        onSubmit={async (input) => {
-          await createLesson(moduleId, input);
-          await qc.invalidateQueries({ queryKey: key });
-          toast.success(t('common.saved'));
+  if (title !== null) {
+    return (
+      <form
+        noValidate
+        className="flex items-center gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const next = title.trim();
+          if (next.length < 2 || busy) return;
+          if (next === l.title) return setTitle(null);
+          setBusy(true);
+          try {
+            await onRename(next);
+            setTitle(null);
+          } catch (err) {
+            toast.error(errMsg(err));
+          } finally {
+            setBusy(false);
+          }
         }}
       >
-        {(f) => <LessonFields f={f} vmsg={vmsg} />}
-      </FormDialog>
+        <Input
+          autoFocus
+          value={title}
+          maxLength={200}
+          aria-label={t('lessons.fields.title')}
+          aria-invalid={title.trim().length < 2}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setTitle(null);
+          }}
+        />
+        <Button type="submit" size="sm" disabled={busy || title.trim().length < 2}>
+          {t('common.save')}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setTitle(null)}>
+          {t('common.cancel')}
+        </Button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="grid min-w-40 flex-1">
+        <Link
+          href={`/admin/lessons/${l.id}`}
+          draggable={false}
+          className="text-primary truncate text-sm font-medium hover:underline"
+        >
+          <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
+          {l.title}
+        </Link>
+        {l.practiceCount !== undefined && (
+          <span className="text-muted-foreground text-xs">
+            {t('lessons.counters', {
+              practices: l.practiceCount,
+              questions: l.questionCount ?? 0,
+            })}
+          </span>
+        )}
+      </div>
+      {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
+      <Badge tone={l.isPublished ? 'success' : 'neutral'}>
+        {l.isPublished ? t('lessons.published') : t('lessons.draft')}
+      </Badge>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label={`${t('lessons.rename')}: ${l.title}`}
+        onClick={() => setTitle(l.title)}
+      >
+        <Pencil aria-hidden />
+      </Button>
+      {modules.length > 0 && (
+        // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
+        <NativeSelect
+          className="h-9 w-32 text-xs"
+          aria-label={`${t('modules.moveTo')}: ${l.title}`}
+          value=""
+          onChange={(e) => onMove(e.target.value)}
+        >
+          <option value="" disabled>
+            {t('modules.moveToShort')}
+          </option>
+          {modules.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.title}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+      <Button asChild size="sm" variant="outline">
+        <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
+          {t('lessons.practicesLink')}
+        </Link>
+      </Button>
     </div>
   );
 }

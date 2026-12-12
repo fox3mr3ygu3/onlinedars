@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PRACTICES_PER_LESSON } from '../constants';
 import { CourseLevel, CourseStatus, LessonMaterialType, QuestionType } from '../enums';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
 import { VIDEO_KEY_RE } from './files';
@@ -82,6 +83,19 @@ export const lessonInputSchema = z.object({
   isPreview: z.boolean().default(false),
 });
 export type LessonInput = z.infer<typeof lessonInputSchema>;
+
+/** POST /admin/modules/:id/lessons: can also create the lesson's (empty) practices in one step. */
+export const lessonCreateSchema = lessonInputSchema.extend({
+  practiceTitles: z.array(title).max(PRACTICES_PER_LESSON).optional(),
+});
+export type LessonCreateInput = z.infer<typeof lessonCreateSchema>;
+
+/** PATCH /admin/lessons/:id/move: to `position` (1-based; default: the end) of a module. */
+export const lessonMoveSchema = z.object({
+  moduleId: idSchema,
+  position: z.number().int().min(1).optional(),
+});
+export type LessonMoveInput = z.infer<typeof lessonMoveSchema>;
 
 export const lessonMaterialInputSchema = z
   .object({

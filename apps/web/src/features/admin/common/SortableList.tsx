@@ -11,6 +11,9 @@ import { moveItem } from './reorder';
  * Reorderable list: mouse drag-and-drop (native HTML5 DnD) plus keyboard — focus the grip and press
  * ↑/↓ (or Alt+↑/↓ anywhere in the row), or use the up/down buttons. `onReorder` gets the new array;
  * the caller persists it (`PATCH …/reorder {ids}`).
+ *
+ * Lists that share a `dragType` can exchange items: dropping an item of another list calls
+ * `onReceive(id, index)`.
  */
 export function SortableList<T extends { id: string }>({
   items,
@@ -19,6 +22,8 @@ export function SortableList<T extends { id: string }>({
   onReorder,
   disabled,
   className,
+  dragType,
+  onReceive,
 }: {
   items: T[];
   label: (item: T) => string;
@@ -26,12 +31,24 @@ export function SortableList<T extends { id: string }>({
   onReorder: (next: T[], moved: T) => void;
   disabled?: boolean;
   className?: string;
+  dragType?: string;
+  onReceive?: (id: string, index: number) => void;
 }) {
   const t = useTranslations('admin.common');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const handles = useRef<(HTMLButtonElement | null)[]>([]);
+  /** Selecting text in a field inside a row must not drag the row. */
+  const pressedField = useRef(false);
+
+  /** True while an item of a sibling list (same `dragType`) is dragged over this one. */
+  const isForeign = (dt: DataTransfer) =>
+    !disabled &&
+    dragIndex === null &&
+    !!onReceive &&
+    !!dragType &&
+    Array.from(dt.types ?? []).includes(dragType);
 
   const move = (from: number, to: number) => {
     if (disabled || to < 0 || to >= items.length || from === to) return;
@@ -62,22 +79,41 @@ export function SortableList<T extends { id: string }>({
             key={item.id}
             data-testid="sortable-item"
             draggable={!disabled}
+            onMouseDown={(e) => {
+              pressedField.current = !!(e.target as Element).closest('input, textarea, select');
+            }}
             onDragStart={(e) => {
+              if (pressedField.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+              }
+              e.stopPropagation(); // a nested list must not start dragging its parent row
               setDragIndex(index);
               e.dataTransfer.effectAllowed = 'move';
               e.dataTransfer.setData('text/plain', item.id);
+              if (dragType) e.dataTransfer.setData(dragType, item.id);
             }}
             onDragOver={(e) => {
-              if (dragIndex === null) return;
+              if (dragIndex === null && !isForeign(e.dataTransfer)) return;
               e.preventDefault();
+              e.stopPropagation();
               setOverIndex(index);
             }}
             onDragLeave={() => setOverIndex((o) => (o === index ? null : o))}
             onDrop={(e) => {
-              e.preventDefault();
-              if (dragIndex !== null) move(dragIndex, index);
-              setDragIndex(null);
               setOverIndex(null);
+              if (isForeign(e.dataTransfer)) {
+                e.preventDefault();
+                e.stopPropagation();
+                onReceive?.(e.dataTransfer.getData(dragType!), index);
+                return;
+              }
+              if (dragIndex === null) return; // e.g. files: handled by the surrounding drop zone
+              e.preventDefault();
+              e.stopPropagation();
+              move(dragIndex, index);
+              setDragIndex(null);
             }}
             onDragEnd={() => {
               setDragIndex(null);

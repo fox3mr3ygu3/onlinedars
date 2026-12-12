@@ -13,6 +13,7 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 ### Added
 
 - Course form: the intro video can be uploaded from the computer (MP4/WebM, up to 2 GB), not only linked.
+- Course program on one page: add modules and lessons by typing a name and pressing Enter, drop several videos on a module to turn each into a lesson, rename lessons in place, and drag lessons between modules (or use "Move to…"). New lessons come with their 4 practices.
 
 ### Fixed
 

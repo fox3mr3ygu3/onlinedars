@@ -522,7 +522,6 @@
     "modules": {
       "title": "Modullar va darslar",
       "add": "Modul qo'shish",
-      "newTitle": "Yangi modul",
       "editTitle": "Modulni tahrirlash",
       "fields": {
         "title": "Modul nomi",
@@ -530,11 +529,25 @@
       },
       "empty": "Hali modullar yo'q. Birinchi modulni qo'shing.",
       "lessonsCount": "{count} ta dars",
-      "deleteConfirm": "Modul va undagi barcha darslar o'chiriladi. Davom etasizmi?"
+      "deleteConfirm": "Modul va undagi barcha darslar o'chiriladi. Davom etasizmi?",
+      "quickAdd": "Yangi modul nomi, so'ng Enter",
+      "moveTo": "Boshqa modulga ko'chirish",
+      "moveToShort": "Ko'chirish…",
+      "uploads": {
+        "title": "Videolar yuklanmoqda: {total} tadan {done} tasi tayyor",
+        "waiting": "Navbatda",
+        "done": "Dars yaratildi",
+        "failed": "Xatolik",
+        "retry": "Qayta urinish",
+        "dismiss": "Ro'yxatni yashirish",
+        "keepOpen": "Yuklash tugaguncha brauzerning shu oynasini yopmang.",
+        "wrongType": "{name}: faqat MP4 yoki WebM video yuklash mumkin",
+        "tooLarge": "{name}: juda katta (eng ko'pi {max})",
+        "fallback": "Yangi dars"
+      }
     },
     "lessons": {
       "add": "Dars qo'shish",
-      "newTitle": "Yangi dars",
       "editTitle": "Darsni tahrirlash",
       "empty": "Bu modulda hali darslar yo'q",
       "fields": {
@@ -591,7 +604,14 @@
           "required": "Video faylni yuklang"
         }
       },
-      "previewBadge": "Bepul ko'rish"
+      "previewBadge": "Bepul ko'rish",
+      "quickAdd": "Yangi dars nomi, so'ng Enter",
+      "rename": "Dars nomini o'zgartirish",
+      "moved": "Dars “{module}” moduliga ko'chirildi",
+      "upload": "Videolarni yuklash",
+      "uploadHint": "Yoki MP4 / WebM fayllarni shu yerga tashlang: har bir video alohida dars bo'ladi.",
+      "dropHere": "Videolarni shu modulga qo'shish uchun qo'yib yuboring",
+      "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24"
     },
     "richText": {
       "toolbar": "Matn formatlash",
@@ -630,7 +650,8 @@
       "ready": "Dars to'liq: nashr qilish mumkin",
       "notReady": "Dars hali to'liq emas",
       "complete": "To'liq",
-      "incomplete": "To'liq emas"
+      "incomplete": "To'liq emas",
+      "autoTitle": "Amaliyot {n}"
     },
     "questions": {
       "title": "Savollar",
