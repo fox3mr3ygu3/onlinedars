@@ -106,10 +106,18 @@ export async function createStudent(
 type Credentials = { password: string } & ({ login: string } | { email: string });
 const loginOf = (who: Credentials) => ('login' in who ? who.login : who.email);
 
+/** Staff tokens reused within a worker: the API allows 20 sign-ins a minute per account. */
+const staffTokens = new Map<string, { token: string; at: number }>();
+const TOKEN_REUSE_MS = 10 * 60_000; // access tokens live 15 minutes
+
 export async function loginApi(request: APIRequestContext, who: Credentials): Promise<string> {
+  const isStaff = who === ADMIN || who === CONTENT_MANAGER;
+  const known = staffTokens.get(loginOf(who));
+  if (isStaff && known && Date.now() - known.at < TOKEN_REUSE_MS) return known.token;
   const body = await call(request, 'POST', '/auth/login', {
     data: { login: loginOf(who), password: who.password },
   });
+  if (isStaff) staffTokens.set(loginOf(who), { token: body.accessToken, at: Date.now() });
   return body.accessToken as string;
 }
 

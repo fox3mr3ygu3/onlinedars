@@ -64,7 +64,7 @@ function PracticeSettings({ practice }: { practice: AdminPractice }) {
     <Section title={t('practices.editTitle')}>
       <form
         noValidate
-        className="grid gap-4 md:grid-cols-2"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2"
         onSubmit={f.handleSubmit(async (v) => {
           try {
             const p = await updatePractice(practice.id, toInput(v));

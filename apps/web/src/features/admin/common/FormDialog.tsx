@@ -96,7 +96,7 @@ function Inner<TForm extends FieldValues, TInput>({
     <DialogContent closeLabel={t('close')} className={wide ? 'sm:max-w-2xl' : undefined}>
       <form
         noValidate
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
         onSubmit={f.handleSubmit(async (v) => {
           try {
             await onSubmit(toInput(v));
@@ -109,7 +109,9 @@ function Inner<TForm extends FieldValues, TInput>({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <div className="grid max-h-[65vh] gap-4 overflow-y-auto px-0.5">{children(f)}</div>
+        <div className="grid grid-cols-1 gap-4 px-0.5 sm:max-h-[65vh] sm:overflow-y-auto">
+          {children(f)}
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onDone}>
             {t('cancel')}

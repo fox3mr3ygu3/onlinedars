@@ -32,15 +32,17 @@ export function PublicHeader() {
   // Close the mobile menu after navigation.
   useEffect(() => setOpen(false), [pathname]);
 
+  const panel =
+    user &&
+    (isStaff(user.role)
+      ? { href: '/admin', label: t('admin') }
+      : { href: '/cabinet', label: t('cabinet') });
   const accountLinks = user ? (
     <AccountBar
+      compact
       user={user}
       profileHref={isStaff(user.role) ? '/admin/profile' : '/cabinet/profile'}
-      panel={
-        isStaff(user.role)
-          ? { href: '/admin', label: t('admin') }
-          : { href: '/cabinet', label: t('cabinet') }
-      }
+      panel={panel ?? undefined}
     />
   ) : (
     <>
@@ -58,14 +60,14 @@ export function PublicHeader() {
       >
         {t('skipToContent')}
       </a>
-      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center gap-6 px-4">
+      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center gap-2 px-4 md:gap-6">
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-xl font-extrabold tracking-tight"
         >
           <BrandLogo size={36} />
           {/* Tablet widths: the nav needs the room, so only the emblem shows there. */}
-          <span className="md:max-xl:sr-only">{t('brand')}</span>
+          <span className="max-[25rem]:sr-only md:max-xl:sr-only">{t('brand')}</span>
         </Link>
 
         <nav aria-label={t('mainNav')} className="hidden flex-1 md:block">
@@ -91,18 +93,18 @@ export function PublicHeader() {
 
         <div
           className={cn(
-            'ml-auto hidden items-center gap-2 md:flex',
+            'ml-auto flex items-center gap-2',
             isLoading && 'pointer-events-none opacity-0',
           )}
         >
-          <LanguageSwitcher />
+          <LanguageSwitcher className="hidden md:block" />
           {accountLinks}
         </div>
 
         <Button
           variant="ghost"
           size="icon"
-          className="ml-auto md:hidden"
+          className="-mr-2 md:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? t('closeMenu') : t('openMenu')}
@@ -113,7 +115,10 @@ export function PublicHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="border-t md:hidden">
+        <div
+          id="mobile-nav"
+          className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t md:hidden"
+        >
           <nav aria-label={t('mainNav')} className="mx-auto max-w-6xl px-4 py-3">
             <ul className="grid gap-1">
               {NAV.map((item) => (
@@ -129,8 +134,12 @@ export function PublicHeader() {
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-              <LanguageSwitcher />
-              {accountLinks}
+              <LanguageSwitcher align="start" />
+              {panel && (
+                <Button asChild variant="outline" className="sm:hidden">
+                  <Link href={panel.href}>{panel.label}</Link>
+                </Button>
+              )}
             </div>
           </nav>
         </div>

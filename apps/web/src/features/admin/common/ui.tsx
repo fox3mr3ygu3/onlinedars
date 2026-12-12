@@ -2,7 +2,7 @@
 
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -29,15 +29,15 @@ export function CheckboxField({
 }: Omit<ComponentProps<'input'>, 'type'> & { label: ReactNode; hint?: ReactNode }) {
   const id = useId();
   return (
-    <div className={cn('flex items-start gap-2', className)}>
+    <div className={cn('pointer-coarse:py-2 flex items-start gap-2', className)}>
       <input
         id={props.id ?? id}
         type="checkbox"
-        className="accent-primary mt-0.5 size-4 shrink-0"
+        className="accent-primary pointer-coarse:size-5 mt-0.5 size-4 shrink-0"
         {...props}
       />
       <div className="grid gap-0.5">
-        <Label htmlFor={props.id ?? id} className="font-normal">
+        <Label htmlFor={props.id ?? id} className="font-normal leading-snug">
           {label}
         </Label>
         {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
@@ -97,7 +97,9 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {back && <div className="mb-2">{back}</div>}
-        <h1 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere] sm:truncate sm:text-3xl">
+          {title}
+        </h1>
         {description && <p className="text-muted-foreground mt-1">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -146,7 +148,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold sm:whitespace-nowrap',
         badgeTones[tone],
         className,
       )}
@@ -193,11 +195,36 @@ export function EmptyState({ children }: { children?: ReactNode }) {
   );
 }
 
-/** Responsive table wrapper: scrolls horizontally on small screens. */
+/**
+ * Responsive table: rows turn into cards below 768px (`.stack-table` in globals.css). The column
+ * titles are copied onto the cells as `data-label`. The explicit roles keep it a table for screen
+ * readers, because `display: block/grid` on table elements drops their built-in role.
+ */
 export function TableWrap({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLTableElement>(null);
+  // No dependency list: rows and translated titles can change on any render.
+  useLayoutEffect(() => {
+    const table = ref.current;
+    if (!table) return;
+    const titles = Array.from(table.tHead?.rows[0]?.cells ?? [], (c) => c.textContent ?? '');
+    for (const section of [table.tHead, ...table.tBodies]) {
+      section?.setAttribute('role', 'rowgroup');
+      for (const row of section?.rows ?? []) {
+        row.setAttribute('role', 'row');
+        Array.from(row.cells).forEach((cell, i) => {
+          cell.setAttribute('role', cell.tagName === 'TH' ? 'columnheader' : 'cell');
+          if (cell.tagName === 'TD') cell.dataset.label = titles[i] ?? '';
+        });
+      }
+    }
+  });
   return (
-    <div className="bg-card shadow-soft overflow-x-auto rounded-2xl border">
-      <table className="[&_thead]:bg-tint [&_th]:text-muted-foreground [&_tbody_tr:hover]:bg-tint/60 w-full min-w-[640px] text-left text-sm [&_tbody_tr:last-child]:border-0 [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wider [&_tr]:border-b">
+    <div className="bg-card shadow-soft relative overflow-x-auto rounded-2xl border">
+      <table
+        ref={ref}
+        role="table"
+        className="stack-table [&_thead]:bg-tint [&_th]:text-muted-foreground [&_tbody_tr:hover]:bg-tint/60 w-full min-w-[640px] text-left text-sm [&_tbody_tr:last-child]:border-0 [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wider [&_tr]:border-b"
+      >
         {children}
       </table>
     </div>

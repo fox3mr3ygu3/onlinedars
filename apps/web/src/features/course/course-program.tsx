@@ -274,11 +274,11 @@ function LessonRow({
       {l.isPreview && courseSlug && !state ? (
         <Link
           href={`/courses/${encodeURIComponent(courseSlug)}/preview/${encodeURIComponent(l.id)}`}
-          className="text-primary bg-primary/10 hover:bg-primary/15 relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold"
+          className="text-primary bg-primary/10 hover:bg-primary/15 pointer-coarse:min-h-10 relative inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold"
           data-testid="lesson-preview-link"
         >
           <Eye className="size-4" aria-hidden />
-          <span className="hidden sm:inline">{t('freePreview')}</span>
+          <span className="max-sm:sr-only">{t('freePreview')}</span>
         </Link>
       ) : null}
       {state && state !== 'open' && (

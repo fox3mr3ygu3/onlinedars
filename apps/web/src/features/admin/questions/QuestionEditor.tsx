@@ -86,13 +86,13 @@ export function QuestionEditor({
     <form
       noValidate
       aria-label={isEdit ? t('editTitle') : t('newTitle')}
-      className="grid gap-4"
+      className="grid grid-cols-1 gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
         <Field label={t('type')}>
           {(id) => (
             <NativeSelect
@@ -206,11 +206,11 @@ export function QuestionEditor({
               key={i}
               className="grid gap-2 rounded-md border p-2 sm:grid-cols-[auto_1fr_auto] sm:items-center"
             >
-              <label className="flex items-center gap-2 text-sm">
+              <label className="pointer-coarse:min-h-10 flex items-center gap-2 text-sm">
                 <input
                   type={d.isMultiple ? 'checkbox' : 'radio'}
                   name="correct"
-                  className="accent-primary size-4"
+                  className="accent-primary pointer-coarse:size-5 size-4"
                   checked={o.isCorrect}
                   onChange={() => setD((x) => toggleCorrect(x, i))}
                   aria-label={`${t('correct')}: ${t('option', { n: i + 1 })}`}
@@ -267,11 +267,11 @@ export function QuestionEditor({
           <legend className="mb-1 text-sm font-medium">{t('correctAnswer')}</legend>
           <div className="flex flex-wrap gap-4">
             {d.options.map((o, i) => (
-              <label key={i} className="flex items-center gap-2 text-sm">
+              <label key={i} className="pointer-coarse:min-h-10 flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="tf-correct"
-                  className="accent-primary size-4"
+                  className="accent-primary pointer-coarse:size-5 size-4"
                   checked={o.isCorrect}
                   onChange={() => setD((x) => toggleCorrect(x, i))}
                 />

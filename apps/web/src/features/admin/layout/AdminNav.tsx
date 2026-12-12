@@ -51,7 +51,7 @@ export function AdminNav({
   const t = useTranslations('admin');
   const items = visibleNavItems(role);
   return (
-    <nav aria-label={t('title')} className="grid gap-4">
+    <nav aria-label={t('title')} className="grid grid-cols-1 gap-4">
       {GROUPS.map((group) => {
         const groupItems = items.filter((i) => i.group === group);
         if (groupItems.length === 0) return null;

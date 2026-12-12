@@ -9,6 +9,7 @@ import { AccountBar } from '@/components/layout/account-bar';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import { cn } from '@/lib/utils';
 import { ErrorState, LoadingState } from '../common/ui';
 import { useAdminMe } from '../useAdminMe';
@@ -28,6 +29,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const me = useAdminMe();
   const [open, setOpen] = useState(false);
 
+  // Close after any navigation, also by the logo.
+  useEffect(() => setOpen(false), [pathname]);
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -43,7 +47,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   else if (me.error) {
     const unauth = me.error instanceof ApiError && me.error.status === 401;
     body = unauth ? (
-      <div className="grid max-w-md gap-4 py-10">
+      <div className="grid max-w-md grid-cols-1 gap-4 py-10">
         <p>{t('shell.notSignedIn')}</p>
         <Button asChild className="w-fit">
           <Link href={`/login?next=${encodeURIComponent(pathname)}`}>{t('shell.signIn')}</Link>
@@ -110,7 +114,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside
           id="admin-drawer"
           className={cn(
-            'bg-background absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto shadow-xl transition-transform',
+            'bg-background absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain shadow-xl transition-transform',
             open ? 'translate-x-0' : '-translate-x-full',
           )}
           inert={!open}

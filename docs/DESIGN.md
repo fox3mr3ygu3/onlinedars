@@ -102,5 +102,8 @@ top bar and pulses red in the last minute (`motion-reduce` off).
 - [ ] Texts in `uz.json`, `ru.json` and `en.json`; no hard-coded strings; layout still fits the longer Russian labels.
 - [ ] Cards, buttons and inputs use the shapes above; no new colours outside the tokens.
 - [ ] No photos or drawings of people or animals.
-- [ ] Works at 375 px wide; touch targets ≥ 40 px.
+- [ ] Works from 320 px wide (checked by `e2e/acceptance/mobile-panels.spec.ts`; add new pages there);
+      no sideways page scroll; touch targets ≥ 40 px (`pointer-coarse:`), text fields 16 px on touch.
+- [ ] Admin tables use `TableWrap`: below 768 px each row becomes a card. Use `grid grid-cols-1`, not a
+      bare `grid`, around long text. Anything done by dragging also has buttons.
 - [ ] States use icon + text, not colour alone; motion has a `motion-reduce` fallback.

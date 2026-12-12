@@ -22,12 +22,12 @@ import { useAdminMe } from '../useAdminMe';
 
 function Stat({ label, value, icon }: { label: string; value: ReactNode; icon: ReactNode }) {
   return (
-    <div className="bg-card shadow-soft hover:shadow-lift flex items-center gap-4 rounded-2xl border p-5 transition-shadow">
-      <div className="bg-primary/10 text-primary rounded-xl p-3" aria-hidden>
+    <div className="bg-card shadow-soft hover:shadow-lift flex h-full gap-3 rounded-2xl border p-4 transition-shadow max-sm:flex-col sm:items-center sm:gap-4 sm:p-5">
+      <div className="bg-primary/10 text-primary w-fit rounded-xl p-3 max-sm:p-2.5" aria-hidden>
         {icon}
       </div>
       <div className="min-w-0">
-        <p className="text-muted-foreground truncate text-sm">{label}</p>
+        <p className="text-muted-foreground text-sm sm:truncate">{label}</p>
         <p className="text-3xl font-extrabold tabular-nums">{value}</p>
       </div>
     </div>
@@ -59,7 +59,7 @@ export function AdminDashboard() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             <Stat
               label={t('dashboard.students')}
               value={q.data.students}

@@ -127,7 +127,7 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
           <li
             key={q.id}
             id={`exam-q-${q.id}`}
-            className="bg-card shadow-soft scroll-mt-32 rounded-2xl border p-4 sm:p-6"
+            className="exam-question bg-card shadow-soft scroll-mt-48 rounded-2xl border p-4 sm:scroll-mt-36 sm:p-6"
           >
             <QuestionView
               number={i + 1}

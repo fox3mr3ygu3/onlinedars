@@ -105,7 +105,7 @@ export function RichTextEditor({
             aria-label={t(key)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={run}
-            className="hover:bg-accent focus-visible:ring-ring/50 rounded p-1.5 outline-none focus-visible:ring-[3px]"
+            className="hover:bg-accent focus-visible:ring-ring/50 pointer-coarse:p-3 rounded p-1.5 outline-none focus-visible:ring-[3px]"
           >
             <Icon className="size-4" aria-hidden />
           </button>

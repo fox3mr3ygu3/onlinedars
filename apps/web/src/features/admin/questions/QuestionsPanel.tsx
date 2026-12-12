@@ -76,12 +76,12 @@ export function QuestionsPanel({
       {questions.length === 0 ? (
         <EmptyState>{t('questions.empty')}</EmptyState>
       ) : (
-        <ol className="grid gap-2">
+        <ol className="grid grid-cols-1 gap-2">
           {questions.map((q, i) => (
             <li
               key={q.id}
               data-testid="question-row"
-              className="bg-card hover:bg-tint/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors sm:p-4"
+              className="bg-card hover:bg-tint/60 hover:border-primary/30 flex items-start gap-1 rounded-xl border p-3 transition-colors sm:gap-3 sm:p-4"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">

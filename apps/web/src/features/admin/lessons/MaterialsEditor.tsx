@@ -237,7 +237,7 @@ function MaterialDialog({
       <DialogHeader>
         <DialogTitle>{t('lessons.materials.add')}</DialogTitle>
       </DialogHeader>
-      <div className="grid max-h-[65vh] gap-4 overflow-y-auto px-0.5">
+      <div className="grid grid-cols-1 gap-4 px-0.5 sm:max-h-[65vh] sm:overflow-y-auto">
         <Field label={t('lessons.materials.fields.type')}>
           {(id) => (
             <NativeSelect
