@@ -83,6 +83,7 @@ platform/
 │   ├── caddy/Caddyfile           # HTTPS reverse proxy
 │   ├── docker/                   # Dockerfiles (web, api, worker)
 │   ├── scripts/                  # server setup/hardening, deploy, rollback
+│   ├── content/                  # course loader (admin API) + course manifests
 │   ├── backup/                   # pg_dump + MinIO sync, restore guide
 │   └── loadtest/                 # k6 scripts
 ├── .env.example

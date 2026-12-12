@@ -9,6 +9,20 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-12 — coordinator — feat/course-import
+
+- Domain: `sino-mededu.uz` (and `www`) resolve to the production server. Repo variables
+  `PRODUCTION_DOMAIN` / `PRODUCTION_URL` now name it (before: `185-196-219-82.sslip.io`).
+  Redeploy of v1.0.2 = Actions run 48964553123; it needs the owner's approval in GitHub.
+- Course loader `infra/content/import-course.mjs` + manifest `gdp-course.json` (1 course, 7 lessons,
+  8 videos, 18 documents, 897 MB; the files themselves are not in git). Creates a DRAFT, can be
+  re-run safely. Tested on the local copy: 26 uploads, second run skips all, all videos play.
+- Next: after the domain is live (file links store the site address), run it against production with
+  the admin login:
+  `node infra/content/import-course.mjs infra/content/gdp-course.json <folder> --site https://sino-mededu.uz`
+- Open: 168 practice questions and the exam questions are missing, so the course can't be published.
+  `www.sino-mededu.uz` is not served by Caddy yet. Off-server backups (`BACKUP_REMOTE`) unconfirmed.
+
 ## 2026-12-11 — coordinator — feat/launch-prep (accounts)
 
 - Done: creating a student needs only login + password; the student enters name and phone on
