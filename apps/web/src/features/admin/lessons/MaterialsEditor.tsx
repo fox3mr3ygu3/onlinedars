@@ -283,7 +283,6 @@ function MaterialDialog({
                   : 'lessons.materials.fields.file',
               )}
               image={d.type === LessonMaterialType.IMAGE}
-              purpose="lesson-material"
               value={d.fileUrl}
               onChange={(u) =>
                 set({

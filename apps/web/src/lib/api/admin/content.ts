@@ -11,6 +11,7 @@ import {
   type QuestionInput,
   type UploadedFile as UploadedPublicVideo,
   type UploadedVideo,
+  type UploadPurpose,
 } from '@onlinedars/shared';
 import { adminFetch, adminUpload, adminUploadWithProgress, qs } from './http';
 import type {
@@ -208,9 +209,9 @@ export function uploadIntroVideo(
   );
 }
 
-export function uploadFile(file: File, purpose?: string): Promise<UploadedFile> {
+export function uploadFile(file: File, purpose: UploadPurpose): Promise<UploadedFile> {
   const form = new FormData();
   form.append('file', file);
-  if (purpose) form.append('purpose', purpose);
+  form.append('purpose', purpose);
   return adminUpload<UploadedFile>('/admin/files', form);
 }

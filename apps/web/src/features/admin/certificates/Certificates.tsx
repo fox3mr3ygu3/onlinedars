@@ -194,7 +194,6 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
           <FileUploadField
             label={t('certificates.fields.backgroundImage')}
             image
-            purpose="certificate-background"
             value={bg}
             onChange={(u) => setBg(u ?? '')}
           />
