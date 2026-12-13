@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { PLATFORM_NAME } from '@onlinedars/shared';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -15,7 +16,7 @@ const jakarta = Plus_Jakarta_Sans({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
   return {
-    title: { default: t('title'), template: `%s — Sino Education` },
+    title: { default: t('title'), template: `%s — ${PLATFORM_NAME}` },
     description: t('description'),
   };
 }

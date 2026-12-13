@@ -1,6 +1,15 @@
-import { BarChart3, BookOpen, ChevronRight, Clock, Layers, PlayCircle } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  ChevronRight,
+  Clock,
+  Languages,
+  Layers,
+  PlayCircle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useCourseLanguageName } from '@/features/catalog/course-language';
 import { Container } from '@/features/catalog/page-section';
 import type { CourseDetail } from '@/lib/api/public';
 import { CourseHeroProgress } from './course-hero-progress';
@@ -12,6 +21,8 @@ import { RemoteImage } from '@/components/ui/remote-image';
 export function CourseHero({ course }: { course: CourseDetail }) {
   const t = useTranslations('course');
   const tc = useTranslations('catalog');
+  const tl = useTranslations('language');
+  const languageName = useCourseLanguageName();
   const duration = useDuration(course.durationMinutes ?? 0);
   const modules = course.moduleCount ?? course.modules.length;
   const teacher = course.teachers[0];
@@ -59,6 +70,9 @@ export function CourseHero({ course }: { course: CourseDetail }) {
           )}
           <ul className="mt-6 flex flex-wrap gap-2" aria-label={t('about')}>
             <Fact icon={BarChart3} label={t('level')} value={tc(`level_${course.level}`)} />
+            {course.language && (
+              <Fact icon={Languages} label={tl('course')} value={languageName(course.language)} />
+            )}
             <Fact
               icon={Layers}
               label={t('modules')}

@@ -10,7 +10,7 @@ import { isStaff, useSession } from '@/lib/auth';
 import { AccountBar } from './account-bar';
 import { LanguageSwitcher } from './language-switcher';
 import { cn } from '@/lib/utils';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 const NAV = [
   { href: '/courses', key: 'courses' },
@@ -58,17 +58,16 @@ export function PublicHeader() {
       >
         {t('skipToContent')}
       </a>
-      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center gap-6 px-4">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center gap-4 px-4 xl:gap-6">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-xl font-extrabold tracking-tight"
+          data-testid="header-brand"
+          className="text-primary focus-visible:ring-ring min-w-0 shrink-0 rounded-xl outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 max-lg:shrink"
         >
-          <BrandLogo size={36} />
-          {/* Tablet widths: the nav needs the room, so only the emblem shows there. */}
-          <span className="md:max-xl:sr-only">{t('brand')}</span>
+          <Brand nameClassName="max-w-40" />
         </Link>
 
-        <nav aria-label={t('mainNav')} className="hidden flex-1 md:block">
+        <nav aria-label={t('mainNav')} className="hidden flex-1 lg:block">
           <ul className="flex items-center gap-1">
             {NAV.map((item) => (
               <li key={item.href}>
@@ -76,7 +75,7 @@ export function PublicHeader() {
                   href={item.href}
                   aria-current={isActive(pathname, item.href) ? 'page' : undefined}
                   className={cn(
-                    'whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors lg:px-4',
+                    'whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors xl:px-4',
                     isActive(pathname, item.href)
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -91,7 +90,7 @@ export function PublicHeader() {
 
         <div
           className={cn(
-            'ml-auto hidden items-center gap-2 md:flex',
+            'ml-auto hidden items-center gap-2 lg:flex',
             isLoading && 'pointer-events-none opacity-0',
           )}
         >
@@ -102,7 +101,7 @@ export function PublicHeader() {
         <Button
           variant="ghost"
           size="icon"
-          className="ml-auto md:hidden"
+          className="ml-auto shrink-0 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? t('closeMenu') : t('openMenu')}
@@ -113,7 +112,7 @@ export function PublicHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="border-t md:hidden">
+        <div id="mobile-nav" className="border-t lg:hidden">
           <nav aria-label={t('mainNav')} className="mx-auto max-w-6xl px-4 py-3">
             <ul className="grid gap-1">
               {NAV.map((item) => (

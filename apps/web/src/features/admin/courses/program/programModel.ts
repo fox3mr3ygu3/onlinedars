@@ -49,6 +49,14 @@ export const LESSON_FILE_ACCEPT = Object.keys(UPLOAD_MIME_BY_EXTENSION)
   .map((ext) => `.${ext}`)
   .join(',');
 
+/** File picker filter for replacing a material's file: it must stay the same kind. */
+export function acceptOf(kind: UploadKind): string {
+  return Object.keys(UPLOAD_MIME_BY_EXTENSION)
+    .filter((ext) => uploadKind({ name: `x.${ext}`, type: '' }) === kind)
+    .map((ext) => `.${ext}`)
+    .join(',');
+}
+
 /** The material a file becomes (PDF, slides, documents and archives → FILE), or null. */
 export function uploadKind(file: { name: string; type: string }): UploadKind | null {
   const mime = uploadMimeType(file);

@@ -85,6 +85,7 @@ export function ConfirmButton({
         size={size}
         disabled={disabled}
         aria-label={ariaLabel}
+        title={ariaLabel}
         onClick={() => setOpen(true)}
       >
         {children}

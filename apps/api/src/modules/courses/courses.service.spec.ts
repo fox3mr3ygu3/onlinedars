@@ -7,6 +7,7 @@ import {
   asPrisma,
   createPrismaMock,
   errorOf,
+  noFiles,
   type PrismaMock,
 } from './testing/prisma-mock';
 
@@ -26,6 +27,7 @@ const courseRow = () => ({
   goals: ['Maqsad'],
   coverImageUrl: null,
   level: 'BEGINNER',
+  language: 'RU',
   status: 'PUBLISHED',
   sequentialUnlock: true,
   directionId: 'd1',
@@ -87,7 +89,7 @@ describe('public catalog', () => {
 
   it('builds search + filters (search or q alias, direction slug, teacher, level)', () => {
     const w = catalogWhere(
-      query({ q: 'web', direction: 'it', teacherId: 't1', level: 'ADVANCED' }),
+      query({ q: 'web', direction: 'it', teacherId: 't1', level: 'ADVANCED', language: 'RU' }),
     );
     expect(w).toMatchObject({
       OR: [
@@ -97,6 +99,7 @@ describe('public catalog', () => {
       direction: { slug: 'it' },
       teachers: { some: { id: 't1' } },
       level: 'ADVANCED',
+      language: 'RU',
     });
     expect(catalogWhere(query({ search: 'a', q: 'b' })).OR?.[0]).toEqual({
       title: { contains: 'a', mode: 'insensitive' },
@@ -115,6 +118,7 @@ describe('public catalog', () => {
     expect(prisma.course.findMany.mock.calls[0]![0]).toMatchObject({ skip: 40, take: 20 });
     expect(res).toMatchObject({ total: 41, page: 3, pageSize: 20 });
     expect(res.items[0]).toMatchObject({
+      language: 'RU',
       lessonCount: 2,
       moduleCount: 1,
       durationMinutes: 10,

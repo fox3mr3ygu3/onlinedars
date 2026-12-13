@@ -23,6 +23,7 @@ const course = (id: string): CourseCard => ({
   shortDescription: '',
   coverImageUrl: null,
   level: 'BEGINNER',
+  language: 'RU',
   lessonCount: 12,
   moduleCount: 3,
 });

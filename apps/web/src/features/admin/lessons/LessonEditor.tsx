@@ -38,6 +38,7 @@ import {
 } from '../common/ui';
 import { mappedZodResolver } from '../common/zodResolver';
 import { type LessonForm, LessonFields, toLessonInput } from '../courses/ProgramEditor';
+import { deleteMessage } from '../courses/program/BulkBar';
 import { PracticesBoard, PublishControl } from '../practices/PracticesBoard';
 import { MaterialsEditor } from './MaterialsEditor';
 
@@ -252,6 +253,7 @@ export function LessonEditor({ lessonId }: { lessonId: string }) {
         back={<BackToCourse lesson={lesson.data} />}
         actions={
           <ConfirmButton
+            message={deleteMessage(t, [lesson.data])}
             onConfirm={async () => {
               await deleteLesson(lessonId);
               toast.success(t('common.deleted'));

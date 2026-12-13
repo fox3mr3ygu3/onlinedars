@@ -279,8 +279,7 @@ function PracticeCard({
   return (
     <li
       className={cn(
-        'bg-card shadow-soft flex flex-col gap-3 rounded-2xl border p-4 transition-all sm:p-5',
-        'hover:shadow-lift hover:-translate-y-0.5 motion-reduce:hover:translate-y-0',
+        'bg-card shadow-soft card-link group relative flex flex-col gap-3 rounded-2xl border p-4 sm:p-5',
         p.passed && 'border-emerald-500/40',
       )}
       data-testid={`practice-${p.id}`}
@@ -298,7 +297,14 @@ function PracticeCard({
           {p.passed ? <CheckCircle2 className="size-5" /> : index}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug">{p.title}</h3>
+          <h3 className="font-bold leading-snug">
+            <Link
+              href={cabinetRoutes.practice(courseId, lessonId, p.id)}
+              className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {p.title}
+            </Link>
+          </h3>
           <p className="text-muted-foreground mt-0.5 text-xs">
             {t('practiceCount', { count: p.questionCount })}
             {p.passScore > 0 ? ` · ${t('passScore', { score: p.passScore })}` : ''}
@@ -334,7 +340,7 @@ function PracticeCard({
         asChild
         size="sm"
         variant={started ? 'outline' : 'default'}
-        className="mt-auto self-start"
+        className="relative z-10 mt-auto self-start"
       >
         <Link href={cabinetRoutes.practice(courseId, lessonId, p.id)}>
           {started ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}

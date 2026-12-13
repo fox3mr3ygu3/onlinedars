@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { isOfficeFile, VIDEO_KEY_RE } from '@onlinedars/shared';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { uploadKeyOf } from '../media/media-url';
 import { previewKeyFor, STORAGE_KEY_RE, StorageService } from './storage/storage.service';
 
 /**
@@ -9,6 +10,15 @@ import { previewKeyFor, STORAGE_KEY_RE, StorageService } from './storage/storage
  * deleted and `removeUnused` after the delete is committed. A file that anything else still points
  * to stays, and a storage error is only logged: the content change itself already succeeded.
  */
+/** Keys of the files one material points to (older rows may have only the file's URL). */
+export function storedKeys(m: {
+  fileKey: string | null;
+  fileUrl: string | null;
+  videoKey: string | null;
+}): string[] {
+  return [uploadKeyOf(m), m.videoKey].filter((k): k is string => Boolean(k));
+}
+
 @Injectable()
 export class MaterialFilesService {
   private readonly logger = new Logger(MaterialFilesService.name);
@@ -22,9 +32,9 @@ export class MaterialFilesService {
   async keysOf(where: Prisma.LessonMaterialWhereInput): Promise<string[]> {
     const rows = await this.prisma.lessonMaterial.findMany({
       where,
-      select: { fileKey: true, videoKey: true },
+      select: { fileKey: true, fileUrl: true, videoKey: true },
     });
-    return rows.flatMap((r) => [r.fileKey, r.videoKey]).filter((k): k is string => Boolean(k));
+    return rows.flatMap(storedKeys);
   }
 
   async removeUnused(keys: readonly string[]): Promise<void> {

@@ -105,6 +105,7 @@ export interface AdminMaterial {
   videoUrl: string | null;
   videoKey: string | null;
   videoStreamUrl: string | null;
+  documentUrl: string | null;
   position: number;
 }
 

@@ -1,7 +1,7 @@
 import type { AdminLessonMaterial, AdminLessonSummary } from '@onlinedars/shared';
 import type { Lesson, LessonMaterial, Prisma } from '@prisma/client';
 import { computeCompleteness, iso, type PracticeCountRow } from '../courses/content.utils';
-import { mediaStreamUrl } from '../media/media-url';
+import { toMaterialView } from '../media/media-url';
 
 /** Prisma select for a lesson summary row incl. what the 4×6 counters need. */
 export const lessonSummarySelect = {
@@ -63,6 +63,7 @@ export function toAdminLessonSummary(l: LessonSummaryRow): AdminLessonSummary {
 }
 
 export function toAdminMaterial(m: LessonMaterial): AdminLessonMaterial {
+  const { videoStreamUrl, documentUrl } = toMaterialView(m);
   return {
     id: m.id,
     lessonId: m.lessonId,
@@ -75,7 +76,8 @@ export function toAdminMaterial(m: LessonMaterial): AdminLessonMaterial {
     sizeBytes: m.sizeBytes,
     videoUrl: m.videoUrl,
     videoKey: m.videoKey,
-    videoStreamUrl: m.videoKey ? mediaStreamUrl(m.id) : null,
+    videoStreamUrl,
+    documentUrl,
     position: m.position,
   };
 }

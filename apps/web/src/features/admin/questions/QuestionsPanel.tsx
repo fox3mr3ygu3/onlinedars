@@ -81,7 +81,7 @@ export function QuestionsPanel({
             <li
               key={q.id}
               data-testid="question-row"
-              className="bg-card hover:bg-tint/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors sm:p-4"
+              className="bg-card flex items-start gap-3 rounded-xl border p-3 sm:p-4"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">

@@ -17,7 +17,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
-import { MaterialFilesService } from '../files/material-files.service';
+import { MaterialFilesService, storedKeys } from '../files/material-files.service';
 import {
   assertSamePermutation,
   completenessSelect,
@@ -336,9 +336,7 @@ export class LessonsService {
     );
     // A replaced file; `removeUnused` keeps it when the row still points to it.
     await this.files.removeUnused(
-      [current.fileKey, current.videoKey].filter(
-        (k): k is string => Boolean(k) && k !== row.fileKey && k !== row.videoKey,
-      ),
+      storedKeys(current).filter((key) => !storedKeys(row).includes(key)),
     );
     return toAdminMaterial(row);
   }

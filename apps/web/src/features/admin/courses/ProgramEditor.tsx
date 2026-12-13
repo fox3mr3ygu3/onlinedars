@@ -5,13 +5,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   createLesson,
   createModule,
+  deleteLesson,
   deleteModule,
   listModules,
   moveLesson,
@@ -38,7 +39,10 @@ import {
   PageHeader,
   Textarea,
 } from '../common/ui';
+import { MATERIAL_ICONS } from '../lessons/materialIcons';
+import { MaterialsPanel } from '../lessons/MaterialsPanel';
 import { CourseTabs, useCourse } from './CourseEditor';
+import { BulkBar, deleteMessage } from './program/BulkBar';
 import { LESSON_DRAG_TYPE, LESSON_FILE_ACCEPT, moveLessonInModules } from './program/programModel';
 import { QuickAdd } from './program/QuickAdd';
 import { UploadList } from './program/UploadList';
@@ -110,6 +114,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
   });
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   const [editing, setEditing] = useState<AdminModule | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const reorder = useReorder<AdminModule>(key, (ids) => reorderModules(courseId, ids));
 
   const practiceTitles = Array.from({ length: PRACTICES_PER_LESSON }, (_, i) =>
@@ -155,6 +160,19 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
     );
   };
 
+  const selectedLessons = (modules.data ?? [])
+    .flatMap((m) => m.lessons ?? [])
+    .filter((l) => selected.has(l.id));
+  const select = (ids: string[], on: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
   return (
     <>
       <PageHeader
@@ -172,6 +190,12 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
         <ErrorState error={modules.error} onRetry={() => modules.refetch()} />
       ) : (
         <div className="grid gap-4">
+          <BulkBar
+            lessons={selectedLessons}
+            modules={modules.data}
+            onSelect={(ids) => setSelected(new Set(ids))}
+            onDone={refresh}
+          />
           {modules.data.length === 0 ? (
             <EmptyState>{t('modules.empty')}</EmptyState>
           ) : (
@@ -184,6 +208,14 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
                   module={m}
                   index={i}
                   others={modules.data.filter((x) => x.id !== m.id)}
+                  selected={selected}
+                  onSelect={select}
+                  onChanged={refresh}
+                  onDeleteLesson={async (id) => {
+                    await deleteLesson(id);
+                    await refresh();
+                    toast.success(t('common.deleted'));
+                  }}
                   onEdit={() => setEditing(m)}
                   onDelete={async () => {
                     await deleteModule(m.id);
@@ -271,6 +303,10 @@ function ModuleRow({
   module: m,
   index,
   others,
+  selected,
+  onSelect,
+  onChanged,
+  onDeleteLesson,
   onEdit,
   onDelete,
   onAddLesson,
@@ -283,6 +319,12 @@ function ModuleRow({
   module: AdminModule;
   index: number;
   others: AdminModule[];
+  /** Ticked lessons (of every module). */
+  selected: ReadonlySet<string>;
+  onSelect: (ids: string[], on: boolean) => void;
+  /** A lesson's materials changed. */
+  onChanged: () => unknown;
+  onDeleteLesson: (id: string) => Promise<void>;
   onEdit: () => void;
   onDelete: () => Promise<void>;
   onAddLesson: (title: string) => Promise<void>;
@@ -298,6 +340,7 @@ function ModuleRow({
   const [over, setOver] = useState<'files' | 'lesson' | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const lessons = m.lessons ?? [];
+  const ticked = lessons.filter((l) => selected.has(l.id)).length;
 
   return (
     <div
@@ -333,6 +376,19 @@ function ModuleRow({
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
+        {lessons.length > 0 && (
+          <SelectBox
+            label={`${t('lessons.bulk.selectAll')}: ${m.title}`}
+            checked={ticked === lessons.length}
+            mixed={ticked > 0 && ticked < lessons.length}
+            onChange={(on) =>
+              onSelect(
+                lessons.map((l) => l.id),
+                on,
+              )
+            }
+          />
+        )}
         <button
           type="button"
           className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
@@ -362,7 +418,11 @@ function ModuleRow({
         </Button>
         <DeleteIconButton
           label={t('common.delete')}
-          message={t('modules.deleteConfirm')}
+          message={
+            lessons.length > 0
+              ? `${t('modules.deleteConfirm')} ${deleteMessage(t, lessons)}`
+              : t('modules.deleteConfirm')
+          }
           onConfirm={onDelete}
         />
       </div>
@@ -383,6 +443,10 @@ function ModuleRow({
                   lesson={l}
                   index={i}
                   modules={others}
+                  selected={selected.has(l.id)}
+                  onSelect={(on) => onSelect([l.id], on)}
+                  onChanged={onChanged}
+                  onDelete={() => onDeleteLesson(l.id)}
                   onRename={(title) => onRenameLesson(l.id, title)}
                   onMove={(moduleId) => onMoveLesson(l.id, moduleId)}
                 />
@@ -429,12 +493,20 @@ function LessonRow({
   lesson: l,
   index,
   modules,
+  selected,
+  onSelect,
+  onChanged,
+  onDelete,
   onRename,
   onMove,
 }: {
   lesson: AdminLesson;
   index: number;
   modules: AdminModule[];
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+  onChanged: () => unknown;
+  onDelete: () => Promise<void>;
   onRename: (title: string) => Promise<void>;
   onMove: (moduleId: string) => void;
 }) {
@@ -442,6 +514,9 @@ function LessonRow({
   const errMsg = useApiErrorMessage();
   const [title, setTitle] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const filesId = useId();
+  const materials = l.materialTypes ?? [];
 
   if (title !== null) {
     return (
@@ -486,62 +561,132 @@ function LessonRow({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="grid min-w-40 flex-1">
-        <Link
-          href={`/admin/lessons/${l.id}`}
-          draggable={false}
-          className="text-primary truncate text-sm font-medium hover:underline"
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <SelectBox
+          label={`${t('lessons.bulk.select')}: ${l.title}`}
+          checked={selected}
+          onChange={onSelect}
+        />
+        <div className="grid min-w-40 flex-1">
+          <Link
+            href={`/admin/lessons/${l.id}`}
+            draggable={false}
+            className="text-primary truncate text-sm font-medium hover:underline"
+          >
+            <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
+            {l.title}
+          </Link>
+          {l.practiceCount !== undefined && (
+            <span className="text-muted-foreground text-xs">
+              {t('lessons.counters', {
+                practices: l.practiceCount,
+                questions: l.questionCount ?? 0,
+              })}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? filesId : undefined}
+          aria-label={`${t('lessons.files', { count: materials.length })}: ${l.title}`}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            'hover:border-primary/40 hover:bg-accent hover:text-foreground text-muted-foreground flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
+            open && 'bg-accent text-foreground border-primary/40',
+          )}
         >
-          <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
-          {l.title}
-        </Link>
-        {l.practiceCount !== undefined && (
-          <span className="text-muted-foreground text-xs">
-            {t('lessons.counters', {
-              practices: l.practiceCount,
-              questions: l.questionCount ?? 0,
-            })}
-          </span>
-        )}
-      </div>
-      {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
-      <Badge tone={l.isPublished ? 'success' : 'neutral'}>
-        {l.isPublished ? t('lessons.published') : t('lessons.draft')}
-      </Badge>
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        aria-label={`${t('lessons.rename')}: ${l.title}`}
-        onClick={() => setTitle(l.title)}
-      >
-        <Pencil aria-hidden />
-      </Button>
-      {modules.length > 0 && (
-        // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
-        <NativeSelect
-          className="h-9 w-32 text-xs"
-          aria-label={`${t('modules.moveTo')}: ${l.title}`}
-          value=""
-          onChange={(e) => onMove(e.target.value)}
+          {[...new Set(materials)].map((type) => {
+            const Icon = MATERIAL_ICONS[type];
+            return <Icon key={type} className="text-primary size-4" aria-hidden />;
+          })}
+          {t('lessons.files', { count: materials.length })}
+          <ChevronDown
+            className={cn('size-3.5 transition-transform', open && 'rotate-180')}
+            aria-hidden
+          />
+        </button>
+        {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
+        <Badge tone={l.isPublished ? 'success' : 'neutral'}>
+          {l.isPublished ? t('lessons.published') : t('lessons.draft')}
+        </Badge>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={`${t('lessons.rename')}: ${l.title}`}
+          onClick={() => setTitle(l.title)}
         >
-          <option value="" disabled>
-            {t('modules.moveToShort')}
-          </option>
-          {modules.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title}
+          <Pencil aria-hidden />
+        </Button>
+        {modules.length > 0 && (
+          // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
+          <NativeSelect
+            className="h-9 w-32 text-xs"
+            aria-label={`${t('modules.moveTo')}: ${l.title}`}
+            value=""
+            onChange={(e) => onMove(e.target.value)}
+          >
+            <option value="" disabled>
+              {t('modules.moveToShort')}
             </option>
-          ))}
-        </NativeSelect>
+            {modules.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.title}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
+            {t('lessons.practicesLink')}
+          </Link>
+        </Button>
+        <DeleteIconButton
+          label={`${t('common.delete')}: ${l.title}`}
+          message={deleteMessage(t, [l])}
+          onConfirm={onDelete}
+        />
+      </div>
+      {open && (
+        <div
+          id={filesId}
+          data-testid="lesson-files"
+          className="border-primary/15 bg-tint mt-3 rounded-xl border p-2 sm:p-3"
+        >
+          <MaterialsPanel lessonId={l.id} onChanged={onChanged} />
+        </div>
       )}
-      <Button asChild size="sm" variant="outline">
-        <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
-          {t('lessons.practicesLink')}
-        </Link>
-      </Button>
     </div>
+  );
+}
+
+function SelectBox({
+  label,
+  checked,
+  mixed = false,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  mixed?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    // The label makes the touch target larger than the box itself.
+    <label className="hover:bg-accent flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors">
+      <span className="sr-only">{label}</span>
+      <input
+        type="checkbox"
+        className="accent-primary size-4.5 cursor-pointer"
+        checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = mixed;
+        }}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
   );
 }
 

@@ -234,6 +234,8 @@ export interface AdminLessonMaterial {
   /** Uploaded private video (`videos/...`); `videoStreamUrl` plays it for staff. */
   videoKey: string | null;
   videoStreamUrl: string | null;
+  /** Opens an uploaded file inside the platform; null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 

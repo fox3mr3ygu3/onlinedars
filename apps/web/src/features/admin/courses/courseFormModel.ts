@@ -1,4 +1,9 @@
-import { type CourseInput, CourseLevel, CourseVisibility } from '@onlinedars/shared';
+import {
+  type CourseInput,
+  CourseLanguage,
+  CourseLevel,
+  CourseVisibility,
+} from '@onlinedars/shared';
 import type { AdminCourse } from '@/lib/api/admin/types';
 
 /** Course editor form state. Courses have no price: access is granted by admins. */
@@ -11,6 +16,7 @@ export interface CourseFormValues {
   coverImageUrl: string;
   introVideoUrl: string;
   level: CourseLevel;
+  language: CourseLanguage;
   visibility: CourseVisibility;
   sequentialUnlock: boolean;
   directionId: string;
@@ -27,6 +33,7 @@ export const emptyCourseForm: CourseFormValues = {
   coverImageUrl: '',
   introVideoUrl: '',
   level: CourseLevel.BEGINNER,
+  language: CourseLanguage.UZ,
   visibility: CourseVisibility.PUBLIC,
   sequentialUnlock: true,
   directionId: '',
@@ -47,6 +54,7 @@ export function toCourseInput(v: CourseFormValues): CourseInput {
     coverImageUrl: v.coverImageUrl || null,
     introVideoUrl: v.introVideoUrl.trim() || null,
     level: v.level,
+    language: v.language,
     visibility: v.visibility,
     sequentialUnlock: v.sequentialUnlock,
     directionId: v.directionId || null,
@@ -65,6 +73,7 @@ export function fromCourse(c: AdminCourse): CourseFormValues {
     coverImageUrl: c.coverImageUrl ?? '',
     introVideoUrl: c.introVideoUrl ?? '',
     level: c.level,
+    language: c.language ?? CourseLanguage.UZ,
     visibility: c.visibility ?? CourseVisibility.PUBLIC,
     sequentialUnlock: c.sequentialUnlock,
     directionId: c.directionId ?? c.direction?.id ?? '',

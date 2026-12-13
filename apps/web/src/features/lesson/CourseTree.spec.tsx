@@ -24,6 +24,7 @@ const tree: StudentCourseTree = {
   slug: 'html',
   title: 'HTML asoslari',
   coverImageUrl: null,
+  language: 'EN',
   sequentialUnlock: true,
   progress: {
     completedLessons: 1,

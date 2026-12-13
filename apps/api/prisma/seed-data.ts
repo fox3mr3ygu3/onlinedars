@@ -298,5 +298,5 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** The seed's default template: the Sino Education certificate (see @onlinedars/shared). */
+/** The seed's default template: the academy's certificate (see @onlinedars/shared). */
 export const DEFAULT_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;

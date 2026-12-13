@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAdmin } from '../test-utils';
+import { toast } from 'sonner';
 import { ProgramEditor } from './ProgramEditor';
 
 const api = vi.hoisted(() => ({
@@ -20,6 +21,11 @@ const api = vi.hoisted(() => ({
   deleteLesson: vi.fn(),
   reorderLessons: vi.fn(),
   moveLesson: vi.fn(),
+  publishLesson: vi.fn(),
+  unpublishLesson: vi.fn(),
+  listMaterials: vi.fn(),
+  updateMaterial: vi.fn(),
+  deleteMaterial: vi.fn(),
   createMaterial: vi.fn(),
   uploadVideo: vi.fn(),
   uploadIntroVideo: vi.fn(),
@@ -41,6 +47,8 @@ const lesson = (id: string, moduleId: string, title: string, position: number) =
   isPublished: false,
   practiceCount: 4,
   questionCount: 0,
+  materialTypes: ['VIDEO', 'FILE'],
+  progressCount: id === 'a' ? 3 : 0,
 });
 const modules = () => [
   {
@@ -246,5 +254,155 @@ describe('ProgramEditor', () => {
     await user.clear(input);
     await user.type(input, 'Yangi nom{Enter}');
     await waitFor(() => expect(api.updateLesson).toHaveBeenCalledWith('a', { title: 'Yangi nom' }));
+  });
+
+  it('deletes a lesson from the list after saying what is lost', async () => {
+    const user = userEvent.setup();
+    api.deleteLesson.mockResolvedValue(undefined);
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    await moduleRows();
+    await user.click(screen.getByRole('button', { name: "O'chirish: Dars A" }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('«Dars A» darsi, undagi 2 ta material');
+    expect(dialog).toHaveTextContent('3 ta talabaning');
+    expect(api.deleteLesson).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Tasdiqlash' }));
+    await waitFor(() => expect(api.deleteLesson).toHaveBeenCalledWith('a'));
+    await waitFor(() => expect(api.listModules).toHaveBeenCalledTimes(2));
+  });
+
+  it('a lesson nobody studied has no warning about results', async () => {
+    const user = userEvent.setup();
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    await moduleRows();
+    await user.click(screen.getByRole('button', { name: "O'chirish: Dars B" }));
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent('talabaning');
+  });
+
+  describe('files of a lesson, without opening it', () => {
+    const material = {
+      id: 'mat1',
+      lessonId: 'a',
+      type: 'VIDEO',
+      title: null,
+      content: null,
+      fileKey: null,
+      fileUrl: null,
+      mimeType: 'video/mp4',
+      sizeBytes: 2048,
+      videoUrl: null,
+      videoKey: KEY,
+      videoStreamUrl: '/api/v1/media/materials/mat1',
+      documentUrl: null,
+      position: 1,
+    };
+
+    beforeEach(() => {
+      api.listMaterials.mockResolvedValue([material]);
+      api.updateMaterial.mockResolvedValue({});
+      api.deleteMaterial.mockResolvedValue(undefined);
+    });
+
+    const openFiles = async (user: ReturnType<typeof userEvent.setup>) => {
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      expect(api.listMaterials).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: '2 ta fayl: Dars A' }));
+      return screen.findByTestId('material-row');
+    };
+
+    it('deletes a file', async () => {
+      const user = userEvent.setup();
+      const row = await openFiles(user);
+      expect(api.listMaterials).toHaveBeenCalledWith('a');
+      await user.click(within(row).getByRole('button', { name: "O'chirish: Video" }));
+      await user.click(await screen.findByRole('button', { name: 'Tasdiqlash' }));
+      await waitFor(() => expect(api.deleteMaterial).toHaveBeenCalledWith('mat1'));
+      expect(api.deleteLesson).not.toHaveBeenCalled();
+    });
+
+    it('replaces a video with another video, and refuses another kind of file', async () => {
+      const user = userEvent.setup();
+      const row = await openFiles(user);
+      const input = within(row).getByTestId('material-replace-input');
+      fireEvent.change(input, { target: { files: [video('a.pdf', 'application/pdf')] } });
+      expect(toast.error).toHaveBeenCalled();
+      expect(api.uploadVideo).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { files: [video('yangi.mp4')] } });
+      await waitFor(() =>
+        expect(api.updateMaterial).toHaveBeenCalledWith(
+          'mat1',
+          expect.objectContaining({ type: 'VIDEO', videoKey: KEY }),
+        ),
+      );
+    });
+  });
+
+  describe('several lessons at once', () => {
+    const tick = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+      user.click(screen.getByRole('checkbox', { name }));
+
+    it('shows the actions only while lessons are ticked; the module box ticks all of its lessons', async () => {
+      const user = userEvent.setup();
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      expect(screen.queryByTestId('bulk-bar')).toBeNull();
+      await tick(user, 'Moduldagi barcha darslarni tanlash: Birinchi');
+      expect(screen.getByTestId('bulk-bar')).toHaveTextContent('2 ta dars tanlandi');
+      expect(screen.getByRole('checkbox', { name: 'Darsni tanlash: Dars B' })).toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Tanlovni bekor qilish' }));
+      expect(screen.queryByTestId('bulk-bar')).toBeNull();
+    });
+
+    it('deletes the ticked lessons after one confirmation', async () => {
+      const user = userEvent.setup();
+      api.deleteLesson.mockResolvedValue(undefined);
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      await tick(user, 'Darsni tanlash: Dars C');
+      await tick(user, 'Darsni tanlash: Dars A');
+      await user.click(
+        within(screen.getByTestId('bulk-bar')).getByRole('button', { name: "O'chirish" }),
+      );
+      expect(await screen.findByRole('dialog')).toHaveTextContent('2 ta dars, ulardagi 4 ta');
+      await user.click(screen.getByRole('button', { name: 'Tasdiqlash' }));
+      await waitFor(() => expect(api.deleteLesson.mock.calls).toEqual([['a'], ['c']]));
+      await waitFor(() => expect(screen.queryByTestId('bulk-bar')).toBeNull());
+    });
+
+    it('a lesson that cannot be published stays ticked, the others are published', async () => {
+      const user = userEvent.setup();
+      api.publishLesson.mockImplementation(async (id: string) => {
+        if (id === 'a') throw new Error('LESSON_INCOMPLETE');
+      });
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      await tick(user, 'Moduldagi barcha darslarni tanlash: Birinchi');
+      await user.click(screen.getByRole('button', { name: 'Nashr qilish' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('bulk-bar')).toHaveTextContent('1 ta dars tanlandi'),
+      );
+      expect(api.publishLesson).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole('checkbox', { name: 'Darsni tanlash: Dars A' })).toBeChecked();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Dars A'));
+    });
+
+    it('moves the ticked lessons, in order, and leaves those already there', async () => {
+      const user = userEvent.setup();
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      for (const l of ['B', 'A', 'C']) await tick(user, `Darsni tanlash: Dars ${l}`);
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: "Tanlangan darslarni ko'chirish" }),
+        'm2',
+      );
+      await waitFor(() =>
+        expect(api.moveLesson.mock.calls).toEqual([
+          ['a', 'm2'],
+          ['b', 'm2'],
+        ]),
+      );
+    });
   });
 });

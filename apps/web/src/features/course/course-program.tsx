@@ -122,7 +122,7 @@ function ModuleItem({
   const percent = m.lessons.length ? (done / m.lessons.length) * 100 : 0;
 
   return (
-    <li className="bg-card shadow-soft hover:border-primary/30 overflow-hidden rounded-2xl border transition-colors">
+    <li className="bg-card shadow-soft hover:border-primary/55 overflow-hidden rounded-2xl border transition-colors">
       <details className="group" open={open} data-animate>
         <summary className="hover:bg-tint flex cursor-pointer list-none items-center gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
           <span
