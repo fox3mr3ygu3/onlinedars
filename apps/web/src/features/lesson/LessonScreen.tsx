@@ -11,8 +11,6 @@ import {
   Clock,
   Eye,
   Info,
-  Play,
-  RotateCcw,
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -21,18 +19,11 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { learningApi } from '@/lib/api/learning';
-import type { PracticeSummary, StudentLessonView } from '@/lib/api/learning-types';
+import type { StudentLessonView } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
-import { cabinetRoutes, qk } from '../cabinet/routes';
-import {
-  BackLink,
-  EmptyState,
-  IconTile,
-  Pill,
-  ProgressBar,
-  QueryBoundary,
-  useErrorMessage,
-} from '../cabinet/ui';
+import { cabinetRoutes, nextStepHref, qk } from '../cabinet/routes';
+import { BackLink, IconTile, Pill, QueryBoundary, useErrorMessage } from '../cabinet/ui';
+import { PracticeList } from '../practice/PracticeList';
 import { LessonMaterial } from './LessonMaterials';
 
 /** Minimum time on the page before reaching the end of the material counts as "viewed". */
@@ -68,6 +59,10 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
       queryClient.setQueryData<StudentLessonView>(qk.lesson(lesson.id), (prev) =>
         prev ? { ...prev, progress: res.lesson } : prev,
       );
+      // A lesson without a test is complete now, which can open the next step: load it again.
+      if (res.lesson.isCompleted) {
+        void queryClient.invalidateQueries({ queryKey: qk.lesson(lesson.id) });
+      }
       void queryClient.invalidateQueries({ queryKey: qk.course(courseId) });
       void queryClient.invalidateQueries({ queryKey: qk.dashboard });
     },
@@ -102,12 +97,10 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
   }, [viewed, mark]);
 
   const { progress } = lesson;
-  const practices = [...lesson.practices].sort((a, b) => a.position - b.position);
+  const hasTest = lesson.practices.length > 0;
+  const next = nextStepHref(courseId, lesson);
   // A lesson made from one file opens on it; with several, the student picks.
   const documents = lesson.materials.filter((m) => m.documentUrl).length;
-  const practicePercent = progress.requiredPractices
-    ? (progress.passedRequiredPractices / progress.requiredPractices) * 100
-    : 0;
 
   return (
     <article className="space-y-8">
@@ -187,37 +180,13 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         </div>
       </section>
 
-      <section aria-labelledby="practices-title" className="space-y-4">
-        <div className="bg-card shadow-soft space-y-3 rounded-2xl border p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="practices-title" className="text-lg font-bold">
-              {t('practices')}
-            </h2>
-            <span className="text-muted-foreground text-sm font-medium">
-              {t('progress', {
-                passed: progress.passedRequiredPractices,
-                total: progress.requiredPractices,
-              })}
-            </span>
-          </div>
-          <ProgressBar value={practicePercent} label={t('practices')} />
-        </div>
-        {practices.length === 0 ? (
-          <EmptyState>{t('noPractices')}</EmptyState>
-        ) : (
-          <ol className="grid gap-4 sm:grid-cols-2">
-            {practices.map((p, i) => (
-              <PracticeCard
-                key={p.id}
-                index={i + 1}
-                courseId={courseId}
-                lessonId={lesson.id}
-                practice={p}
-              />
-            ))}
-          </ol>
-        )}
-      </section>
+      {hasTest ? (
+        <PracticeList
+          practices={lesson.practices}
+          progress={progress}
+          hrefOf={(id) => cabinetRoutes.practice(courseId, lesson.id, id)}
+        />
+      ) : null}
 
       <div
         role="status"
@@ -234,7 +203,11 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
           size="sm"
         />
         <p className={cn(progress.isCompleted && 'font-semibold')}>
-          {progress.isCompleted ? t('completed') : t('completeHint')}
+          {progress.isCompleted
+            ? t('completed')
+            : hasTest
+              ? t('completeHint')
+              : t('completeHintNoTest')}
         </p>
       </div>
 
@@ -249,104 +222,15 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         ) : (
           <span />
         )}
-        {lesson.nextLessonId ? (
+        {next ? (
           <Button asChild variant={progress.isCompleted ? 'default' : 'outline'}>
-            <Link href={cabinetRoutes.lesson(courseId, lesson.nextLessonId)}>
-              {t('next')}
+            <Link href={next}>
+              {lesson.nextTestModuleId ? t('nextTest') : t('next')}
               <ChevronRight aria-hidden="true" />
             </Link>
           </Button>
         ) : null}
       </nav>
     </article>
-  );
-}
-
-function PracticeCard({
-  index,
-  courseId,
-  lessonId,
-  practice: p,
-}: {
-  index: number;
-  courseId: string;
-  lessonId: string;
-  practice: PracticeSummary;
-}) {
-  const t = useTranslations('lesson');
-  const tTree = useTranslations('cabinet.tree');
-  const started = p.attempts > 0;
-  return (
-    <li
-      className={cn(
-        'bg-card shadow-soft card-link group relative flex flex-col gap-3 rounded-2xl border p-4 sm:p-5',
-        p.passed && 'border-emerald-500/40',
-      )}
-      data-testid={`practice-${p.id}`}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold',
-            p.passed
-              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200'
-              : 'bg-primary/10 text-primary',
-          )}
-        >
-          {p.passed ? <CheckCircle2 className="size-5" /> : index}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug">
-            <Link
-              href={cabinetRoutes.practice(courseId, lessonId, p.id)}
-              className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
-            >
-              {p.title}
-            </Link>
-          </h3>
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            {t('practiceCount', { count: p.questionCount })}
-            {p.passScore > 0 ? ` · ${t('passScore', { score: p.passScore })}` : ''}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {p.passed ? (
-          <Pill tone="success" icon={CheckCircle2}>
-            {t('practicePassed')}
-          </Pill>
-        ) : started ? (
-          <Pill tone="warning" icon={CircleDot}>
-            {tTree('inProgress')}
-          </Pill>
-        ) : (
-          <Pill icon={Circle}>{t('practiceNotStarted')}</Pill>
-        )}
-        {p.isRequired ? <Pill tone="primary">{t('practiceRequired')}</Pill> : null}
-      </div>
-      {p.bestPercent !== null ? (
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">
-            {t('practiceBest', { percent: Math.round(p.bestPercent) })}
-          </p>
-          <ProgressBar
-            value={p.bestPercent}
-            label={t('practiceBest', { percent: Math.round(p.bestPercent) })}
-          />
-        </div>
-      ) : null}
-      <Button
-        asChild
-        size="sm"
-        variant={started ? 'outline' : 'default'}
-        className="relative z-10 mt-auto self-start"
-      >
-        <Link href={cabinetRoutes.practice(courseId, lessonId, p.id)}>
-          {started ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
-          {started ? t('practiceRetry') : t('practiceStart')}
-        </Link>
-      </Button>
-    </li>
   );
 }

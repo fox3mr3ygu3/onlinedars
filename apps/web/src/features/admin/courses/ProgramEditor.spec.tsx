@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   moveLesson: vi.fn(),
   publishLesson: vi.fn(),
   unpublishLesson: vi.fn(),
+  setTestEnabled: vi.fn(),
   listMaterials: vi.fn(),
   updateMaterial: vi.fn(),
   deleteMaterial: vi.fn(),
@@ -38,15 +39,16 @@ vi.mock('./CourseForm', () => ({ CourseForm: () => null }));
 vi.mock('./CourseStatus', () => ({ CourseStatusControl: () => null }));
 
 const KEY = 'videos/2026/12/0123456789abcdef0123456789abcdef.mp4';
-const PRACTICES = ['Amaliyot 1', 'Amaliyot 2', 'Amaliyot 3', 'Amaliyot 4'];
 const lesson = (id: string, moduleId: string, title: string, position: number) => ({
   id,
   moduleId,
   title,
   position,
   isPublished: false,
-  practiceCount: 4,
+  practiceCount: 0,
   questionCount: 0,
+  ready: false,
+  testEnabled: false,
   materialTypes: ['VIDEO', 'FILE'],
   progressCount: id === 'a' ? 3 : 0,
 });
@@ -88,7 +90,7 @@ beforeEach(() => {
 
 const moduleRows = () => screen.findAllByTestId('module-row');
 const lessonItem = (title: string) =>
-  screen.getByRole('link', { name: new RegExp(title) }).closest('li')!;
+  screen.getByRole('link', { name: new RegExp(`^\\d+\\.\\s*${title}`) }).closest('li')!;
 
 describe('ProgramEditor', () => {
   it('adds modules one after another with Enter', async () => {
@@ -101,16 +103,17 @@ describe('ProgramEditor', () => {
     expect(input).toHaveFocus();
   });
 
-  it('adds a lesson with its 4 practices', async () => {
+  it('adds a lesson without a test', async () => {
     const user = userEvent.setup();
     renderAdmin(<ProgramEditor courseId="c1" />);
     const [first] = await moduleRows();
     await user.type(within(first!).getByPlaceholderText(/Yangi dars nomi/), 'Dars D{Enter}');
     await waitFor(() =>
-      expect(api.createLesson).toHaveBeenCalledWith(
-        'm1',
-        expect.objectContaining({ title: 'Dars D', practiceTitles: PRACTICES }),
-      ),
+      expect(api.createLesson).toHaveBeenCalledWith('m1', {
+        title: 'Dars D',
+        isRequired: true,
+        isPreview: false,
+      }),
     );
   });
 
@@ -339,6 +342,83 @@ describe('ProgramEditor', () => {
     });
   });
 
+  describe('publishing with a checkbox', () => {
+    it('publishes and unpublishes one lesson without opening it', async () => {
+      const user = userEvent.setup();
+      const data = modules();
+      api.listModules.mockImplementation(async () => structuredClone(data));
+      const set = (on: boolean) => async () => void (data[0]!.lessons[0]!.isPublished = on);
+      api.publishLesson.mockImplementation(set(true));
+      api.unpublishLesson.mockImplementation(set(false));
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      const box = () => screen.getByRole('checkbox', { name: 'Nashr qilingan: Dars A' });
+      await user.click(box());
+      expect(api.publishLesson.mock.calls).toEqual([['a']]);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('1 ta dars nashr qilindi'));
+      expect(box()).toBeChecked();
+      expect(
+        screen.getByRole('checkbox', { name: 'Nashr qilingan: 1/2: Birinchi' }),
+      ).toBePartiallyChecked();
+      await user.click(box());
+      expect(api.unpublishLesson.mock.calls).toEqual([['a']]);
+      await waitFor(() => expect(box()).not.toBeChecked());
+    });
+
+    it('the module checkbox publishes the rest of its lessons', async () => {
+      const user = userEvent.setup();
+      const data = modules();
+      data[0]!.lessons[0]!.isPublished = true;
+      api.listModules.mockResolvedValue(data);
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      await user.click(screen.getByRole('checkbox', { name: 'Nashr qilingan: 1/2: Birinchi' }));
+      await waitFor(() => expect(api.publishLesson.mock.calls).toEqual([['b']]));
+    });
+
+    it('puts the box back and says why when the API refuses', async () => {
+      const user = userEvent.setup();
+      api.publishLesson.mockRejectedValue(new Error('x'));
+      renderAdmin(<ProgramEditor courseId="c1" />);
+      await moduleRows();
+      const box = screen.getByRole('checkbox', { name: 'Nashr qilingan: Dars A' });
+      await user.click(box);
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      await waitFor(() => expect(box).not.toBeChecked());
+    });
+  });
+
+  it('says when a lesson becomes visible: at once in a published course', async () => {
+    api.getCourse.mockResolvedValue({ id: 'c1', title: 'Kurs', status: 'PUBLISHED' });
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    expect(
+      await screen.findByText(/Kurs nashr qilingan\. Yangi dars qoralama/),
+    ).toBeInTheDocument();
+  });
+
+  it('tests: "add" while empty, a counter while incomplete, a checkbox once complete', async () => {
+    const user = userEvent.setup();
+    const data = modules();
+    Object.assign(data[0]!.lessons[1]!, { questionCount: 7 });
+    Object.assign(data[0]!, { questionCount: 24, ready: true, testEnabled: false });
+    api.listModules.mockResolvedValue(data);
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    await moduleRows();
+    expect(screen.getByRole('link', { name: "Test qo'shish: Dars A" })).toHaveAttribute(
+      'href',
+      '/admin/lessons/a/practices',
+    );
+    expect(screen.getByRole('link', { name: 'Test 7/24: Dars B' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "Test qo'shish: Ikkinchi" })).toHaveAttribute(
+      'href',
+      '/admin/modules/m2/test',
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Test: Birinchi' }));
+    await waitFor(() =>
+      expect(api.setTestEnabled).toHaveBeenCalledWith({ kind: 'modules', id: 'm1' }, true),
+    );
+  });
+
   describe('several lessons at once', () => {
     const tick = (user: ReturnType<typeof userEvent.setup>, name: string) =>
       user.click(screen.getByRole('checkbox', { name }));
@@ -374,7 +454,7 @@ describe('ProgramEditor', () => {
     it('a lesson that cannot be published stays ticked, the others are published', async () => {
       const user = userEvent.setup();
       api.publishLesson.mockImplementation(async (id: string) => {
-        if (id === 'a') throw new Error('LESSON_INCOMPLETE');
+        if (id === 'a') throw new Error('x');
       });
       renderAdmin(<ProgramEditor courseId="c1" />);
       await moduleRows();

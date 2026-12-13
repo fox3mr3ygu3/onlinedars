@@ -6,7 +6,7 @@ import {
   isExamUnlocked,
   isLessonComplete,
   isPracticePassed,
-  nextLessonId,
+  nextStep,
   type TreeModule,
 } from './progress.logic';
 
@@ -14,6 +14,13 @@ const l = (id: string, isCompleted = false, isRequired = true) => ({ id, isCompl
 
 const course = (...mods: [string, ReturnType<typeof l>[]][]): TreeModule[] =>
   mods.map(([id, lessons]) => ({ id, lessons }));
+/** One module with these lessons. */
+const one = (...lessons: ReturnType<typeof l>[]) => course(['m1', lessons]);
+const test = (isCompleted = false, isRequired = true, isStarted = isCompleted) => ({
+  isCompleted,
+  isRequired,
+  isStarted,
+});
 
 describe('computeLocks', () => {
   it('sequential: only the first lesson is open at the start', () => {
@@ -60,34 +67,36 @@ describe('computeLocks', () => {
 
 describe('computeCourseProgress', () => {
   it('percent is based on required lessons, floored', () => {
-    const p = computeCourseProgress([l('a', true), l('b'), l('c'), l('x', true, false)]);
+    const p = computeCourseProgress(one(l('a', true), l('b'), l('c'), l('x', true, false)));
     expect(p).toEqual({
       completedLessons: 2,
       totalLessons: 4,
       completedRequired: 1,
       totalRequired: 3,
+      completedTests: 0,
+      totalTests: 0,
       percent: 33,
     });
   });
   it('falls back to all lessons if none are required', () => {
-    expect(computeCourseProgress([l('a', true, false), l('b', false, false)]).percent).toBe(50);
+    expect(computeCourseProgress(one(l('a', true, false), l('b', false, false))).percent).toBe(50);
   });
   it('0 for an empty course, 100 when all done', () => {
-    expect(computeCourseProgress([]).percent).toBe(0);
-    expect(computeCourseProgress([l('a', true), l('b', true)]).percent).toBe(100);
+    expect(computeCourseProgress(one()).percent).toBe(0);
+    expect(computeCourseProgress(one(l('a', true), l('b', true))).percent).toBe(100);
   });
 });
 
 describe('isExamUnlocked (rule 5)', () => {
   it('locked until every required lesson is complete', () => {
-    expect(isExamUnlocked([l('a', true), l('b')])).toBe(false);
-    expect(isExamUnlocked([l('a', true), l('b', true)])).toBe(true);
+    expect(isExamUnlocked(one(l('a', true), l('b')))).toBe(false);
+    expect(isExamUnlocked(one(l('a', true), l('b', true)))).toBe(true);
   });
   it('optional lessons do not gate the exam', () => {
-    expect(isExamUnlocked([l('a', true), l('opt', false, false)])).toBe(true);
+    expect(isExamUnlocked(one(l('a', true), l('opt', false, false)))).toBe(true);
   });
   it('vacuously unlocked without required lessons', () => {
-    expect(isExamUnlocked([])).toBe(true);
+    expect(isExamUnlocked(one())).toBe(true);
   });
 });
 
@@ -111,19 +120,90 @@ describe('lesson completion (rule 4)', () => {
   });
 });
 
-describe('nextLessonId', () => {
+describe('nextStep', () => {
   it('first open, not completed lesson', () => {
     const tree = course(['m1', [l('a', true), l('b')]], ['m2', [l('c')]]);
-    expect(nextLessonId(tree, computeLocks(tree, true))).toBe('b');
+    expect(nextStep(tree, computeLocks(tree, true)).nextLessonId).toBe('b');
   });
   it('null when all done', () => {
     const tree = course(['m1', [l('a', true)]]);
-    expect(nextLessonId(tree, computeLocks(tree, true))).toBeNull();
+    expect(nextStep(tree, computeLocks(tree, true))).toEqual({
+      nextLessonId: null,
+      nextTestModuleId: null,
+    });
   });
   it('flattenLessons keeps order', () => {
     expect(flattenLessons(course(['m1', [l('a')]], ['m2', [l('b')]])).map((x) => x.id)).toEqual([
       'a',
       'b',
     ]);
+  });
+});
+
+describe('module tests', () => {
+  const withTest = (t: ReturnType<typeof test>, firstDone = true): TreeModule[] => [
+    { id: 'm1', lessons: [l('a', firstDone)], test: t },
+    { id: 'm2', lessons: [l('b')] },
+  ];
+
+  it('opens after the lessons of its module and blocks the next module until finished', () => {
+    const before = computeLocks(withTest(test(), false), true);
+    expect(before.testLocked.get('m1')).toBe(true);
+
+    const open = computeLocks(withTest(test()), true);
+    expect(open.testLocked.get('m1')).toBe(false);
+    expect(open.lessonLocked.get('b')).toBe(true);
+    expect(open.moduleLocked.get('m2')).toBe(true);
+
+    const passed = computeLocks(withTest(test(true)), true);
+    expect(passed.lessonLocked.get('b')).toBe(false);
+  });
+
+  it('is the next step once its lessons are done', () => {
+    const tree = withTest(test());
+    expect(nextStep(tree, computeLocks(tree, true))).toEqual({
+      nextLessonId: null,
+      nextTestModuleId: 'm1',
+    });
+  });
+
+  it('counts in the progress and gates the exam', () => {
+    const lessonsDone: TreeModule[] = [{ id: 'm1', lessons: [l('a', true)], test: test() }];
+    expect(computeCourseProgress(lessonsDone)).toMatchObject({
+      completedLessons: 1,
+      completedTests: 0,
+      totalTests: 1,
+      percent: 50,
+    });
+    expect(isExamUnlocked(lessonsDone)).toBe(false);
+    expect(isExamUnlocked([{ ...lessonsDone[0]!, test: test(true) }])).toBe(true);
+  });
+
+  it('a test without required practices blocks nothing', () => {
+    const tree = withTest(test(true, false, false));
+    expect(computeLocks(tree, true).lessonLocked.get('b')).toBe(false);
+    expect(computeCourseProgress(tree).totalTests).toBe(0);
+    expect(isExamUnlocked([tree[0]!])).toBe(true);
+  });
+
+  it('is open from the start when lessons are not sequential', () => {
+    expect(computeLocks(withTest(test(), false), false).testLocked.get('m1')).toBe(false);
+  });
+});
+
+describe('content added to a running course', () => {
+  it('a new lesson blocks only what the student has not opened yet', () => {
+    const opened = { ...l('opened'), materialViewed: true };
+    const tree = one(l('done', true), l('new'), l('doneLater', true), opened, l('never'));
+    const { lessonLocked } = computeLocks(tree, true);
+    expect(Object.fromEntries(lessonLocked)).toEqual({
+      done: false,
+      new: false,
+      doneLater: false,
+      opened: false,
+      never: true,
+    });
+    expect(nextStep(tree, computeLocks(tree, true)).nextLessonId).toBe('new');
+    expect(isExamUnlocked(tree)).toBe(false);
   });
 });

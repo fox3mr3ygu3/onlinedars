@@ -4,8 +4,7 @@ import {
   type AdminLessonMaterial,
   type AdminLessonSummary,
   ErrorCode,
-  type LessonCompletenessResponse,
-  type LessonCreateInput,
+  type LessonInput,
   type LessonMaterialInput,
   lessonMaterialInputSchema,
   type LessonMaterialUpdateInput,
@@ -20,7 +19,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MaterialFilesService, storedKeys } from '../files/material-files.service';
 import {
   assertSamePermutation,
-  completenessSelect,
   computeCompleteness,
   listOf,
   nextPosition,
@@ -29,8 +27,6 @@ import {
 import { toAdminPractice } from '../practices/practice.mapper';
 import { lessonSummarySelect, toAdminLessonSummary, toAdminMaterial } from './lesson.mapper';
 import { sanitizeRichText } from './sanitize';
-
-type Tx = Prisma.TransactionClient;
 
 const detailSelect = {
   ...lessonSummarySelect,
@@ -41,6 +37,7 @@ const detailSelect = {
     select: {
       id: true,
       lessonId: true,
+      moduleId: true,
       title: true,
       description: true,
       position: true,
@@ -93,28 +90,20 @@ export class LessonsService {
   }
 
   /**
-   * Lessons start unpublished and are appended at the end of the module. `practiceTitles` creates
-   * the lesson's empty practices in the same transaction.
+   * Lessons start unpublished (also in a published course, where students see nothing until the
+   * lesson is published) and are appended at the end of the module.
    */
-  async create(moduleId: string, input: LessonCreateInput): Promise<AdminLessonSummary> {
-    const { practiceTitles, ...data } = input;
+  async create(moduleId: string, input: LessonInput): Promise<AdminLessonSummary> {
     await this.assertModule(moduleId);
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const max = await tx.lesson.aggregate({ where: { moduleId }, _max: { position: true } });
         const row = await tx.lesson.create({
           data: {
-            ...data,
+            ...input,
             moduleId,
             position: nextPosition(max._max.position),
             isPublished: false,
-            ...(practiceTitles?.length
-              ? {
-                  practices: {
-                    create: practiceTitles.map((title, i) => ({ title, position: i + 1 })),
-                  },
-                }
-              : {}),
           },
           select: lessonSummarySelect,
         });
@@ -132,11 +121,7 @@ export class LessonsService {
       courseId: row.module.courseId,
       materials: row.materials.map(toAdminMaterial),
       practices: row.practices.map(toAdminPractice),
-      completeness: computeCompleteness({
-        id: row.id,
-        isPublished: row.isPublished,
-        practices: row.practices,
-      }),
+      completeness: computeCompleteness({ lessonId: row.id }, row),
     };
   }
 
@@ -228,57 +213,26 @@ export class LessonsService {
     );
   }
 
-  // ---------- 4×6 completeness & publishing ----------
+  // ---------- publishing ----------
 
-  async completeness(
-    id: string,
-    tx: Tx | PrismaService = this.prisma,
-  ): Promise<LessonCompletenessResponse> {
-    const row = await tx.lesson.findUnique({ where: { id }, select: completenessSelect });
+  /** Shows the lesson to students. Needs no test: tests are optional and switched on separately. */
+  publish(id: string): Promise<AdminLessonSummary> {
+    return this.setPublished(id, true);
+  }
+
+  unpublish(id: string): Promise<AdminLessonSummary> {
+    return this.setPublished(id, false);
+  }
+
+  private async setPublished(id: string, on: boolean): Promise<AdminLessonSummary> {
+    // Only a real change touches `publishedAt`.
+    await this.prisma.lesson.updateMany({
+      where: { id, isPublished: !on },
+      data: { isPublished: on, publishedAt: on ? new Date() : null },
+    });
+    const row = await this.prisma.lesson.findUnique({ where: { id }, select: lessonSummarySelect });
     if (!row) throw AppException.notFound();
-    return computeCompleteness(row);
-  }
-
-  /**
-   * Publishes the lesson only if it has exactly 4 practices × 6 questions (409 LESSON_INCOMPLETE
-   * with the counters in `details`). The DB trigger enforces the same rule as a backstop.
-   */
-  publish(id: string): Promise<LessonCompletenessResponse> {
-    return withContentErrors(() =>
-      this.prisma.$transaction(async (tx) => {
-        const c = await this.completeness(id, tx);
-        if (!c.ready) {
-          throw new AppException(
-            ErrorCode.LESSON_INCOMPLETE,
-            409,
-            'Lesson needs 4 practices × 6 questions',
-            c,
-          );
-        }
-        if (!c.isPublished) {
-          await tx.lesson.update({
-            where: { id },
-            data: { isPublished: true, publishedAt: new Date() },
-          });
-        }
-        return { ...c, isPublished: true };
-      }),
-    );
-  }
-
-  async unpublish(id: string): Promise<LessonCompletenessResponse> {
-    return withContentErrors(() =>
-      this.prisma.$transaction(async (tx) => {
-        const c = await this.completeness(id, tx);
-        if (c.isPublished) {
-          await tx.lesson.update({
-            where: { id },
-            data: { isPublished: false, publishedAt: null },
-          });
-        }
-        return { ...c, isPublished: false };
-      }),
-    );
+    return toAdminLessonSummary(row);
   }
 
   // ---------- materials ----------

@@ -34,7 +34,7 @@
     "step1Title": "Kursni tanlang",
     "step1Text": "Katalogdan mos kursni toping va kirish so'rang — administrator tasdiqlagach, kurs ochiladi.",
     "step2Title": "O'rganing va mashq qiling",
-    "step2Text": "Har bir darsdan keyin 4 ta interaktiv amaliyot bilan bilimingizni mustahkamlang.",
+    "step2Text": "Interaktiv testlar bilan bilimingizni mustahkamlang.",
     "step3Title": "Sertifikat oling",
     "step3Text": "Yakuniy imtihondan o'ting va tekshiriladigan PDF sertifikatga ega bo'ling.",
     "directionsTitle": "Yo'nalishlar",
@@ -122,7 +122,6 @@
     "modules": "Modullar",
     "level": "Daraja",
     "includes": "Kursga kiradi",
-    "includesPractice": "Har bir darsda 4 ta amaliyot",
     "includesExam": "Yakuniy imtihon",
     "includesCertificate": "Tekshiriladigan PDF sertifikat",
     "introVideo": "Kurs bilan tanishing",
@@ -156,14 +155,11 @@
     "duration": "Davomiyligi",
     "durationHM": "{h} soat {m} daq",
     "durationH": "{h} soat",
-    "practicesCount": "{count} mashq",
     "instructor": "O'qituvchi",
-    "practices": "Mashqlar",
     "material_VIDEO": "Video",
     "material_TEXT": "Matn",
     "material_IMAGE": "Rasm",
     "material_FILE": "Fayl",
-    "lessonPractices": "4 ta mashq",
     "lessonState": {
       "completed": "Tugallandi",
       "current": "Joriy dars",
@@ -183,7 +179,11 @@
     "certificateName": "Ism Familiya",
     "heroIllustration": "Kurs muqovasi",
     "modulesCount": "{count, plural, other {# ta modul}}",
-    "lessonNeedsAccess": "Kirish ruxsati kerak"
+    "lessonNeedsAccess": "Kirish ruxsati kerak",
+    "includesTests": "Bilimni tekshirish uchun testlar",
+    "tests": "Testlar",
+    "lessonTest": "Test",
+    "moduleTest": "Modul yakunidagi test"
   },
   "teachers": {
     "title": "O'qituvchilar",
@@ -311,7 +311,7 @@
       "module": "{position}-modul",
       "moduleLessons": "{done}/{total} dars",
       "locked": "Yopiq",
-      "lockedHint": "Avvalgi darslarni tugatgandan so'ng ochiladi",
+      "lockedHint": "Avvalgi dars va testlarni tugatgandan so'ng ochiladi",
       "completed": "Tugatildi",
       "inProgress": "Jarayonda",
       "notStarted": "Boshlanmagan",
@@ -319,14 +319,16 @@
       "practices": "Amaliyotlar: {passed}/{total}",
       "duration": "{minutes} daq",
       "exam": "Yakuniy imtihon",
-      "examLocked": "Imtihon barcha majburiy darslar tugagach ochiladi",
+      "examLocked": "Imtihon barcha majburiy darslar va testlar tugagach ochiladi",
       "examOpen": "Imtihon ochiq",
       "examPassed": "Imtihon topshirilgan",
       "goToExam": "Imtihonga o'tish",
       "certificate": "Sertifikatni ko'rish",
       "continue": "Davom etish",
       "sequential": "Darslar ketma-ket ochiladi",
-      "backToCourses": "Kurslarimga qaytish"
+      "backToCourses": "Kurslarimga qaytish",
+      "moduleTest": "Modul yakunidagi test",
+      "moduleTestLockedHint": "Moduldagi darslarni tugatgandan so'ng ochiladi"
     },
     "pager": {
       "prev": "Oldingi",
@@ -525,7 +527,7 @@
         "ARCHIVED": "Arxivlash",
         "DRAFT": "Qoralamaga qaytarish",
         "changed": "Kurs holati o'zgartirildi",
-        "hint": "Nashr qilish uchun barcha darslar 4 ta amaliyot × 6 ta savol bilan to'liq bo'lishi kerak"
+        "hint": "Nashr qilish uchun kamida bitta dars nashr qilingan bo'lishi kerak. Qoralama darslar talabalarga ko'rinmaydi."
       },
       "tabs": {
         "general": "Asosiy",
@@ -567,7 +569,10 @@
         "wrongType": "{name}: bu turdagi faylni yuklab bo'lmaydi. MP4, WebM, PDF, PowerPoint, Word, Excel, rasm, ZIP, TXT yoki CSV yuklang",
         "tooLarge": "{name}: juda katta (eng ko'pi {max})",
         "fallback": "Yangi dars"
-      }
+      },
+      "publishedCount": "Nashr qilingan: {published}/{total}",
+      "hintPublished": "Kurs nashr qilingan. Yangi dars qoralama bo'lib qo'shiladi va «Nashr qilingan» belgisi qo'yilishi bilan talabalarga ko'rinadi.",
+      "hintDraft": "Talabalar faqat «Nashr qilingan» belgisi bor darslarni ko'radi. Kursni nashr qilish uchun bitta shunday dars yetarli, qolganlari qoralama bo'lib turishi mumkin."
     },
     "lessons": {
       "add": "Dars qo'shish",
@@ -586,9 +591,7 @@
       "unpublish": "Nashrdan olish",
       "publishedToast": "Dars nashr qilindi",
       "unpublishedToast": "Dars nashrdan olindi",
-      "publishBlocked": "Nashr qilish uchun 4 ta amaliyot va har birida 6 ta savol bo'lishi kerak",
       "openEditor": "Darsni ochish",
-      "practicesLink": "Amaliyotlar",
       "breadcrumbCourse": "Kursga qaytish",
       "materials": {
         "title": "Dars materiallari",
@@ -639,7 +642,6 @@
       "upload": "Fayllarni yuklash",
       "uploadHint": "Yoki fayllarni shu yerga tashlang: har biri alohida dars bo'ladi. Video (MP4, WebM) 2 GB gacha; PDF, PowerPoint, Word, Excel, ZIP, TXT va CSV 50 MB gacha; rasmlar 5 MB gacha.",
       "dropHere": "Fayllarni shu modulga qo'shish uchun qo'yib yuboring",
-      "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24",
       "files": "{count} ta fayl",
       "deleteConfirm": "«{title}» darsi, undagi {files} ta material va barcha amaliyotlar o'chiriladi.",
       "deleteProgress": "{count} ta talabaning shu darsdagi natijalari ham o'chadi.",
@@ -660,7 +662,8 @@
         "failed": "Bajarilmadi: {names}.",
         "deleteConfirm": "{count} ta dars, ulardagi {files} ta material va barcha amaliyotlar o'chiriladi.",
         "deleteProgress": "Talabalarning shu darslardagi natijalari ham o'chadi."
-      }
+      },
+      "publishHint": "Darsni testsiz ham nashr qilish mumkin."
     },
     "richText": {
       "toolbar": "Matn formatlash",
@@ -681,9 +684,8 @@
       "title": "Amaliyotlar",
       "counter": "Amaliyotlar {count}/{required}",
       "questionsCounter": "Savollar {count}/{required}",
-      "lessonTotal": "Darsdagi savollar: {have}/{need}",
       "add": "Amaliyot qo'shish",
-      "limitReached": "Darsda {required} ta amaliyot bo'lishi kerak — chegaraga yetildi",
+      "limitReached": "Testda {required} ta amaliyot bo'ladi — chegaraga yetildi",
       "missing": "Yana {count} ta amaliyot qo'shing",
       "newTitle": "Yangi amaliyot",
       "editTitle": "Amaliyotni tahrirlash",
@@ -696,18 +698,16 @@
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",
-      "ready": "Dars to'liq: nashr qilish mumkin",
-      "notReady": "Dars hali to'liq emas",
       "complete": "To'liq",
       "incomplete": "To'liq emas",
-      "autoTitle": "Amaliyot {n}"
+      "autoTitle": "Amaliyot {n}",
+      "testTotal": "Savollar: {have}/{need}"
     },
     "questions": {
       "title": "Savollar",
       "add": "Savol qo'shish",
       "limitReached": "Amaliyotda {required} ta savol bo'lishi kerak — chegaraga yetildi",
       "empty": "Hali savollar yo'q",
-      "backToLesson": "Darsga qaytish",
       "created": "Savol qo'shildi",
       "updated": "Savol yangilandi",
       "number": "{n}-savol",
@@ -718,7 +718,8 @@
         "FILL_BLANK": "Bo'sh joyni to'ldirish",
         "IMAGE_BASED": "Rasmli savol"
       },
-      "points": "{points} ball"
+      "points": "{points} ball",
+      "backToTest": "Testga qaytish"
     },
     "questionEditor": {
       "newTitle": "Yangi savol",
@@ -983,6 +984,28 @@
         "position": "Tartib raqami",
         "isActive": "Faol"
       }
+    },
+    "tests": {
+      "title": "Test",
+      "moduleTitle": "Modul yakunidagi test",
+      "moduleHint": "Ixtiyoriy. Yoqilsa, talaba davom etish uchun uni yakunlashi kerak.",
+      "add": "Test qo'shish",
+      "create": "Test yaratish",
+      "edit": "Testni tahrirlash",
+      "progress": "Test {have}/24",
+      "enable": "Talabalar uchun yoqilgan",
+      "hint": {
+        "lessons": "Yoqilsa, talaba darsni yakunlash uchun testdan o'tishi kerak.",
+        "modules": "Yoqilsa, talaba moduldagi darslardan keyin testdan o'tishi kerak."
+      },
+      "notReady": "Yoqish uchun 4 ta amaliyotning har birida 6 ta savol bo'lishi kerak.",
+      "empty": {
+        "lessons": "Bu darsda test yo'q. Test ixtiyoriy: 4 ta amaliyot, har birida 6 ta savol.",
+        "modules": "Bu modulda test yo'q. Test ixtiyoriy: 4 ta amaliyot, har birida 6 ta savol."
+      },
+      "enabledToast": "Test yoqildi",
+      "disabledToast": "Test o'chirib qo'yildi",
+      "autoDisabled": "Test endi to'liq emas, shuning uchun talabalar uchun o'chirib qo'yildi. To'ldirib, qayta yoqing."
     }
   },
   "validation": {
@@ -1029,17 +1052,16 @@
     "OTP_RESEND_TOO_SOON": "Yangi kodni biroz kutib so'rang",
     "WRONG_PASSWORD": "Joriy parol noto'g'ri",
     "NOT_ENROLLED": "Siz bu kursga yozilmagansiz",
-    "LESSON_PRACTICE_LIMIT": "Darsda faqat 4 ta amaliyot bo'lishi mumkin",
+    "LESSON_PRACTICE_LIMIT": "Testda faqat 4 ta amaliyot bo'lishi mumkin",
     "PRACTICE_QUESTION_LIMIT": "Amaliyotda faqat 6 ta savol bo'lishi mumkin",
-    "LESSON_INCOMPLETE": "Darsni nashr qilish uchun 4 ta amaliyot × 6 ta savol to'liq bo'lishi kerak",
     "SLUG_TAKEN": "Bu manzil (slug) band. Boshqasini tanlang.",
-    "COURSE_INCOMPLETE": "Kursni nashr qilish uchun kamida bitta dars bo'lishi va barcha darslar nashr qilingan bo'lishi kerak",
+    "COURSE_INCOMPLETE": "Kursni nashr qilish uchun kamida bitta nashr qilingan dars kerak",
     "COURSE_NOT_DELETABLE": "Kursda o'quvchilar yoki sertifikatlar bor. O'chirish o'rniga arxivlang.",
     "REORDER_MISMATCH": "Tartib ro'yxati joriy elementlarga mos kelmadi. Sahifani yangilang.",
     "FILE_REQUIRED": "Faylni tanlang",
     "FILE_TOO_LARGE": "Fayl hajmi juda katta",
     "FILE_TYPE_NOT_ALLOWED": "Bu turdagi faylni yuklab bo'lmaydi",
-    "LESSON_LOCKED": "Bu dars hali ochilmagan",
+    "LESSON_LOCKED": "Hali ochilmagan: avval oldingi dars va testlarni tugating",
     "EXAM_LOCKED": "Imtihon barcha darslar tugagandan so'ng ochiladi",
     "EXAM_TIME_OVER": "Imtihon vaqti tugadi",
     "EXAM_NOT_AVAILABLE": "Bu kurs uchun imtihon hozircha mavjud emas",
@@ -1053,7 +1075,8 @@
     "ACCESS_REQUEST_PENDING": "So'rovingiz allaqachon yuborilgan va ko'rib chiqilmoqda",
     "ACCESS_REQUEST_NOT_FOUND": "So'rov topilmadi",
     "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan",
-    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi."
+    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi.",
+    "TEST_INCOMPLETE": "Testni yoqish uchun 4 ta amaliyot × 6 ta savol to'liq bo'lishi kerak"
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -1080,7 +1103,6 @@
     "next": "Keyingi dars",
     "videoUnsupported": "Brauzeringiz videoni qo'llab-quvvatlamaydi",
     "videoTitle": "Dars videosi",
-    "noPractices": "Bu darsda amaliyotlar yo'q",
     "videoLoading": "Video yuklanmoqda",
     "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring.",
     "viewer": {
@@ -1100,7 +1122,11 @@
       "zoomOut": "Kichiklashtirish",
       "expand": "To'liq ekran",
       "collapse": "To'liq ekrandan chiqish"
-    }
+    },
+    "completeHintNoTest": "Darsni tugatish uchun materialni ko'ring",
+    "nextTest": "Modul testi",
+    "moduleTestHint": "Davom etish uchun majburiy amaliyotlarni bajaring",
+    "moduleTestCompleted": "Modul testi tugatildi"
   },
   "practice": {
     "back": "Darsga qaytish",
@@ -1148,10 +1174,12 @@
       "explanation": "Izoh",
       "retry": "Qayta urinish",
       "backToLesson": "Darsga qaytish",
-      "lessonCompleted": "Dars tugatildi!"
+      "lessonCompleted": "Dars tugatildi!",
+      "moduleTestCompleted": "Modul testi tugatildi!"
     },
     "attempts": "Urinishlar: {count}",
-    "noQuestions": "Bu amaliyotda savollar yo'q"
+    "noQuestions": "Bu amaliyotda savollar yo'q",
+    "backToTest": "Modul testiga qaytish"
   },
   "exam": {
     "title": "Yakuniy imtihon",
@@ -1163,7 +1191,7 @@
     "attemptsLeft": "Qolgan urinishlar: {count}",
     "locked": "Imtihon yopiq",
     "lockReason": {
-      "LESSONS_INCOMPLETE": "Imtihon barcha majburiy darslar tugagandan so'ng ochiladi",
+      "LESSONS_INCOMPLETE": "Imtihon barcha majburiy darslar va testlar tugagandan so'ng ochiladi",
       "NO_EXAM": "Bu kursda yakuniy imtihon yo'q",
       "ATTEMPTS_EXHAUSTED": "Urinishlar soni tugagan",
       "PASSED": "Siz imtihondan muvaffaqiyatli o'tgansiz"
@@ -1200,7 +1228,8 @@
       "IN_PROGRESS": "Jarayonda",
       "SUBMITTED": "Topshirilgan",
       "EXPIRED": "Vaqti tugagan"
-    }
+    },
+    "testsProgress": "Modul testlari: {done}/{total}"
   },
   "results": {
     "title": "Natijalar",

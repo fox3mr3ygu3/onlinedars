@@ -41,8 +41,9 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 - Every route has guards: `JwtAuthGuard` + `RolesGuard` with `@Roles(...)`. Student routes additionally check ownership (`userId === req.user.id`) or enrollment.
 - DTOs validated with zod (`nestjs-zod`) using schemas from `packages/shared`.
 - Business invariants live in services and are covered by unit tests:
-  - lesson publish requires exactly 4 practices × 6 questions;
-  - exam unlock requires all required lessons complete;
+  - a test (of a lesson or a module, optional) can be switched on only with exactly 4 practices × 6 questions;
+  - course publish requires at least one published lesson;
+  - exam unlock requires all required lessons and module tests complete;
   - certificate issued once per (user, course) when score ≥ passScore.
 - Grading happens only on the server. Endpoints that return questions to students strip `isCorrect`, correct pairs and blank answers.
 - Course access: only an ADMIN grants, revokes, approves or rejects (with a reason). Each of these writes an `AuditLog` row (actor, action, entity, before, after, timestamp) and notifies the student.

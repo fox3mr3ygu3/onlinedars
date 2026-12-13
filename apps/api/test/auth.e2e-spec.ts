@@ -499,8 +499,8 @@ describe.skipIf(!hasDb)('auth e2e', () => {
     });
   });
 
-  describe('DB-level 4×6 rule (triggers in migration 0001_init)', () => {
-    it('rejects a 5th practice, a 7th question, and publishing an incomplete lesson', async () => {
+  describe('DB-level 4×6 rule (triggers in migrations 0001_init, 0010_optional_tests)', () => {
+    it('rejects a 5th practice, a 7th question, and switching on an incomplete test', async () => {
       const course = await prisma.course.create({
         data: { slug: `rule-${RUN}`, title: 'Rule test' },
       });
@@ -513,8 +513,8 @@ describe.skipIf(!hasDb)('auth e2e', () => {
         });
 
         await expect(
-          prisma.lesson.update({ where: { id: lesson.id }, data: { isPublished: true } }),
-        ).rejects.toThrow(/LESSON_INCOMPLETE/);
+          prisma.lesson.update({ where: { id: lesson.id }, data: { testEnabled: true } }),
+        ).rejects.toThrow(/TEST_INCOMPLETE/);
 
         const practices = [];
         for (let p = 1; p <= 4; p++) {
@@ -552,11 +552,11 @@ describe.skipIf(!hasDb)('auth e2e', () => {
           }),
         ).rejects.toThrow(/PRACTICE_QUESTION_LIMIT/);
 
-        const published = await prisma.lesson.update({
+        const complete = await prisma.lesson.update({
           where: { id: lesson.id },
-          data: { isPublished: true },
+          data: { testEnabled: true },
         });
-        expect(published.isPublished).toBe(true);
+        expect(complete.testEnabled).toBe(true);
       } finally {
         await prisma.course.delete({ where: { id: course.id } });
       }

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { cabinetRoutes } from '@/features/cabinet/routes';
+import { cabinetRoutes, nextStepHref } from '@/features/cabinet/routes';
 import { ProgressBar } from '@/features/cabinet/ui';
 import { useEnrolledCourse } from './use-enrolled-course';
 
@@ -13,11 +13,9 @@ export function CourseHeroProgress({ courseId }: { courseId: string }) {
   const t = useTranslations('course');
   const tree = useEnrolledCourse(courseId);
   if (!tree) return null;
-  const { progress, nextLessonId } = tree;
+  const { progress } = tree;
   const started = progress.completedLessons > 0;
-  const href = nextLessonId
-    ? cabinetRoutes.lesson(courseId, nextLessonId)
-    : cabinetRoutes.course(courseId);
+  const href = nextStepHref(courseId, tree) ?? cabinetRoutes.course(courseId);
 
   return (
     <div

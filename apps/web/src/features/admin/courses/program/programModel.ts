@@ -8,7 +8,7 @@ import {
   VIDEO_MIME_TYPES,
   VIDEO_UPLOAD_MAX_BYTES,
 } from '@onlinedars/shared';
-import type { AdminModule } from '@/lib/api/admin/types';
+import type { AdminLesson, AdminModule } from '@/lib/api/admin/types';
 
 /** Drag-and-drop type of a lesson row; every module's lesson list accepts it. */
 export const LESSON_DRAG_TYPE = 'application/x-od-lesson';
@@ -85,4 +85,16 @@ export function moveLessonInModules(
     if (m.id === moduleId) lessons.splice(index ?? lessons.length, 0, { ...lesson, moduleId });
     return { ...m, lessons: lessons.map((l, i) => ({ ...l, position: i + 1 })) };
   });
+}
+
+/** Changes the given lessons, wherever they are in the program. */
+export function patchLessons(
+  modules: AdminModule[],
+  ids: readonly string[],
+  patch: Partial<AdminLesson>,
+): AdminModule[] {
+  return modules.map((m) => ({
+    ...m,
+    lessons: m.lessons?.map((l) => (ids.includes(l.id) ? { ...l, ...patch } : l)),
+  }));
 }

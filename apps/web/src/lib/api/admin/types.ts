@@ -7,6 +7,7 @@ import type {
   LessonMaterialType,
   QuestionType,
   Role,
+  TestCompletenessResponse,
 } from '@onlinedars/shared';
 
 /**
@@ -69,6 +70,13 @@ export interface AdminModule {
   position: number;
   /** GET /admin/courses/:id/modules includes each module's lessons. */
   lessons?: AdminLesson[];
+  /** 4×6 counters of the test at the end of the module, sent with GET responses. */
+  practiceCount?: number;
+  questionCount?: number;
+  /** The test has all its questions, so it can be switched on. */
+  ready?: boolean;
+  /** Students see the test and must finish it. */
+  testEnabled?: boolean;
 }
 
 export interface AdminLesson {
@@ -86,6 +94,8 @@ export interface AdminLesson {
   /** 4×6 counters, sent with lesson lists. */
   practiceCount?: number;
   questionCount?: number;
+  ready?: boolean;
+  testEnabled?: boolean;
   /** One entry per material, in order. */
   materialTypes?: LessonMaterialType[];
   /** Students whose progress in this lesson would be deleted with it. */
@@ -109,9 +119,11 @@ export interface AdminMaterial {
   position: number;
 }
 
+/** A practice set belongs to the test of a lesson or of a module. */
 export interface AdminPractice {
   id: string;
-  lessonId: string;
+  lessonId: string | null;
+  moduleId: string | null;
   title: string;
   description: string | null;
   position: number;
@@ -144,13 +156,13 @@ export interface AdminQuestion {
   options: AdminQuestionOption[];
 }
 
-/** Normalised completeness counters (see normalizeCompleteness in content.ts). */
-export interface Completeness {
-  practices: number;
-  required: number;
-  questionsRequired: number;
-  questionsPerPractice: { practiceId: string; questions: number }[];
-  ready: boolean;
+/** 4×6 counters of a test and whether it is switched on. */
+export type Completeness = TestCompletenessResponse;
+
+/** DELETE of a practice or question: `testDisabled` = the test was on and had to be switched off. */
+export interface ContentDeleteResult {
+  deleted: true;
+  testDisabled: boolean;
 }
 
 export interface UploadedFile {

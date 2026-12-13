@@ -184,13 +184,14 @@ async function createCourse(c: DemoCourse, adminId: string, templateId: string):
           },
         });
       }
-      // The DB only allows publishing once 4 × 6 is complete (it is). Drafts stay unpublished.
-      if (published) {
-        await prisma.lesson.update({
-          where: { id: lesson.id },
-          data: { isPublished: true, publishedAt: after(createdAt, 24) },
-        });
-      }
+      // The DB only allows a test to be on once 4 × 6 is complete (it is). Drafts stay unpublished.
+      await prisma.lesson.update({
+        where: { id: lesson.id },
+        data: {
+          testEnabled: true,
+          ...(published ? { isPublished: true, publishedAt: after(createdAt, 24) } : {}),
+        },
+      });
     }
   }
   const pool = topics.flatMap((topic, ti) =>

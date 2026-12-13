@@ -16,14 +16,19 @@ import { PracticeResultView } from './PracticeResultView';
 
 export function PracticeScreen({
   courseId,
-  lessonId,
   practiceId,
+  ...owner
 }: {
   courseId: string;
-  lessonId: string;
   practiceId: string;
-}) {
+  /** The test the practice belongs to: of a lesson or of a module. */
+} & ({ lessonId: string } | { moduleId: string })) {
   const t = useTranslations('practice');
+  const isModuleTest = 'moduleId' in owner;
+  const ownerKey = isModuleTest ? qk.moduleTest(owner.moduleId) : qk.lesson(owner.lessonId);
+  const backHref = isModuleTest
+    ? cabinetRoutes.moduleTest(courseId, owner.moduleId)
+    : cabinetRoutes.lesson(courseId, owner.lessonId);
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -39,7 +44,7 @@ export function PracticeScreen({
     onSuccess: (res) => {
       setResult(res);
       window.scrollTo?.({ top: 0 });
-      void queryClient.invalidateQueries({ queryKey: qk.lesson(lessonId) });
+      void queryClient.invalidateQueries({ queryKey: ownerKey });
       void queryClient.invalidateQueries({ queryKey: qk.course(courseId) });
       void queryClient.invalidateQueries({ queryKey: qk.dashboard });
       void queryClient.invalidateQueries({ queryKey: qk.practice(practiceId) });
@@ -47,11 +52,9 @@ export function PracticeScreen({
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  const backHref = cabinetRoutes.lesson(courseId, lessonId);
-
   return (
     <div className="mx-auto max-w-3xl">
-      <BackLink href={backHref}>{t('back')}</BackLink>
+      <BackLink href={backHref}>{isModuleTest ? t('backToTest') : t('back')}</BackLink>
       <QueryBoundary query={query}>
         {(practice) => (
           <div className="space-y-6">
@@ -86,7 +89,9 @@ export function PracticeScreen({
                       {t('result.retry')}
                     </Button>
                     <Button asChild>
-                      <Link href={backHref}>{t('result.backToLesson')}</Link>
+                      <Link href={backHref}>
+                        {isModuleTest ? t('backToTest') : t('result.backToLesson')}
+                      </Link>
                     </Button>
                   </>
                 }

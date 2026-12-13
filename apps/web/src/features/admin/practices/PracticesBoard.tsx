@@ -8,14 +8,7 @@ import type { AdminPractice, Completeness } from '@/lib/api/admin/types';
 import { cn } from '@/lib/utils';
 import { DeleteIconButton } from '../common/controls';
 import { Badge, EmptyState, Section } from '../common/ui';
-import {
-  canAddPractice,
-  canAddQuestion,
-  canPublish,
-  counterState,
-  lessonQuestionTotals,
-  questionsFor,
-} from './completeness';
+import { canAddPractice, canAddQuestion, counterState, questionsFor } from './completeness';
 
 /** "Practices 3/4" / "Questions 5/6" pill. */
 export function Counter({
@@ -44,56 +37,6 @@ export function Counter({
       )}
       {label}
     </Badge>
-  );
-}
-
-/** Publish / unpublish buttons; publish stays disabled until the server reports 4 × 6 complete. */
-export function PublishControl({
-  completeness,
-  isPublished,
-  pending,
-  onPublish,
-  onUnpublish,
-}: {
-  completeness: Completeness | undefined;
-  isPublished: boolean;
-  pending?: boolean;
-  onPublish: () => void;
-  onUnpublish: () => void;
-}) {
-  const t = useTranslations('admin');
-  const ready = canPublish(completeness);
-  const totals = lessonQuestionTotals(completeness);
-  return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={isPublished ? 'success' : 'neutral'}>
-          {isPublished ? t('lessons.published') : t('lessons.draft')}
-        </Badge>
-        <span className="text-muted-foreground text-sm" data-testid="lesson-total">
-          {t('practices.lessonTotal', totals)}
-        </span>
-      </div>
-      {isPublished ? (
-        <Button type="button" variant="outline" disabled={pending} onClick={onUnpublish}>
-          {t('lessons.unpublish')}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          disabled={!ready || pending}
-          aria-describedby={!ready ? 'publish-blocked-hint' : undefined}
-          onClick={onPublish}
-        >
-          {t('lessons.publish')}
-        </Button>
-      )}
-      {!ready && !isPublished && (
-        <p id="publish-blocked-hint" className="text-muted-foreground text-xs">
-          {t('lessons.publishBlocked')}
-        </p>
-      )}
-    </div>
   );
 }
 

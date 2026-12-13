@@ -67,10 +67,10 @@ test.describe('course builder @fullstack', () => {
     const grip = (title: string) =>
       page.getByRole('button', { name: new RegExp(`^Sudrab.*: ${title}$`) });
     await drag(page, grip('Asoslar'), rows.nth(1).getByText('Ikkinchi', { exact: true }));
-    await expect(rows.nth(1).getByRole('link', { name: /Asoslar/ })).toBeVisible();
+    await expect(rows.nth(1).getByRole('link', { name: /^\d+\. ?Asoslar$/ })).toBeVisible();
     await expect.poll(() => titles(1)).toEqual(['Asoslar']);
 
-    await drag(page, grip('Kirish'), rows.nth(1).getByRole('link', { name: /Asoslar/ }));
+    await drag(page, grip('Kirish'), rows.nth(1).getByRole('link', { name: /^\d+\. ?Asoslar$/ }));
     await expect.poll(() => titles(1)).toEqual(['Kirish', 'Asoslar']);
     expect(await titles(0)).toEqual([]);
 
@@ -84,12 +84,11 @@ test.describe('course builder @fullstack', () => {
       ]);
     await expect.poll(() => titles(0)).toEqual(['Konspekt', 'Slaydlar']);
 
-    // The video and the 4 practices moved with the lesson.
+    // The video moved with the lesson.
     const modules = await call(request, 'GET', `/admin/courses/${course.id}/modules`, { token });
     const lesson = await call(request, 'GET', `/admin/lessons/${modules.items[1].lessons[0].id}`, {
       token,
     });
-    expect(lesson.practices).toHaveLength(4);
     expect(lesson.materials).toMatchObject([{ type: 'VIDEO' }]);
     const slides = await call(request, 'GET', `/admin/lessons/${modules.items[0].lessons[1].id}`, {
       token,

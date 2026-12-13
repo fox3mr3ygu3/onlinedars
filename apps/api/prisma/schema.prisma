@@ -1,6 +1,7 @@
 // OnlineDars database schema.
 // Hierarchy: Course → Module → Lesson → Practice → Question (CLAUDE.md rule 1).
-// The 4 practices × 6 questions rule is enforced by DB triggers in migration 0001_init
+// Tests are optional. A test (of a lesson, or at the end of a module) that is switched on has
+// exactly 4 practices × 6 questions: DB triggers in migrations 0001_init and 0010_optional_tests
 // and by the content services. Course access is granted only by admins (no payments).
 // Enum values must match packages/shared/src/enums (checked by a unit test).
 
@@ -262,11 +263,15 @@ model Module {
   title       String
   description String?
   position    Int
+  /// The test at the end of the module is on: it must be finished to go on (4 × 6 complete).
+  testEnabled Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  lessons Lesson[]
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  /// The test at the end of the module.
+  practices Practice[]
 
   @@index([courseId, position])
 }
@@ -282,8 +287,9 @@ model Lesson {
   isRequired      Boolean   @default(true)
   /// Free preview: visitors can open this lesson's materials before enrolling (no practices, no progress).
   isPreview       Boolean   @default(false)
-  /// Can only become true when the lesson has exactly 4 practices × 6 questions.
   isPublished     Boolean   @default(false)
+  /// The lesson's test is on: students see it and must finish it (4 × 6 complete).
+  testEnabled     Boolean   @default(false)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -320,10 +326,12 @@ model LessonMaterial {
   @@index([lessonId, position])
 }
 
-/// Exactly 4 per lesson (max enforced by trigger `practice_limit_per_lesson`).
+/// Part of a lesson's test or of a module's test (exactly one owner, CHECK constraint).
+/// Exactly 4 per test (max enforced by trigger `practice_limit_per_lesson`).
 model Practice {
   id          String   @id @default(cuid())
-  lessonId    String
+  lessonId    String?
+  moduleId    String?
   title       String
   description String?
   position    Int
@@ -333,11 +341,13 @@ model Practice {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  lesson    Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lesson    Lesson?           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  module    Module?           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   questions Question[]
   attempts  PracticeAttempt[]
 
   @@index([lessonId, position])
+  @@index([moduleId, position])
 }
 
 /// Exactly 6 per practice (max enforced by trigger `question_limit_per_practice`).

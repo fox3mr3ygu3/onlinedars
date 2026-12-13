@@ -48,7 +48,7 @@ export class QuestionsController {
 
   @Delete('questions/:id')
   @ApiOperation({
-    summary: 'Delete a question; a published lesson is unpublished (lessonUnpublished: true)',
+    summary: 'Delete a question; a test that is on is switched off (testDisabled: true)',
   })
   remove(@Param('id') id: string): Promise<ContentDeleteResult> {
     return this.questions.remove(id);

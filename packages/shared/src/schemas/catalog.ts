@@ -103,6 +103,8 @@ export const publicLessonOutlineSchema = z.object({
   isPreview: z.boolean(),
   /** Kinds of material in the lesson (types only, never content), for icons in the program. */
   materialTypes: z.array(z.enum(LessonMaterialType)),
+  /** The lesson ends with a test. */
+  hasTest: z.boolean(),
 });
 
 export const publicModuleOutlineSchema = z.object({
@@ -111,6 +113,8 @@ export const publicModuleOutlineSchema = z.object({
   description: z.string().nullable(),
   position: z.number().int(),
   lessons: z.array(publicLessonOutlineSchema),
+  /** The module ends with a test. */
+  hasTest: z.boolean(),
 });
 
 /** Course page: description, goals, program (modules → published lessons). */

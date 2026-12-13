@@ -174,20 +174,11 @@ describe('public catalog', () => {
 });
 
 describe('admin course rules', () => {
-  it('assertCoursePublishable needs ≥1 lesson and all lessons published', async () => {
+  it('assertCoursePublishable needs one published lesson; drafts do not block', async () => {
     expect(() =>
-      assertCoursePublishable([
-        { id: 'a', isPublished: true },
-        { id: 'b', isPublished: true },
-      ]),
+      assertCoursePublishable([{ isPublished: true }, { isPublished: false }]),
     ).not.toThrow();
-    for (const lessons of [
-      [],
-      [
-        { id: 'a', isPublished: true },
-        { id: 'b', isPublished: false },
-      ],
-    ]) {
+    for (const lessons of [[], [{ isPublished: false }, { isPublished: false }]]) {
       const e = await errorOf(() => assertCoursePublishable(lessons));
       expect(e.code).toBe(ErrorCode.COURSE_INCOMPLETE);
       expect(e.getStatus?.()).toBe(409);
@@ -203,7 +194,7 @@ describe('admin course rules', () => {
       service = new AdminCoursesService(asPrisma(prisma), noFiles());
     });
 
-    it('setStatus(PUBLISHED) is refused while a lesson is unpublished', async () => {
+    it('setStatus(PUBLISHED) is refused while no lesson is published', async () => {
       prisma.course.findUnique.mockResolvedValue({
         status: 'DRAFT',
         publishedAt: null,
@@ -218,7 +209,7 @@ describe('admin course rules', () => {
       prisma.course.findUnique.mockResolvedValue({
         status: 'DRAFT',
         publishedAt: null,
-        modules: [{ lessons: [{ id: 'l1', isPublished: true }] }],
+        modules: [{ lessons: [{ isPublished: true }, { isPublished: false }] }],
       });
       prisma.course.update.mockResolvedValue({
         ...courseRow(),

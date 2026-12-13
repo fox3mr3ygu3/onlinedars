@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { StudentCourseItem } from '@/lib/api/learning-types';
-import { cabinetRoutes } from './routes';
+import { cabinetRoutes, nextStepHref } from './routes';
 import { formatDate, ProgressBar } from './ui';
 import { CourseLanguageTag } from '@/features/catalog/course-language';
 import { RemoteImage } from '@/components/ui/remote-image';
@@ -14,9 +14,7 @@ export function CourseCard({ course }: { course: StudentCourseItem }) {
   const t = useTranslations('cabinet.courses');
   const { progress } = course;
   const done = progress.percent >= 100;
-  const continueHref = course.nextLessonId
-    ? cabinetRoutes.lesson(course.id, course.nextLessonId)
-    : cabinetRoutes.course(course.id);
+  const continueHref = nextStepHref(course.id, course) ?? cabinetRoutes.course(course.id);
 
   return (
     <article className="bg-card shadow-soft card-link group relative flex flex-col overflow-hidden rounded-2xl border">

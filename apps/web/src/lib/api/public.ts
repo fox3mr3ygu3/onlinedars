@@ -62,6 +62,8 @@ export interface CourseLessonOutline {
   isPreview?: boolean;
   /** Kinds of material in the lesson (VIDEO, TEXT, IMAGE, FILE): icons only. */
   materialTypes?: LessonMaterialType[];
+  /** The lesson ends with a test. */
+  hasTest?: boolean;
 }
 
 export interface CourseModuleOutline {
@@ -69,6 +71,8 @@ export interface CourseModuleOutline {
   title: string;
   description: string | null;
   lessons: CourseLessonOutline[];
+  /** The module ends with a test. */
+  hasTest?: boolean;
 }
 
 export interface CourseDetail extends CourseCard {

@@ -63,7 +63,10 @@ export function CourseTabs({
     { key: 'exam', href: `/admin/courses/${courseId}/exam`, icon: ClipboardCheck },
   ] as const;
   return (
-    <nav className="mb-6 flex gap-1 overflow-x-auto border-b" aria-label={t('general')}>
+    <nav
+      className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b"
+      aria-label={t('general')}
+    >
       {tabs.map((tab) => (
         <Link
           key={tab.key}

@@ -25,6 +25,7 @@ describe('admin messages', () => {
     const values = {
       done: 1,
       total: 2,
+      published: 1,
       practices: 4,
       questions: 24,
       module: 'x',

@@ -6,19 +6,19 @@
 import { HttpStatus } from '@nestjs/common';
 import {
   ErrorCode,
-  type LessonCompletenessResponse,
   type Paginated,
   PRACTICES_PER_LESSON,
   QUESTIONS_PER_PRACTICE,
+  type TestCompletenessResponse,
 } from '@onlinedars/shared';
 import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 
-/** Error codes raised by the 4×6 triggers in migration 0001_init (message prefix). */
+/** Error codes raised by the 4×6 triggers (migrations 0001 and 0010; message prefix). */
 const TRIGGER_CODES = [
   ErrorCode.LESSON_PRACTICE_LIMIT,
   ErrorCode.PRACTICE_QUESTION_LIMIT,
-  ErrorCode.LESSON_INCOMPLETE,
+  ErrorCode.TEST_INCOMPLETE,
 ] as const;
 
 function errorText(e: unknown): string {
@@ -123,13 +123,15 @@ export interface PracticeCountRow {
   _count: { questions: number };
 }
 
+/** A test belongs to a lesson or stands at the end of a module. */
+export type TestOwner = { lessonId: string } | { moduleId: string };
+
 /** The 4×6 rule as data: exactly 4 practices, each with exactly 6 questions. */
-export function computeCompleteness(lesson: {
-  id: string;
-  isPublished: boolean;
-  practices: PracticeCountRow[];
-}): LessonCompletenessResponse {
-  const practices = [...lesson.practices].sort((a, b) => a.position - b.position);
+export function computeCompleteness(
+  owner: TestOwner,
+  test: { testEnabled: boolean; practices: PracticeCountRow[] },
+): TestCompletenessResponse {
+  const practices = [...test.practices].sort((a, b) => a.position - b.position);
   const questionsPerPractice = practices.map((p) => ({
     practiceId: p.id,
     title: p.title,
@@ -139,8 +141,9 @@ export function computeCompleteness(lesson: {
     ready: p._count.questions === QUESTIONS_PER_PRACTICE,
   }));
   return {
-    lessonId: lesson.id,
-    isPublished: lesson.isPublished,
+    lessonId: 'lessonId' in owner ? owner.lessonId : null,
+    moduleId: 'moduleId' in owner ? owner.moduleId : null,
+    testEnabled: test.testEnabled,
     practices: practices.length,
     required: PRACTICES_PER_LESSON,
     questionsRequired: QUESTIONS_PER_PRACTICE,
@@ -150,36 +153,36 @@ export function computeCompleteness(lesson: {
   };
 }
 
-/** Prisma `select` that loads what computeCompleteness needs. */
-export const completenessSelect = {
-  id: true,
-  isPublished: true,
+/** Prisma `select` (lesson or module) that loads what computeCompleteness needs. */
+export const testCountsSelect = {
+  testEnabled: true,
   practices: {
     select: { id: true, title: true, position: true, _count: { select: { questions: true } } },
     orderBy: { position: 'asc' },
   },
-} satisfies Prisma.LessonSelect;
+} satisfies Prisma.LessonSelect & Prisma.ModuleSelect;
 
 /**
- * Removing a practice/question breaks 4×6, so a published lesson is unpublished in the same
- * transaction (the DB triggers don't cover deletes). Returns true if it was unpublished.
+ * Removing a practice/question breaks 4×6, so a test that is on is switched off in the same
+ * transaction (the DB triggers don't cover deletes); the lesson itself stays published.
+ * Returns true if the test was on.
  */
-export async function unpublishLessonIfPublished(
+export async function disableTestIfEnabled(
   tx: Prisma.TransactionClient,
-  lessonId: string,
+  practice: { lessonId: string | null; moduleId: string | null },
 ): Promise<boolean> {
-  const { count } = await tx.lesson.updateMany({
-    where: { id: lessonId, isPublished: true },
-    data: { isPublished: false, publishedAt: null },
-  });
+  const data = { testEnabled: false };
+  const { count } = practice.lessonId
+    ? await tx.lesson.updateMany({ where: { id: practice.lessonId, testEnabled: true }, data })
+    : await tx.module.updateMany({ where: { id: practice.moduleId!, testEnabled: true }, data });
   return count > 0;
 }
 
 /** Response of DELETE on a practice or question. */
 export interface ContentDeleteResult {
   deleted: true;
-  /** True when the lesson was published and has been unpublished because 4×6 broke. */
-  lessonUnpublished: boolean;
+  /** True when the test was on and has been switched off because 4×6 broke. */
+  testDisabled: boolean;
 }
 
 export const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);

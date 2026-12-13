@@ -30,17 +30,11 @@ const keepTabOpen = (e: BeforeUnloadEvent) => e.preventDefault();
 
 /**
  * Turns dropped files (video, PDF, slides, images…) into lessons: one file at a time is uploaded,
- * then its lesson (with `practiceTitles`) and material are created. A file that fails leaves no
+ * then its lesson and material are created. A file that fails leaves no
  * half-made lesson and can be retried. The queue keeps running if the admin opens another admin
  * page; closing the tab meanwhile asks for confirmation.
  */
-export function useLessonUploads({
-  practiceTitles,
-  onLessonCreated,
-}: {
-  practiceTitles: string[];
-  onLessonCreated: () => Promise<unknown>;
-}) {
+export function useLessonUploads({ onLessonCreated }: { onLessonCreated: () => Promise<unknown> }) {
   const t = useTranslations('admin.modules.uploads');
   const errMsg = useApiErrorMessage();
   const [uploads, setUploads] = useState<LessonUpload[]>([]);
@@ -59,7 +53,6 @@ export function useLessonUploads({
         title: titleFromFileName(file.name, t('fallback')),
         isRequired: true,
         isPreview: false,
-        practiceTitles,
       });
       try {
         await createMaterial(lesson.id, material);

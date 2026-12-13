@@ -153,17 +153,19 @@ describe('QuestionsService', () => {
   });
 
   describe('remove', () => {
-    it('unpublishes the published lesson in the same transaction', async () => {
-      prisma.question.findUnique.mockResolvedValue({ practice: { lessonId: 'l1' } });
+    it('switches a test that is on off in the same transaction', async () => {
+      prisma.question.findUnique.mockResolvedValue({
+        practice: { lessonId: 'l1', moduleId: null },
+      });
       prisma.lesson.updateMany.mockImplementation(async () => {
         expect(prisma.inTransaction).toBe(true);
         return { count: 1 };
       });
       prisma.question.delete.mockResolvedValue({});
-      expect(await service.remove('q1')).toEqual({ deleted: true, lessonUnpublished: true });
+      expect(await service.remove('q1')).toEqual({ deleted: true, testDisabled: true });
       expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
-        where: { id: 'l1', isPublished: true },
-        data: { isPublished: false, publishedAt: null },
+        where: { id: 'l1', testEnabled: true },
+        data: { testEnabled: false },
       });
     });
   });

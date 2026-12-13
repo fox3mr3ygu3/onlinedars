@@ -1,8 +1,8 @@
 'use client';
 
-import { moduleInputSchema, PRACTICES_PER_LESSON } from '@onlinedars/shared';
+import { CourseStatus, moduleInputSchema } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info, ListChecks, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
@@ -16,8 +16,12 @@ import {
   deleteModule,
   listModules,
   moveLesson,
+  publishLesson,
   reorderLessons,
   reorderModules,
+  setTestEnabled,
+  type TestOwner,
+  unpublishLesson,
   updateLesson,
   updateModule,
 } from '@/lib/api/admin/content';
@@ -43,8 +47,14 @@ import { MATERIAL_ICONS } from '../lessons/materialIcons';
 import { MaterialsPanel } from '../lessons/MaterialsPanel';
 import { CourseTabs, useCourse } from './CourseEditor';
 import { BulkBar, deleteMessage } from './program/BulkBar';
-import { LESSON_DRAG_TYPE, LESSON_FILE_ACCEPT, moveLessonInModules } from './program/programModel';
+import {
+  LESSON_DRAG_TYPE,
+  LESSON_FILE_ACCEPT,
+  moveLessonInModules,
+  patchLessons,
+} from './program/programModel';
 import { QuickAdd } from './program/QuickAdd';
+import { PillCheckbox, TestControl } from './program/RowControls';
 import { UploadList } from './program/UploadList';
 import { useLessonUploads } from './program/useLessonUploads';
 
@@ -117,10 +127,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const reorder = useReorder<AdminModule>(key, (ids) => reorderModules(courseId, ids));
 
-  const practiceTitles = Array.from({ length: PRACTICES_PER_LESSON }, (_, i) =>
-    t('practices.autoTitle', { n: i + 1 }),
-  );
-  const uploads = useLessonUploads({ practiceTitles, onLessonCreated: refresh });
+  const uploads = useLessonUploads({ onLessonCreated: refresh });
 
   // A file dropped beside a module must not make the browser open it and leave the page.
   useEffect(() => {
@@ -160,6 +167,29 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
     );
   };
 
+  /** Publishes (or unpublishes) the given lessons; the others stay as they are. */
+  const publish = (lessons: AdminLesson[], on: boolean) => {
+    const ids = lessons.filter((l) => l.isPublished !== on).map((l) => l.id);
+    void change(
+      patchLessons(modules.data ?? [], ids, { isPublished: on }),
+      async () => {
+        for (const id of ids) await (on ? publishLesson(id) : unpublishLesson(id));
+      },
+      t(on ? 'lessons.bulk.published' : 'lessons.bulk.unpublished', { count: ids.length }),
+    );
+  };
+
+  const toggleTest = (owner: TestOwner, on: boolean) => {
+    const current = modules.data ?? [];
+    void change(
+      owner.kind === 'lessons'
+        ? patchLessons(current, [owner.id], { testEnabled: on })
+        : current.map((m) => (m.id === owner.id ? { ...m, testEnabled: on } : m)),
+      () => setTestEnabled(owner, on),
+      t(on ? 'tests.enabledToast' : 'tests.disabledToast'),
+    );
+  };
+
   const selectedLessons = (modules.data ?? [])
     .flatMap((m) => m.lessons ?? [])
     .filter((l) => selected.has(l.id));
@@ -190,6 +220,14 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
         <ErrorState error={modules.error} onRetry={() => modules.refetch()} />
       ) : (
         <div className="grid grid-cols-1 gap-4">
+          <p className="bg-tint text-muted-foreground flex items-start gap-2 rounded-xl border p-3 text-sm">
+            <Info className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+            {t(
+              course.data?.status === CourseStatus.PUBLISHED
+                ? 'modules.hintPublished'
+                : 'modules.hintDraft',
+            )}
+          </p>
           <BulkBar
             lessons={selectedLessons}
             modules={modules.data}
@@ -226,7 +264,6 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
                       title,
                       isRequired: true,
                       isPreview: false,
-                      practiceTitles,
                     });
                     await refresh();
                   }}
@@ -242,6 +279,8 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
                     )
                   }
                   onMoveLesson={move}
+                  onPublish={publish}
+                  onToggleTest={toggleTest}
                   onFiles={(files) => uploads.add(m.id, files)}
                   progress={
                     <UploadList
@@ -313,6 +352,8 @@ function ModuleRow({
   onRenameLesson,
   onReorderLessons,
   onMoveLesson,
+  onPublish,
+  onToggleTest,
   onFiles,
   progress,
 }: {
@@ -331,6 +372,8 @@ function ModuleRow({
   onRenameLesson: (id: string, title: string) => Promise<void>;
   onReorderLessons: (next: AdminLesson[]) => void;
   onMoveLesson: (lessonId: string, moduleId: string, index?: number) => void;
+  onPublish: (lessons: AdminLesson[], on: boolean) => void;
+  onToggleTest: (owner: TestOwner, on: boolean) => void;
   onFiles: (files: File[]) => void;
   /** Uploads into this module; stays visible while the module is collapsed. */
   progress: ReactNode;
@@ -341,6 +384,8 @@ function ModuleRow({
   const picker = useRef<HTMLInputElement>(null);
   const lessons = m.lessons ?? [];
   const ticked = lessons.filter((l) => selected.has(l.id)).length;
+  const published = lessons.filter((l) => l.isPublished).length;
+  const publishedText = t('modules.publishedCount', { published, total: lessons.length });
 
   return (
     <div
@@ -406,7 +451,17 @@ function ModuleRow({
           </span>
           <span className="truncate">{m.title}</span>
         </button>
-        <Badge>{t('modules.lessonsCount', { count: lessons.length })}</Badge>
+        {lessons.length > 0 ? (
+          <PillCheckbox
+            text={publishedText}
+            label={`${publishedText}: ${m.title}`}
+            checked={published === lessons.length}
+            mixed={published > 0 && published < lessons.length}
+            onChange={(on) => onPublish(lessons, on)}
+          />
+        ) : (
+          <Badge>{t('modules.lessonsCount', { count: 0 })}</Badge>
+        )}
         <Button
           type="button"
           size="icon"
@@ -449,11 +504,29 @@ function ModuleRow({
                   onDelete={() => onDeleteLesson(l.id)}
                   onRename={(title) => onRenameLesson(l.id, title)}
                   onMove={(moduleId) => onMoveLesson(l.id, moduleId)}
+                  onPublish={(on) => onPublish([l], on)}
+                  onToggleTest={(on) => onToggleTest({ kind: 'lessons', id: l.id }, on)}
                 />
               )}
             />
           )}
           {progress}
+          <div
+            data-testid="module-test"
+            className="bg-tint flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed p-3"
+          >
+            <ListChecks className="text-primary size-5 shrink-0" aria-hidden />
+            <div className="min-w-44 flex-1">
+              <p className="text-sm font-semibold">{t('tests.moduleTitle')}</p>
+              <p className="text-muted-foreground text-xs">{t('tests.moduleHint')}</p>
+            </div>
+            <TestControl
+              owner={{ kind: 'modules', id: m.id }}
+              name={m.title}
+              item={m}
+              onToggle={(on) => onToggleTest({ kind: 'modules', id: m.id }, on)}
+            />
+          </div>
           <div className="flex flex-wrap items-start gap-2">
             <QuickAdd
               label={t('lessons.quickAdd')}
@@ -499,6 +572,8 @@ function LessonRow({
   onDelete,
   onRename,
   onMove,
+  onPublish,
+  onToggleTest,
 }: {
   lesson: AdminLesson;
   index: number;
@@ -509,6 +584,8 @@ function LessonRow({
   onDelete: () => Promise<void>;
   onRename: (title: string) => Promise<void>;
   onMove: (moduleId: string) => void;
+  onPublish: (on: boolean) => void;
+  onToggleTest: (on: boolean) => void;
 }) {
   const t = useTranslations('admin');
   const errMsg = useApiErrorMessage();
@@ -568,7 +645,7 @@ function LessonRow({
           checked={selected}
           onChange={onSelect}
         />
-        <div className="grid min-w-0 flex-1 content-start max-sm:min-h-16">
+        <div className="grid min-h-9 min-w-0 flex-1 content-center max-sm:min-h-16">
           <Link
             href={`/admin/lessons/${l.id}`}
             draggable={false}
@@ -577,14 +654,6 @@ function LessonRow({
             <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
             {l.title}
           </Link>
-          {l.practiceCount !== undefined && (
-            <span className="text-muted-foreground text-xs">
-              {t('lessons.counters', {
-                practices: l.practiceCount,
-                questions: l.questionCount ?? 0,
-              })}
-            </span>
-          )}
         </div>
         {/* Own line under the title until there is room for both. */}
         <div className="flex flex-wrap items-center gap-2 max-2xl:w-full max-sm:-ml-8 max-sm:-mr-9 max-sm:w-[calc(100%+4.25rem)] sm:max-2xl:pl-11">
@@ -610,9 +679,18 @@ function LessonRow({
             />
           </button>
           {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
-          <Badge tone={l.isPublished ? 'success' : 'neutral'}>
-            {l.isPublished ? t('lessons.published') : t('lessons.draft')}
-          </Badge>
+          <PillCheckbox
+            text={t('lessons.published')}
+            label={`${t('lessons.published')}: ${l.title}`}
+            checked={l.isPublished}
+            onChange={onPublish}
+          />
+          <TestControl
+            owner={{ kind: 'lessons', id: l.id }}
+            name={l.title}
+            item={l}
+            onToggle={onToggleTest}
+          />
           <Button
             type="button"
             size="icon"
@@ -625,7 +703,7 @@ function LessonRow({
           {modules.length > 0 && (
             // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
             <NativeSelect
-              className="h-9 w-32 text-xs"
+              className="h-9 w-20 text-xs max-sm:flex-1 sm:w-32"
               aria-label={`${t('modules.moveTo')}: ${l.title}`}
               value=""
               onChange={(e) => onMove(e.target.value)}
@@ -640,11 +718,6 @@ function LessonRow({
               ))}
             </NativeSelect>
           )}
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
-              {t('lessons.practicesLink')}
-            </Link>
-          </Button>
           <DeleteIconButton
             label={`${t('common.delete')}: ${l.title}`}
             message={deleteMessage(t, [l])}

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { PRACTICES_PER_LESSON } from '../constants';
 import {
   CourseLanguage,
   CourseLevel,
@@ -93,11 +92,9 @@ export const lessonInputSchema = z.object({
 });
 export type LessonInput = z.infer<typeof lessonInputSchema>;
 
-/** POST /admin/modules/:id/lessons: can also create the lesson's (empty) practices in one step. */
-export const lessonCreateSchema = lessonInputSchema.extend({
-  practiceTitles: z.array(title).max(PRACTICES_PER_LESSON).optional(),
-});
-export type LessonCreateInput = z.infer<typeof lessonCreateSchema>;
+/** POST /admin/lessons/:id/test and /admin/modules/:id/test: switches the test on or off. */
+export const testToggleSchema = z.object({ enabled: z.boolean() });
+export type TestToggleInput = z.infer<typeof testToggleSchema>;
 
 /** PATCH /admin/lessons/:id/move: to `position` (1-based; default: the end) of a module. */
 export const lessonMoveSchema = z.object({
@@ -259,18 +256,6 @@ export const questionInputSchema = z
     }
   });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
-
-/** Completeness counters for the admin UI ("Practices 3/4", "Questions 5/6"). */
-export const lessonCompletenessSchema = z.object({
-  lessonId: z.string(),
-  practices: z.number().int(),
-  practicesRequired: z.number().int(),
-  questionsPerPractice: z.array(
-    z.object({ practiceId: z.string(), questions: z.number().int(), required: z.number().int() }),
-  ),
-  isComplete: z.boolean(),
-});
-export type LessonCompleteness = z.infer<typeof lessonCompletenessSchema>;
 
 // ---------- student-facing (no correct answers!) ----------
 export const publicQuestionOptionSchema = z.object({

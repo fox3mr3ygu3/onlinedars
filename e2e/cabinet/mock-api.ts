@@ -91,6 +91,8 @@ const progress = (done: number, total: number) => ({
   totalLessons: total,
   completedRequired: done,
   totalRequired: total,
+  completedTests: 0,
+  totalTests: 0,
   percent: Math.round((done / total) * 100),
 });
 
@@ -103,6 +105,7 @@ export const courseItem = {
   progress: progress(1, 3),
   lastActivityAt: '2026-11-21T08:00:00.000Z',
   nextLessonId: 'l2',
+  nextTestModuleId: null,
   examPassed: false,
   certificateId: null,
 };
@@ -158,6 +161,7 @@ export const courseTree = {
       isLocked: false,
       completedLessons: 1,
       totalLessons: 2,
+      test: null,
       lessons: [
         lessonNode('l1', { isCompleted: true, materialViewed: true, practicesPassed: 4 }),
         lessonNode('l2'),
@@ -171,12 +175,14 @@ export const courseTree = {
       isLocked: true,
       completedLessons: 0,
       totalLessons: 1,
+      test: null,
       lessons: [lessonNode('l3', { isLocked: true })],
     },
   ],
   exam: { exists: true, isLocked: true, passed: false },
   certificate: null,
   nextLessonId: 'l2',
+  nextTestModuleId: null,
 };
 
 const practiceSummary = (n: number) => ({
@@ -223,6 +229,7 @@ export const lesson = {
   },
   prevLessonId: 'l1',
   nextLessonId: null,
+  nextTestModuleId: null,
 };
 
 const opt = (id: string, text: string) => ({ id, text, imageUrl: null });
@@ -294,6 +301,7 @@ export const questions = [
 export const practice = {
   id: 'p1',
   lessonId: 'l2',
+  moduleId: null,
   courseId: 'c1',
   title: '1-amaliyot',
   description: null,

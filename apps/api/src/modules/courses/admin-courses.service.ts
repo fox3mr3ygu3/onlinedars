@@ -14,7 +14,7 @@ import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MaterialFilesService } from '../files/material-files.service';
-import { lessonSummarySelect, toAdminLessonSummary } from '../lessons/lesson.mapper';
+import { moduleSelect, toAdminModule } from '../modules/module.mapper';
 import { iso, paged, withContentErrors } from './content.utils';
 
 const listInclude = {
@@ -29,14 +29,7 @@ const detailInclude = {
   teachers: { select: { id: true, slug: true, fullName: true }, orderBy: { position: 'asc' } },
   modules: {
     orderBy: { position: 'asc' },
-    select: {
-      id: true,
-      courseId: true,
-      title: true,
-      description: true,
-      position: true,
-      lessons: { orderBy: { position: 'asc' }, select: lessonSummarySelect },
-    },
+    select: moduleSelect,
   },
 } satisfies Prisma.CourseInclude;
 
@@ -88,28 +81,17 @@ export function toAdminCourseDetail(c: DetailRow): AdminCourseDetail {
     directionId: c.directionId,
     certificateTemplateId: c.certificateTemplateId,
     teachers: c.teachers,
-    modules: c.modules.map((m) => ({
-      id: m.id,
-      courseId: m.courseId,
-      title: m.title,
-      description: m.description,
-      position: m.position,
-      lessons: m.lessons.map(toAdminLessonSummary),
-    })),
+    modules: c.modules.map(toAdminModule),
   };
 }
 
 /**
- * A course may become PUBLISHED only when it has at least one lesson and every lesson is
- * published (and therefore 4×6 complete).
+ * A course may become PUBLISHED as soon as one lesson is published. Draft lessons stay hidden
+ * from students and can be published later, one by one.
  */
-export function assertCoursePublishable(lessons: { id: string; isPublished: boolean }[]): void {
-  const unpublished = lessons.filter((l) => !l.isPublished).map((l) => l.id);
-  if (lessons.length === 0 || unpublished.length > 0) {
-    throw AppException.conflict(
-      ErrorCode.COURSE_INCOMPLETE,
-      lessons.length === 0 ? 'Course has no lessons' : 'Course has unpublished lessons',
-    );
+export function assertCoursePublishable(lessons: { isPublished: boolean }[]): void {
+  if (!lessons.some((l) => l.isPublished)) {
+    throw AppException.conflict(ErrorCode.COURSE_INCOMPLETE, 'Course has no published lessons');
   }
 }
 
@@ -206,7 +188,7 @@ export class AdminCoursesService {
   }
 
   /**
-   * DRAFT / PUBLISHED / HIDDEN / ARCHIVED. Publishing requires every lesson to be published.
+   * DRAFT / PUBLISHED / HIDDEN / ARCHIVED. Publishing requires one published lesson.
    * HIDDEN and ARCHIVED remove the course from the public catalog; enrolled students keep access
    * (enforced by backend-learning).
    */
@@ -217,7 +199,7 @@ export class AdminCoursesService {
         select: {
           status: true,
           publishedAt: true,
-          modules: { select: { lessons: { select: { id: true, isPublished: true } } } },
+          modules: { select: { lessons: { select: { isPublished: true } } } },
         },
       });
       if (!course) throw AppException.notFound();

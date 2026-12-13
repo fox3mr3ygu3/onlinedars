@@ -33,10 +33,11 @@ platform/
 │   │       │   │   └── verify/[certificateId]/   # public certificate check
 │   │       │   ├── (auth)/               # /login, /forgot-password (/register → /login)
 │   │       │   ├── (student)/cabinet/    # dashboard, courses, courses/[id]/lessons/[lessonId],
-│   │       │   │                         # practice/[practiceId], exam, results, certificates,
+│   │       │   │                         # practice/[practiceId], courses/[id]/modules/[moduleId]/test,
+│   │       │   │                         # exam, results, certificates,
 │   │       │   │                         # requests, profile
 │   │       │   └── (admin)/admin/        # dashboard, courses, courses/[id]/modules, lessons/[id],
-│   │       │                             # lessons/[id]/practices, exams, certificates, students,
+│   │       │                             # lessons/[id]/practices, modules/[id]/test, exams, certificates, students,
 │   │       │                             # access-requests, reports, settings, audit
 │   │       ├── components/
 │   │       │   ├── ui/                   # shadcn primitives

@@ -34,7 +34,7 @@
     "step1Title": "Choose a course",
     "step1Text": "Find a course in the catalog and request access — once an administrator approves, the course opens.",
     "step2Title": "Learn and practise",
-    "step2Text": "Reinforce what you learn with 4 interactive practice sets after every lesson.",
+    "step2Text": "Reinforce what you learn with interactive tests.",
     "step3Title": "Get a certificate",
     "step3Text": "Pass the final exam and receive a verifiable PDF certificate.",
     "directionsTitle": "Directions",
@@ -122,7 +122,6 @@
     "modules": "Modules",
     "level": "Level",
     "includes": "This course includes",
-    "includesPractice": "4 practice sets in every lesson",
     "includesExam": "Final exam",
     "includesCertificate": "Verifiable PDF certificate",
     "introVideo": "Get to know the course",
@@ -156,14 +155,11 @@
     "duration": "Duration",
     "durationHM": "{h} h {m} min",
     "durationH": "{h} h",
-    "practicesCount": "{count} exercises",
     "instructor": "Instructor",
-    "practices": "Exercises",
     "material_VIDEO": "Video",
     "material_TEXT": "Text",
     "material_IMAGE": "Image",
     "material_FILE": "File",
-    "lessonPractices": "4 exercises",
     "lessonState": {
       "completed": "Completed",
       "current": "Current lesson",
@@ -183,7 +179,11 @@
     "certificateName": "First Last",
     "heroIllustration": "Course cover",
     "modulesCount": "{count, plural, one {# module} other {# modules}}",
-    "lessonNeedsAccess": "Access required"
+    "lessonNeedsAccess": "Access required",
+    "includesTests": "Tests to check what you learned",
+    "tests": "Tests",
+    "lessonTest": "Test",
+    "moduleTest": "Test at the end of the module"
   },
   "teachers": {
     "title": "Teachers",
@@ -311,7 +311,7 @@
       "module": "Module {position}",
       "moduleLessons": "{done}/{total} lessons",
       "locked": "Locked",
-      "lockedHint": "Opens after you finish the previous lessons",
+      "lockedHint": "Opens after you finish the previous lessons and tests",
       "completed": "Completed",
       "inProgress": "In progress",
       "notStarted": "Not started",
@@ -319,14 +319,16 @@
       "practices": "Practice: {passed}/{total}",
       "duration": "{minutes} min",
       "exam": "Final exam",
-      "examLocked": "The exam opens after all required lessons are completed",
+      "examLocked": "The exam opens after all required lessons and tests are completed",
       "examOpen": "Exam open",
       "examPassed": "Exam passed",
       "goToExam": "Go to the exam",
       "certificate": "View certificate",
       "continue": "Continue",
       "sequential": "Lessons open one after another",
-      "backToCourses": "Back to my courses"
+      "backToCourses": "Back to my courses",
+      "moduleTest": "Test at the end of the module",
+      "moduleTestLockedHint": "Opens after you finish the lessons of the module"
     },
     "pager": {
       "prev": "Previous",
@@ -525,7 +527,7 @@
         "ARCHIVED": "Archive",
         "DRAFT": "Back to draft",
         "changed": "Course status changed",
-        "hint": "To publish, every lesson must be complete with 4 practice sets × 6 questions"
+        "hint": "To publish, at least one lesson must be published. Students don't see draft lessons."
       },
       "tabs": {
         "general": "General",
@@ -567,7 +569,10 @@
         "wrongType": "{name}: this file type can't be uploaded. Use MP4, WebM, PDF, PowerPoint, Word, Excel, images, ZIP, TXT or CSV",
         "tooLarge": "{name}: too large (max {max})",
         "fallback": "New lesson"
-      }
+      },
+      "publishedCount": "Published: {published}/{total}",
+      "hintPublished": "The course is published. A new lesson starts as a draft and students see it as soon as you tick “Published”.",
+      "hintDraft": "Students only see lessons ticked as “Published”. One such lesson is enough to publish the course; the others can stay drafts."
     },
     "lessons": {
       "add": "Add lesson",
@@ -586,9 +591,7 @@
       "unpublish": "Unpublish",
       "publishedToast": "Lesson published",
       "unpublishedToast": "Lesson unpublished",
-      "publishBlocked": "Publishing requires 4 practice sets with 6 questions each",
       "openEditor": "Open lesson",
-      "practicesLink": "Practice sets",
       "breadcrumbCourse": "Back to course",
       "materials": {
         "title": "Lesson materials",
@@ -639,7 +642,6 @@
       "upload": "Upload files",
       "uploadHint": "Or drop files here: each one becomes a lesson. Video (MP4, WebM) up to 2 GB; PDF, PowerPoint, Word, Excel, ZIP, TXT and CSV up to 50 MB; images up to 5 MB.",
       "dropHere": "Drop to add the files to this module",
-      "counters": "{practices}/4 practice sets · {questions}/24 questions",
       "files": "{count, plural, one {# file} other {# files}}",
       "deleteConfirm": "The lesson “{title}”, its {files, plural, one {# material} other {# materials}} and all its practices will be deleted.",
       "deleteProgress": "The results of {count, plural, one {# student} other {# students}} in this lesson will be deleted too.",
@@ -660,7 +662,8 @@
         "failed": "Not done: {names}.",
         "deleteConfirm": "{count} lessons, their {files, plural, one {# material} other {# materials}} and all their practices will be deleted.",
         "deleteProgress": "Students' results in these lessons will be deleted too."
-      }
+      },
+      "publishHint": "A lesson can be published without a test."
     },
     "richText": {
       "toolbar": "Text formatting",
@@ -681,9 +684,8 @@
       "title": "Practice sets",
       "counter": "Practice sets {count}/{required}",
       "questionsCounter": "Questions {count}/{required}",
-      "lessonTotal": "Questions in lesson: {have}/{need}",
       "add": "Add practice set",
-      "limitReached": "A lesson must have {required} practice sets — limit reached",
+      "limitReached": "A test has {required} practice sets — limit reached",
       "missing": "Add {count} more practice sets",
       "newTitle": "New practice set",
       "editTitle": "Edit practice set",
@@ -696,18 +698,16 @@
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",
-      "ready": "Lesson complete: ready to publish",
-      "notReady": "Lesson not complete yet",
       "complete": "Complete",
       "incomplete": "Incomplete",
-      "autoTitle": "Practice set {n}"
+      "autoTitle": "Practice set {n}",
+      "testTotal": "Questions: {have}/{need}"
     },
     "questions": {
       "title": "Questions",
       "add": "Add question",
       "limitReached": "A practice set must have {required} questions — limit reached",
       "empty": "No questions yet",
-      "backToLesson": "Back to lesson",
       "created": "Question added",
       "updated": "Question updated",
       "number": "Question {n}",
@@ -718,7 +718,8 @@
         "FILL_BLANK": "Fill in the blank",
         "IMAGE_BASED": "Image question"
       },
-      "points": "{points} points"
+      "points": "{points} points",
+      "backToTest": "Back to the test"
     },
     "questionEditor": {
       "newTitle": "New question",
@@ -983,6 +984,28 @@
         "position": "Order number",
         "isActive": "Active"
       }
+    },
+    "tests": {
+      "title": "Test",
+      "moduleTitle": "Test at the end of the module",
+      "moduleHint": "Optional. When on, students must finish it to continue.",
+      "add": "Add test",
+      "create": "Create test",
+      "edit": "Edit test",
+      "progress": "Test {have}/24",
+      "enable": "On for students",
+      "hint": {
+        "lessons": "When on, students must finish the test to complete the lesson.",
+        "modules": "When on, students must finish the test after the lessons of the module."
+      },
+      "notReady": "To switch the test on, each of the 4 practice sets needs 6 questions.",
+      "empty": {
+        "lessons": "This lesson has no test. A test is optional: 4 practice sets with 6 questions each.",
+        "modules": "This module has no test. A test is optional: 4 practice sets with 6 questions each."
+      },
+      "enabledToast": "Test switched on",
+      "disabledToast": "Test switched off",
+      "autoDisabled": "The test is no longer complete, so it was switched off for students. Fill it in and switch it on again."
     }
   },
   "validation": {
@@ -1029,17 +1052,16 @@
     "OTP_RESEND_TOO_SOON": "Please wait a little before requesting a new code",
     "WRONG_PASSWORD": "The current password is incorrect",
     "NOT_ENROLLED": "You are not enrolled in this course",
-    "LESSON_PRACTICE_LIMIT": "A lesson can only have 4 practice sets",
+    "LESSON_PRACTICE_LIMIT": "A test can only have 4 practice sets",
     "PRACTICE_QUESTION_LIMIT": "A practice set can only have 6 questions",
-    "LESSON_INCOMPLETE": "To publish a lesson, all 4 practice sets × 6 questions must be complete",
     "SLUG_TAKEN": "This address (slug) is taken. Choose another one.",
-    "COURSE_INCOMPLETE": "To publish a course it needs at least one lesson, and all lessons must be published",
+    "COURSE_INCOMPLETE": "To publish a course it needs at least one published lesson",
     "COURSE_NOT_DELETABLE": "The course has students or certificates. Archive it instead of deleting.",
     "REORDER_MISMATCH": "The order list does not match the current items. Refresh the page.",
     "FILE_REQUIRED": "Choose a file",
     "FILE_TOO_LARGE": "The file is too large",
     "FILE_TYPE_NOT_ALLOWED": "Files of this type cannot be uploaded",
-    "LESSON_LOCKED": "This lesson is not open yet",
+    "LESSON_LOCKED": "Not open yet: finish the previous lessons and tests first",
     "EXAM_LOCKED": "The exam opens after all lessons are completed",
     "EXAM_TIME_OVER": "Exam time is over",
     "EXAM_NOT_AVAILABLE": "The exam for this course is not available yet",
@@ -1053,7 +1075,8 @@
     "ACCESS_REQUEST_PENDING": "Your request has already been sent and is under review",
     "ACCESS_REQUEST_NOT_FOUND": "Request not found",
     "ACCESS_REQUEST_DECIDED": "This request has already been reviewed",
-    "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate."
+    "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate.",
+    "TEST_INCOMPLETE": "To switch a test on, all 4 practice sets × 6 questions must be complete"
   },
   "lesson": {
     "back": "Back to course",
@@ -1080,7 +1103,6 @@
     "next": "Next lesson",
     "videoUnsupported": "Your browser does not support video",
     "videoTitle": "Lesson video",
-    "noPractices": "This lesson has no practice sets",
     "videoLoading": "Loading video",
     "videoForbidden": "You need access to watch this video. Reload the page or sign in again.",
     "viewer": {
@@ -1100,7 +1122,11 @@
       "zoomOut": "Zoom out",
       "expand": "Full screen",
       "collapse": "Exit full screen"
-    }
+    },
+    "completeHintNoTest": "To complete the lesson, view the material",
+    "nextTest": "Module test",
+    "moduleTestHint": "To continue, finish the required practice sets",
+    "moduleTestCompleted": "Module test completed"
   },
   "practice": {
     "back": "Back to lesson",
@@ -1148,10 +1174,12 @@
       "explanation": "Explanation",
       "retry": "Try again",
       "backToLesson": "Back to lesson",
-      "lessonCompleted": "Lesson completed!"
+      "lessonCompleted": "Lesson completed!",
+      "moduleTestCompleted": "Module test completed!"
     },
     "attempts": "Attempts: {count}",
-    "noQuestions": "This practice set has no questions"
+    "noQuestions": "This practice set has no questions",
+    "backToTest": "Back to the module test"
   },
   "exam": {
     "title": "Final exam",
@@ -1163,7 +1191,7 @@
     "attemptsLeft": "Attempts left: {count}",
     "locked": "Exam locked",
     "lockReason": {
-      "LESSONS_INCOMPLETE": "The exam opens after all required lessons are completed",
+      "LESSONS_INCOMPLETE": "The exam opens after all required lessons and tests are completed",
       "NO_EXAM": "This course has no final exam",
       "ATTEMPTS_EXHAUSTED": "No attempts left",
       "PASSED": "You have passed the exam"
@@ -1200,7 +1228,8 @@
       "IN_PROGRESS": "In progress",
       "SUBMITTED": "Submitted",
       "EXPIRED": "Time expired"
-    }
+    },
+    "testsProgress": "Module tests: {done}/{total}"
   },
   "results": {
     "title": "Results",

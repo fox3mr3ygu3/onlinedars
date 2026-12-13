@@ -62,17 +62,23 @@ Kurs quyidagi tartibda quriladi:
 Kurs → Modul → Dars → Amaliyot → Savol
 ```
 
-**Har bir darsda aynan 4 ta amaliyot, har bir amaliyotda aynan 6 ta savol bo'lishi shart
-(bir darsda jami 24 ta savol).** Bu to'liq bo'lmaguncha dars ham, kurs ham nashr qilinmaydi.
-Panelda hisoblagichlar ko'rinib turadi: `Amaliyotlar 3/4`, `Savollar 5/6`, `Darsdagi savollar: 20/24`.
+**Test ixtiyoriy.** Uni darsdan keyin, modul oxirida, ikkalasida ham qo'yish yoki umuman qo'ymaslik
+mumkin. Test qo'yilsa, talaba davom etish uchun uni tugatishi kerak.
+
+**Har bir testda aynan 4 ta amaliyot, har bir amaliyotda aynan 6 ta savol bo'ladi (jami 24 ta).**
+Bu to'liq bo'lmaguncha testni yoqib bo'lmaydi, lekin dars testsiz ham nashr qilinaveradi.
+Panelda hisoblagichlar ko'rinib turadi: `Test 20/24`, `Amaliyotlar 3/4`, `Savollar 5/6`.
+
+**Kursni nashr qilish uchun bitta nashr qilingan dars yetarli.** Qoralama darslar talabalarga
+ko'rinmaydi; ularni keyin istalgan vaqtda nashr qilasiz.
 
 Tavsiya etilgan ish tartibi:
 
 1. Kerak bo'lsa avval **Yo'nalish** va **O'qituvchi** qo'shing (5-bo'lim).
 2. Kurs yarating (6-bo'lim).
 3. Modullar va darslarni qo'shing (7-bo'lim).
-4. Har bir darsga material, 4 ta amaliyot va 24 ta savol kiriting (8–9-bo'limlar).
-5. Darslarni nashr qiling.
+4. Darslarga material, kerak bo'lsa dars yoki modulga test qo'shing (8–9-bo'limlar).
+5. Tayyor darslarda **Nashr qilingan** belgisini qo'ying.
 6. Yakuniy imtihonni sozlang (10-bo'lim).
 7. Kursni nashr qiling.
 8. Talabalarga kursga kirish bering (12–13-bo'limlar).
@@ -124,9 +130,16 @@ Kurs sahifasida uchta yorliq bor: **Asosiy**, **Dastur (modullar va darslar)**, 
 3. Modul ichiga dars qo'shishning ikki yo'li bor:
    - **Nom yozish:** dars nomini yozib **Enter** bosing;
    - **Fayl tashlash:** bir yoki bir nechta faylni modul ustiga tashlang yoki **Fayllarni yuklash** tugmasini bosing. Video (MP4/WebM, 2 GB gacha), PDF, PowerPoint, Word, Excel, ZIP, TXT, CSV (50 MB gacha) va rasmlar (5 MB gacha) mos keladi. Har bir fayl alohida dars bo'ladi, dars nomi fayl nomidan olinadi. Yuklash tugaguncha brauzer oynasini yopmang.
-   - Har bir yangi dars 4 ta bo'sh amaliyot bilan yaratiladi. Nomini qalamcha belgisi bilan o'zgartiring. Majburiy dars, bepul ko'rish va davomiylik dars sahifasida sozlanadi.
+   - Yangi dars qoralama bo'lib qo'shiladi. Nomini qalamcha belgisi bilan o'zgartiring. Majburiy dars, bepul ko'rish va davomiylik dars sahifasida sozlanadi.
 4. Tartibni o'zgartirish uchun modul va darslarni sichqoncha bilan suring yoki ↑ / ↓ tugmalarini bosing. Darsni boshqa modulga surib o'tkazish ham mumkin (telefonda — **Ko'chirish…** ro'yxati). Materiallar va amaliyotlar dars bilan birga ko'chadi.
-5. **Darsni ochish** — dars tahrirlash sahifasiga o'tadi.
+5. **Nashr qilish:** dars qatoridagi **Nashr qilingan** belgisini qo'ying — dars sahifasiga kirish shart emas. Modul qatoridagi shu belgi (`Nashr qilingan: 2/5`) moduldagi barcha darslarni birdan nashr qiladi yoki nashrdan oladi.
+6. **Test:** dars qatoridagi yoki modul oxiridagi **Test qo'shish** tugmasi test sahifasini ochadi (8-bo'lim). Test to'liq bo'lgach, uni shu qatordagi **Test** belgisi bilan yoqasiz yoki o'chirasiz.
+7. Dars nomini bossangiz, dars tahrirlash sahifasi ochiladi.
+
+**Nashr qilingan kursga dars qo'shish** ham mumkin: yangi dars qoralama bo'lib turadi va **Nashr
+qilingan** belgisi qo'yilishi bilan kursdagi talabalarga ko'rinadi. Talaba avval ko'rgan yoki
+tugatgan darslar qayta yopilmaydi, olingan sertifikatlar o'z kuchida qoladi. Hali imtihon
+topshirmagan talaba esa yangi majburiy darsni ham tugatishi kerak.
 
 > Modul o'chirilsa, undagi barcha darslar ham o'chadi.
 
@@ -155,15 +168,20 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
 
 ---
 
-## 8. Amaliyotlar
+## 8. Testlar (amaliyotlar)
 
-1. Dars sahifasida **Amaliyotlar** havolasini bosing.
-2. **Amaliyot qo'shish**: Amaliyot nomi, Tavsif, **Majburiy amaliyot**, **O'tish bali (%)**.
+1. **Dastur** yorlig'ida dars yoki modul yonidagi **Test qo'shish**ni, ochilgan sahifada **Test yaratish**ni bosing — 4 ta bo'sh amaliyot paydo bo'ladi.
+2. Har bir amaliyotni sozlang: Amaliyot nomi, Tavsif, **Majburiy amaliyot**, **O'tish bali (%)**.
    - O'tish bali `0` bo'lsa, har qanday topshirish hisoblanadi.
 3. 4 ta amaliyot bo'lgach, yangi qo'shib bo'lmaydi ("chegaraga yetildi").
 4. Har bir amaliyotda **Savollarni tahrirlash** orqali 6 ta savol kiriting.
 
-Sahifa pastida holat ko'rinadi: **Dars to'liq: nashr qilish mumkin** yoki **Dars hali to'liq emas**.
+5. 24 ta savol to'liq bo'lgach, **Talabalar uchun yoqilgan** belgisini qo'ying.
+
+- **Dars testi:** talaba darsni yakunlash uchun materialni ko'rib, testdan o'tadi. Test bo'lmasa, dars material ko'rilishi bilan tugaydi.
+- **Modul yakunidagi test:** moduldagi majburiy darslardan keyin ochiladi. Darslar ketma-ket ochiladigan kursda keyingi modul shu testdan keyin ochiladi.
+- Testni o'chirib qo'ysangiz, savollar saqlanib qoladi, lekin talabalarga ko'rinmaydi.
+- Yoqilgan testdan savol yoki amaliyot o'chirilsa, test to'liq bo'lmay qoladi va avtomatik o'chadi. To'ldirib, qayta yoqing.
 
 ---
 
@@ -190,8 +208,8 @@ Misol (Bo'sh joyni to'ldirish): `O'zbekiston poytaxti — {{0}}.` → `{{0}}` uc
 
 ### Darsni nashr qilish
 
-24 ta savol to'liq bo'lgach, dars sahifasida **Darsni nashr qilish** tugmasini bosing.
-Darsni yashirish uchun — **Nashrdan olish**.
+**Dastur** yorlig'ida dars yonidagi **Nashr qilingan** belgisini qo'ying (yoki dars sahifasida shu
+belgidan foydalaning). Darsni yashirish uchun belgini olib tashlang. Test shart emas.
 
 ---
 
@@ -214,7 +232,7 @@ Darsni yashirish uchun — **Nashrdan olish**.
 5. **Savollarni aralashtirish** yoqilgan bo'lsa, har bir urinishda bazadan tasodifiy savollar
    tasodifiy tartibda tanlanadi. O'chirilgan bo'lsa, bazadagi birinchi savollar shu tartibda beriladi.
 
-Imtihon talabaga barcha **majburiy** darslar tugagandan keyin ochiladi. Baholash avtomatik.
+Imtihon talabaga barcha **majburiy** darslar va modul testlari tugagandan keyin ochiladi. Baholash avtomatik.
 Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 
 ---

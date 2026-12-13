@@ -20,6 +20,10 @@ export function CourseAccessCard({ course }: { course: CourseDetail }) {
   const t = useTranslations('course');
   const modules = course.moduleCount ?? course.modules.length;
   const duration = useDuration(course.durationMinutes ?? 0);
+  const tests = course.modules.reduce(
+    (n, m) => n + (m.hasTest ? 1 : 0) + m.lessons.filter((l) => l.hasTest).length,
+    0,
+  );
 
   return (
     <aside className="bg-card shadow-lift space-y-6 rounded-3xl border p-5 sm:p-6 lg:sticky lg:top-24">
@@ -36,7 +40,7 @@ export function CourseAccessCard({ course }: { course: CourseDetail }) {
           value={String(course.lessonCount)}
           testId="course-lesson-count"
         />
-        <Stat icon={ListChecks} label={t('practices')} value={String(course.lessonCount * 4)} />
+        {tests > 0 && <Stat icon={ListChecks} label={t('tests')} value={String(tests)} />}
         {duration && <Stat icon={Clock} label={t('duration')} value={duration} />}
       </dl>
 
@@ -64,7 +68,7 @@ export function CourseAccessCard({ course }: { course: CourseDetail }) {
       <div>
         <p className="text-muted-foreground mb-2 text-sm font-semibold">{t('includes')}</p>
         <ul className="space-y-2.5 text-sm">
-          <Include icon={ListChecks}>{t('includesPractice')}</Include>
+          {tests > 0 && <Include icon={ListChecks}>{t('includesTests')}</Include>}
           <Include icon={ClipboardCheck}>{t('includesExam')}</Include>
           <Include icon={Award}>{t('includesCertificate')}</Include>
         </ul>

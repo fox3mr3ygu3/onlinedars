@@ -42,6 +42,7 @@ const detailInclude = {
       title: true,
       description: true,
       position: true,
+      testEnabled: true,
       lessons: {
         where: { isPublished: true },
         orderBy: { position: 'asc' },
@@ -52,6 +53,7 @@ const detailInclude = {
           durationMinutes: true,
           position: true,
           isPreview: true,
+          testEnabled: true,
           // Types only: the public outline shows an icon per kind, never material content.
           materials: { select: { type: true } },
         },
@@ -110,8 +112,10 @@ export function toPublicCourseDetail(c: DetailRow): PublicCourseDetail {
       title: m.title,
       description: m.description,
       position: m.position,
-      lessons: m.lessons.map(({ materials, ...l }) => ({
+      hasTest: m.testEnabled,
+      lessons: m.lessons.map(({ materials, testEnabled, ...l }) => ({
         ...l,
+        hasTest: testEnabled,
         materialTypes: [...new Set(materials.map((x) => x.type))],
       })),
     })),

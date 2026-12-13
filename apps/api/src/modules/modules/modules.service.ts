@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminModule, ModuleInput, ModuleUpdateInput, Paginated } from '@onlinedars/shared';
-import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MaterialFilesService } from '../files/material-files.service';
@@ -10,29 +9,7 @@ import {
   nextPosition,
   withContentErrors,
 } from '../courses/content.utils';
-import { lessonSummarySelect, toAdminLessonSummary } from '../lessons/lesson.mapper';
-
-const moduleSelect = {
-  id: true,
-  courseId: true,
-  title: true,
-  description: true,
-  position: true,
-  lessons: { orderBy: { position: 'asc' }, select: lessonSummarySelect },
-} satisfies Prisma.ModuleSelect;
-
-type ModuleRow = Prisma.ModuleGetPayload<{ select: typeof moduleSelect }>;
-
-export function toAdminModule(m: ModuleRow): AdminModule {
-  return {
-    id: m.id,
-    courseId: m.courseId,
-    title: m.title,
-    description: m.description,
-    position: m.position,
-    lessons: m.lessons.map(toAdminLessonSummary),
-  };
-}
+import { moduleSelect, toAdminModule } from './module.mapper';
 
 @Injectable()
 export class ModulesService {
@@ -57,6 +34,12 @@ export class ModulesService {
       select: moduleSelect,
     });
     return listOf(rows.map(toAdminModule));
+  }
+
+  async get(id: string): Promise<AdminModule> {
+    const row = await this.prisma.module.findUnique({ where: { id }, select: moduleSelect });
+    if (!row) throw AppException.notFound();
+    return toAdminModule(row);
   }
 
   /** Appends the module at the end of the course. */

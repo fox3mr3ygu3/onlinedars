@@ -85,6 +85,7 @@ export const sixQuestions = [mcSingle, mcMulti, trueFalse, matching, fillBlank, 
 export const practiceView: StudentPracticeView = {
   id: 'p1',
   lessonId: 'les1',
+  moduleId: null,
   courseId: 'c1',
   title: '1-amaliyot',
   description: null,
@@ -133,11 +134,14 @@ export const practiceResult: PracticeResult = {
     requiredPractices: 4,
     passedRequiredPractices: 1,
   },
+  moduleTest: null,
   course: {
     completedLessons: 0,
     totalLessons: 3,
     completedRequired: 0,
     totalRequired: 3,
+    completedTests: 0,
+    totalTests: 0,
     percent: 0,
   },
 };

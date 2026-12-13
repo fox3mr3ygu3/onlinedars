@@ -181,10 +181,10 @@ async function main(): Promise<void> {
             },
           });
         }
-        // Publishing is only allowed once 4×6 is complete (DB trigger enforces it too).
+        // A test can only be switched on once 4×6 is complete (DB trigger enforces it too).
         await prisma.lesson.update({
           where: { id: lesson.id },
-          data: { isPublished: true, publishedAt: new Date() },
+          data: { isPublished: true, publishedAt: new Date(), testEnabled: true },
         });
       }
     }

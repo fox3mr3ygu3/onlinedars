@@ -3,12 +3,13 @@ import type { Practice } from '@prisma/client';
 
 export type PracticeRow = Pick<
   Practice,
-  'id' | 'lessonId' | 'title' | 'description' | 'position' | 'isRequired' | 'passScore'
+  'id' | 'lessonId' | 'moduleId' | 'title' | 'description' | 'position' | 'isRequired' | 'passScore'
 > & { _count: { questions: number } };
 
 export const practiceSelect = {
   id: true,
   lessonId: true,
+  moduleId: true,
   title: true,
   description: true,
   position: true,
@@ -21,6 +22,7 @@ export function toAdminPractice(p: PracticeRow): AdminPractice {
   return {
     id: p.id,
     lessonId: p.lessonId,
+    moduleId: p.moduleId,
     title: p.title,
     description: p.description,
     position: p.position,
