@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
 ### Added
 
 - Courses have a language (Uzbek, Russian or English), shown on cards and course pages, with a filter in the catalog and in the admin list. Existing courses are marked Uzbek.

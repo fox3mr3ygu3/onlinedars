@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — chore/release-v1.4.0
+
+- Done: PR #49 (academy name and emblem, lesson files in the program, bulk lesson actions, stored
+  file cleanup, clickable cards, course language) is merged; changelog for v1.4.0.
+- Deploy: migrations `0008_course_language` (new column, default UZ) and `0009_academy_name` (renames
+  the stored platform name only where it is still "Sino Education"). No new env to set.
+- Next: the user approves the `production` deployment of tag `v1.4.0`. After it: set the language of
+  the Russian and English courses (all existing ones are marked Uzbek).
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — feat/academy-brand-and-content-tools
 
 - Done: (1) academy name and larger emblem everywhere (`Brand`, `PLATFORM_NAME`); (2) lesson files
