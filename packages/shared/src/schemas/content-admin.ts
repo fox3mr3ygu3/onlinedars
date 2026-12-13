@@ -6,7 +6,6 @@
  * Admin responses DO contain correct answers (isCorrect, matchText, blank answers).
  */
 import { z } from 'zod';
-import { PRACTICES_PER_LESSON, QUESTIONS_PER_PRACTICE } from '../constants';
 import {
   CourseLanguage,
   CourseLevel,
@@ -94,21 +93,18 @@ export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
 export const faqUpdateSchema = toPatchSchema(faqInputSchema.shape);
 export type FaqUpdateInput = z.infer<typeof faqUpdateSchema>;
 
-// ---------- 4×6 completeness ----------
+// ---------- test counters ----------
 export const practiceCompletenessSchema = z.object({
   practiceId: z.string(),
   title: z.string(),
   position: z.number().int(),
   questions: z.number().int(),
-  required: z.number().int(),
-  ready: z.boolean(),
 });
 export type PracticeCompleteness = z.infer<typeof practiceCompletenessSchema>;
 
 /**
- * GET /admin/lessons/:id/completeness and /admin/modules/:id/completeness — the test's counters
- * ("Practices 3/4", "Questions 5/6"). `ready` = exactly 4 practices with exactly 6 questions each
- * (the test may be switched on). Exactly one of `lessonId` / `moduleId` is set.
+ * GET /admin/lessons/:id/completeness and /admin/modules/:id/completeness — the size of
+ * the test. `ready` = it has at least one question (the test may be switched on). Exactly one of `lessonId` / `moduleId` is set.
  */
 export const testCompletenessResponseSchema = z.object({
   lessonId: z.string().nullable(),
@@ -116,8 +112,6 @@ export const testCompletenessResponseSchema = z.object({
   /** The test is on: students see it and must finish it. */
   testEnabled: z.boolean(),
   practices: z.number().int(),
-  required: z.literal(PRACTICES_PER_LESSON),
-  questionsRequired: z.literal(QUESTIONS_PER_PRACTICE),
   questionsPerPractice: z.array(practiceCompletenessSchema),
   totalQuestions: z.number().int(),
   ready: z.boolean(),
@@ -199,7 +193,7 @@ export interface AdminLessonSummary {
   materialTypes: LessonMaterialType[];
   /** Students with saved progress in the lesson; deleting the lesson deletes it. */
   progressCount: number;
-  /** The test is 4×6 complete, so it can be switched on. */
+  /** The test has a question, so it can be switched on. */
   ready: boolean;
   /** The test is on. Tests are optional; publishing the lesson doesn't need one. */
   testEnabled: boolean;
@@ -283,7 +277,6 @@ export interface AdminPractice {
   isRequired: boolean;
   passScore: number;
   questionCount: number;
-  questionsRequired: number;
 }
 
 export interface AdminPracticeDetail extends AdminPractice {

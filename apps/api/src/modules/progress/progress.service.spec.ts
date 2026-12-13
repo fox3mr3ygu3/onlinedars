@@ -1,5 +1,5 @@
 import { ErrorCode, QuestionType } from '@onlinedars/shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception';
 import type { OwnershipService } from '../../common/ownership/ownership.service';
 import { CourseStateService } from './course-state.service';
@@ -166,6 +166,8 @@ describe('course tree', () => {
 });
 
 describe('lessons', () => {
+  /** 8 of 10 minutes: enough to count as watched. */
+  const watched = { materialViewedAt: null, rewatchFrom: null, watchedSeconds: 480 };
   const lessonRow = (id: string, isPublished = true, testEnabled = true) => ({
     id,
     title: id,
@@ -196,7 +198,7 @@ describe('lessons', () => {
   it('markViewed creates progress and completes the lesson when practices are passed', async () => {
     mock.lesson.findUnique.mockResolvedValue(lessonRow('L1'));
     mock.lessonProgress.findUnique
-      .mockResolvedValueOnce(null) // existing row check
+      .mockResolvedValueOnce(watched) // existing row check
       .mockResolvedValue({ materialViewedAt: new Date(), completedAt: null });
     mock.practice.findMany.mockResolvedValue([{ id: 'p1', isRequired: true }]);
     mock.practiceAttempt.findMany.mockImplementation(
@@ -204,9 +206,11 @@ describe('lessons', () => {
         args.where.passed ? [{ practiceId: 'p1' }] : [],
     );
     const res = await progress.markViewed(USER, 'L1');
-    expect(mock.lessonProgress.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ userId: USER, lessonId: 'L1' }),
-    });
+    expect(mock.lessonProgress.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: { materialViewedAt: expect.any(Date), rewatchFrom: null },
+      }),
+    );
     expect(mock.lessonProgress.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { completedAt: expect.any(Date) } }),
     );
@@ -216,7 +220,7 @@ describe('lessons', () => {
   it('markViewed does not complete the lesson while a required practice is not passed', async () => {
     mock.lesson.findUnique.mockResolvedValue(lessonRow('L1'));
     mock.lessonProgress.findUnique
-      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(watched)
       .mockResolvedValue({ materialViewedAt: new Date(), completedAt: null });
     mock.practice.findMany.mockResolvedValue([{ id: 'p1', isRequired: true }]);
     const res = await progress.markViewed(USER, 'L1');
@@ -231,7 +235,7 @@ describe('lessons', () => {
     mock.course.findUnique.mockResolvedValue(course);
     mock.lesson.findUnique.mockResolvedValue(lessonRow('L1', true, false));
     mock.lessonProgress.findUnique
-      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(watched)
       .mockResolvedValue({ materialViewedAt: new Date(), completedAt: null });
     mock.practice.findMany.mockResolvedValue([{ id: 'p1', isRequired: true }]);
     const res = await progress.markViewed(USER, 'L1');
@@ -261,7 +265,196 @@ describe('lessons', () => {
   });
 });
 
+describe('watch time', () => {
+  const now = new Date('2026-12-13T10:00:00Z');
+  const row = (over: Record<string, unknown> = {}) => ({
+    watchedSeconds: 100,
+    lastWatchAt: new Date(now.getTime() - 30_000),
+    lesson: { durationMinutes: 30, isPublished: true, module: { courseId: 'c1' } },
+    ...over,
+  });
+  const lesson = {
+    id: 'L1',
+    title: 'L1',
+    summary: null,
+    durationMinutes: 30,
+    isPublished: true,
+    testEnabled: true,
+    moduleId: 'm1',
+    module: { courseId: 'c1' },
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+    mock.lesson.findUnique.mockResolvedValue(lesson);
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('the first report starts the clock without credit', async () => {
+    const res = await progress.watch(USER, 'L1', 60);
+    expect(res).toEqual({ watchedSeconds: 0, requiredSeconds: 23 * 60 });
+    expect(mock.lessonProgress.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { lastWatchAt: now } }),
+    );
+  });
+
+  it.each([
+    [20, 20],
+    // Never more than the time that really passed.
+    [300, 30],
+  ])('a report of %d s is credited with %d s', async (seconds, credit) => {
+    mock.lessonProgress.findUnique.mockResolvedValue(row());
+    expect((await progress.watch(USER, 'L1', seconds)).watchedSeconds).toBe(100 + credit);
+    expect(mock.lessonProgress.updateMany.mock.calls[0]![0].data).toEqual({
+      watchedSeconds: { increment: credit },
+      lastWatchAt: now,
+    });
+  });
+
+  it('two reports at the same moment are credited once', async () => {
+    mock.lessonProgress.findUnique.mockResolvedValue(row());
+    mock.lessonProgress.updateMany.mockResolvedValue({ count: 0 });
+    expect((await progress.watch(USER, 'L1', 30)).watchedSeconds).toBe(100);
+  });
+
+  it('a new visit does not count the time away; revoked access is refused', async () => {
+    mock.lessonProgress.findUnique.mockResolvedValue(row());
+    expect((await progress.watch(USER, 'L1', 0)).watchedSeconds).toBe(100);
+    expect(mock.lessonProgress.updateMany).not.toHaveBeenCalled();
+    enrolled = false;
+    await expectCode(progress.watch(USER, 'L1', 10), ErrorCode.NOT_ENROLLED, 403);
+  });
+
+  it('409 WATCH_TIME_NOT_REACHED before 23 of 30 minutes, then it counts', async () => {
+    const at = (watchedSeconds: number) => ({
+      materialViewedAt: null,
+      rewatchFrom: null,
+      watchedSeconds,
+    });
+    mock.lessonProgress.findUnique.mockResolvedValue(at(1379));
+    await expectCode(progress.markViewed(USER, 'L1'), ErrorCode.WATCH_TIME_NOT_REACHED, 409);
+    expect(mock.lessonProgress.upsert).not.toHaveBeenCalled();
+    mock.lessonProgress.findUnique.mockResolvedValue(at(1380));
+    await progress.markViewed(USER, 'L1');
+    expect(mock.lessonProgress.upsert).toHaveBeenCalled();
+  });
+
+  it('a rewatch needs the time again although the lesson was viewed before', async () => {
+    mock.lessonProgress.findUnique.mockResolvedValue({
+      materialViewedAt: now,
+      rewatchFrom: now,
+      watchedSeconds: 60,
+    });
+    await expectCode(progress.markViewed(USER, 'L1'), ErrorCode.WATCH_TIME_NOT_REACHED, 409);
+  });
+});
+
+/** L1 is viewed, so its test is open. */
+const viewed = (over: Record<string, unknown> = {}) => ({
+  lessonId: 'L1',
+  materialViewedAt: new Date(),
+  completedAt: null,
+  rewatchFrom: null,
+  updatedAt: new Date(),
+  ...over,
+});
+const storeAttempts = () =>
+  mock.practiceAttempt.create.mockImplementation(
+    async (args: { data: Record<string, unknown> }) => ({ id: 'att1', ...args.data }),
+  );
+const WRONG = { answers: [{ questionId: 'q1', selectedOptionIds: ['o2'] }] };
+
+describe('3 tries, then a rewatch', () => {
+  /** Failed tries after this submission, as the count inside the transaction returns them. */
+  const failedTries = (n: number, alreadyPassed = 0) =>
+    mock.practiceAttempt.count.mockImplementation(async (args: { where: { passed: boolean } }) =>
+      args.where.passed ? alreadyPassed : n,
+    );
+
+  beforeEach(() => {
+    mock.practice.findUnique.mockResolvedValue(practiceRow());
+    mock.lessonProgress.findMany.mockResolvedValue([viewed()]);
+    storeAttempts();
+  });
+
+  it('the test opens only after the lesson is viewed', async () => {
+    mock.lessonProgress.findMany.mockResolvedValue([]);
+    await expectCode(progress.getPractice(USER, 'p1'), ErrorCode.WATCH_LESSON_FIRST, 403);
+    await expectCode(progress.submitPractice(USER, 'p1', WRONG), ErrorCode.WATCH_LESSON_FIRST, 403);
+  });
+
+  it('the 2nd failed try leaves one', async () => {
+    failedTries(2);
+    const res = await progress.submitPractice(USER, 'p1', WRONG);
+    expect(res).toMatchObject({ triesLeft: 1, mustRewatch: false });
+    expect(mock.lessonProgress.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('the 3rd failed try sends the student back to the lesson with 3 new tries after it', async () => {
+    failedTries(3);
+    const res = await progress.submitPractice(USER, 'p1', WRONG);
+    expect(res).toMatchObject({ triesLeft: 3, mustRewatch: true });
+    expect(mock.practiceAttempt.updateMany).toHaveBeenCalledWith({
+      where: { userId: USER, practice: { lessonId: 'L1' }, passed: false, triesReset: false },
+      data: { triesReset: true },
+    });
+    expect(mock.lessonProgress.updateMany).toHaveBeenCalledWith({
+      where: { userId: USER, lessonId: { in: ['L1'] } },
+      data: { rewatchFrom: expect.any(Date), watchedSeconds: 0, lastWatchAt: null },
+    });
+  });
+
+  it('is closed until the lesson is watched again, also for a parallel request', async () => {
+    mock.lessonProgress.count.mockResolvedValue(1);
+    await expectCode(progress.submitPractice(USER, 'p1', WRONG), ErrorCode.WATCH_LESSON_FIRST, 403);
+    expect(mock.practiceAttempt.create).not.toHaveBeenCalled();
+    mock.lessonProgress.findMany.mockResolvedValue([viewed({ rewatchFrom: new Date() })]);
+    await expectCode(progress.getPractice(USER, 'p1'), ErrorCode.WATCH_LESSON_FIRST, 403);
+  });
+
+  it('a passed practice can be repeated without limit', async () => {
+    failedTries(5, 1);
+    const res = await progress.submitPractice(USER, 'p1', WRONG);
+    expect(res).toMatchObject({ triesLeft: null, mustRewatch: false });
+  });
+
+  it('failing a module test 3 times sends the student back to all its required lessons', async () => {
+    const course = courseRow();
+    course.modules[0]!.testEnabled = true;
+    course.modules[0]!.practices = [{ id: 'mp1', isRequired: true }];
+    mock.course.findUnique.mockResolvedValue(course);
+    mock.practice.findUnique.mockResolvedValue({
+      ...practiceRow('mp1'),
+      lessonId: null,
+      moduleId: 'm1',
+      lesson: null,
+      module: { courseId: 'c1' },
+    });
+    const done = (lessonId: string, rewatchFrom: Date | null = null) =>
+      viewed({ lessonId, completedAt: new Date(), rewatchFrom });
+    mock.lessonProgress.findMany.mockResolvedValue([done('L1'), done('L2')]);
+    failedTries(3);
+    expect((await progress.submitPractice(USER, 'mp1', WRONG)).mustRewatch).toBe(true);
+    expect(mock.lessonProgress.updateMany.mock.calls[0]![0].where.lessonId).toEqual({
+      in: ['L1', 'L2'],
+    });
+
+    // One lesson watched again: the other one is next, and the test names it.
+    mock.module.findUnique.mockResolvedValue({ courseId: 'c1' });
+    mock.lessonProgress.findMany.mockResolvedValue([done('L1'), done('L2', new Date())]);
+    const view = await progress.getModuleTest(USER, 'm1');
+    expect(view.progress.mustRewatch).toBe(true);
+    expect(view.rewatchLessons).toEqual([{ id: 'L2', title: 'L2' }]);
+    expect((await progress.getCourseTree(USER, 'c1')).nextLessonId).toBe('L2');
+    await expectCode(progress.getPractice(USER, 'mp1'), ErrorCode.WATCH_LESSON_FIRST, 403);
+  });
+});
+
 describe('practices', () => {
+  beforeEach(() => {
+    mock.lessonProgress.findMany.mockResolvedValue([viewed()]);
+  });
+
   it('GET returns questions without correct answers or explanations', async () => {
     mock.practice.findUnique.mockResolvedValue(practiceRow());
     const view = await progress.getPractice(USER, 'p1');

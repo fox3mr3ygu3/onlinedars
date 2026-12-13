@@ -56,7 +56,7 @@ export class LessonsController {
   }
 
   @Get('lessons/:id')
-  @ApiOperation({ summary: 'Lesson with materials, practices and 4×6 completeness' })
+  @ApiOperation({ summary: 'Lesson with materials, practices and test counters' })
   get(@Param('id') id: string): Promise<AdminLessonDetail> {
     return this.lessons.get(id);
   }

@@ -97,8 +97,8 @@ describe.skipIf(!hasDb)('optional tests e2e', () => {
         });
       }
     }
-    const fifth = await admin(`/modules/${m1}/practices`, { title: 'Amaliyot 5' }, 409);
-    expect(fifth.code).toBe(ErrorCode.LESSON_PRACTICE_LIMIT);
+    // Still empty, so students must not see it.
+    await admin(`/modules/${m1}/practices`, { title: 'Amaliyot 5' });
     expect((await tree()).modules[0].test).toBeNull();
     await call('student', 'get', `/me/modules/${m1}/test`, 404);
     const on = await admin(`/modules/${m1}/test`, { enabled: true }, 200);
@@ -152,5 +152,98 @@ describe.skipIf(!hasDb)('optional tests e2e', () => {
     // Finished lessons and the finished test stay open.
     await call('student', 'get', `/me/lessons/${b}`, 200);
     await call('student', 'get', `/me/modules/${m1}/test`, 200);
+  });
+
+  describe('3 tries', () => {
+    let c = '';
+    const addTest = async (owner: string): Promise<string> => {
+      const set = await admin(`${owner}/practices`, { title: 'Test', passScore: 70 });
+      await admin(`/practices/${set.id}/questions`, {
+        type: 'TRUE_FALSE',
+        prompt: 'Yagona savol',
+        options: [{ text: 'Ha', isCorrect: true }, { text: "Yo'q" }],
+      });
+      await admin(`${owner}/test`, { enabled: true }, 200);
+      return set.id;
+    };
+    const submit = (id: string, status: number, answers: object[] = []) =>
+      call('student', 'post', `/me/practices/${id}/attempts`, status, { answers });
+    const correct = async (practiceId: string) => {
+      const question = await prisma.question.findFirstOrThrow({
+        where: { practiceId },
+        include: { options: { where: { isCorrect: true } } },
+      });
+      return [{ questionId: question.id, selectedOptionIds: [question.options[0]!.id] }];
+    };
+
+    it('a lesson test with one question: 3 failed tries mean watching the lesson again', async () => {
+      c = await addLesson(m2, 'Dars C');
+      const test = await addTest(`/lessons/${c}`);
+      await prisma.lesson.update({ where: { id: c }, data: { durationMinutes: 1 } });
+      const added = (await tree()).modules[0].lessons.at(-1).id;
+      await view(added);
+      const watched = (watchedSeconds: number) =>
+        prisma.lessonProgress.upsert({
+          where: { userId_lessonId: { userId: studentId, lessonId: c } },
+          create: { userId: studentId, lessonId: c, watchedSeconds },
+          update: { watchedSeconds },
+        });
+      await watched(60);
+      expect((await view(c)).lesson).toMatchObject({ materialViewed: true, isCompleted: false });
+
+      expect(await submit(test, 201)).toMatchObject({ triesLeft: 2, mustRewatch: false });
+      expect((await call('student', 'get', `/me/practices/${test}`, 200)).triesLeft).toBe(2);
+      // Two at once: the last tries are counted one after the other.
+      const last = await Promise.all([submit(test, 201), submit(test, 201)]);
+      expect(last.map((r) => r.mustRewatch).sort()).toEqual([false, true]);
+
+      expect((await submit(test, 403)).code).toBe(ErrorCode.WATCH_LESSON_FIRST);
+      const lesson = await call('student', 'get', `/me/lessons/${c}`, 200);
+      expect(lesson.progress).toMatchObject({ mustRewatch: true, watchedSeconds: 0 });
+      const early = await call('student', 'post', `/me/lessons/${c}/viewed`, 409);
+      expect(early.code).toBe(ErrorCode.WATCH_TIME_NOT_REACHED);
+
+      await watched(60);
+      await view(c);
+      expect((await call('student', 'get', `/me/practices/${test}`, 200)).triesLeft).toBe(3);
+      const done = await submit(test, 201, await correct(test));
+      expect(done).toMatchObject({ triesLeft: null, lesson: { isCompleted: true } });
+    });
+
+    it('a module test: 3 failed tries mean watching every lesson of the module again', async () => {
+      const test = await addTest(`/modules/${m2}`);
+      for (let i = 0; i < 2; i++) await submit(test, 201);
+      expect((await submit(test, 201)).mustRewatch).toBe(true);
+      const info = await call('student', 'get', `/me/modules/${m2}/test`, 200);
+      expect(info.rewatchLessons.map((l: { id: string }) => l.id)).toEqual([b, c]);
+      const t = await tree();
+      expect(t).toMatchObject({ nextLessonId: b, nextTestModuleId: null });
+      // Finished lessons stay finished.
+      expect(t.modules[1].lessons[0]).toMatchObject({ isCompleted: true, mustRewatch: true });
+
+      await view(b);
+      expect((await tree()).nextLessonId).toBe(c);
+      await submit(test, 403);
+      await prisma.lessonProgress.updateMany({
+        where: { userId: studentId, lessonId: c },
+        data: { watchedSeconds: 60 },
+      });
+      await view(c);
+      expect((await tree()).nextTestModuleId).toBe(m2);
+      const done = await submit(test, 201, await correct(test));
+      expect(done.moduleTest).toMatchObject({ isCompleted: true });
+      expect((await tree()).exam.isLocked).toBe(false);
+    });
+
+    it('switching the test off lets a student who must rewatch go on', async () => {
+      const d = await addLesson(m2, 'Dars D');
+      const test = await addTest(`/lessons/${d}`);
+      await view(d);
+      for (let i = 0; i < 3; i++) await submit(test, 201);
+      expect((await tree()).nextLessonId).toBe(d);
+      await admin(`/lessons/${d}/test`, { enabled: false }, 200);
+      const lessons = (await tree()).modules[1].lessons;
+      expect(lessons.at(-1)).toMatchObject({ id: d, isCompleted: true, mustRewatch: false });
+    });
   });
 });

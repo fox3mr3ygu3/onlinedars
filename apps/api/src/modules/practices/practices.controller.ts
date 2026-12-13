@@ -38,7 +38,7 @@ export class PracticesController {
   // ---------- the test of a lesson ----------
 
   @Get('lessons/:id/completeness')
-  @ApiOperation({ summary: '4×6 counters of the test: practices n/4, questions n/6, ready' })
+  @ApiOperation({ summary: 'Size of the lesson test and whether it can be switched on' })
   @ApiOkResponse({ type: TestCompletenessDto })
   lessonCompleteness(@Param('id') lessonId: string): Promise<TestCompletenessResponse> {
     return this.practices.completeness({ lessonId });
@@ -47,7 +47,7 @@ export class PracticesController {
   @Post('lessons/:id/test')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Switch the lesson test on/off; 409 TEST_INCOMPLETE (details = counters) unless 4×6',
+    summary: 'Switch the lesson test on/off; 409 TEST_INCOMPLETE (details = counters) while empty',
   })
   @ApiOkResponse({ type: TestCompletenessDto })
   setLessonTest(
@@ -63,7 +63,7 @@ export class PracticesController {
   }
 
   @Post('lessons/:id/practices')
-  @ApiOperation({ summary: 'Add a practice; 409 LESSON_PRACTICE_LIMIT when the lesson has 4' })
+  @ApiOperation({ summary: 'Add a question set to the lesson test' })
   create(@Param('id') lessonId: string, @Body() dto: PracticeInputDto): Promise<AdminPractice> {
     return this.practices.create({ lessonId }, dto);
   }
@@ -79,7 +79,7 @@ export class PracticesController {
   // ---------- the test at the end of a module ----------
 
   @Get('modules/:id/completeness')
-  @ApiOperation({ summary: '4×6 counters of the module test' })
+  @ApiOperation({ summary: 'Size of the module test' })
   @ApiOkResponse({ type: TestCompletenessDto })
   moduleCompleteness(@Param('id') moduleId: string): Promise<TestCompletenessResponse> {
     return this.practices.completeness({ moduleId });
@@ -88,7 +88,7 @@ export class PracticesController {
   @Post('modules/:id/test')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Switch the module test on/off; 409 TEST_INCOMPLETE (details = counters) unless 4×6',
+    summary: 'Switch the module test on/off; 409 TEST_INCOMPLETE (details = counters) while empty',
   })
   @ApiOkResponse({ type: TestCompletenessDto })
   setModuleTest(
@@ -104,7 +104,7 @@ export class PracticesController {
   }
 
   @Post('modules/:id/practices')
-  @ApiOperation({ summary: 'Add a practice to the module test; 409 LESSON_PRACTICE_LIMIT at 4' })
+  @ApiOperation({ summary: 'Add a question set to the module test' })
   createInModule(
     @Param('id') moduleId: string,
     @Body() dto: PracticeInputDto,

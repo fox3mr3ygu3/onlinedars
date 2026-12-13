@@ -1,6 +1,10 @@
 /**
  * Pure lock / progress rules (CLAUDE.md rules 4, 5). No DB access, unit-tested.
  *
+ * - A lesson counts as viewed after its minimum watch time (`requiredWatchSeconds`).
+ * - The test of a lesson opens once the lesson is viewed. A required practice has 3 tries; when
+ *   they run out, the lesson (for a module test: the module's required lessons) must be watched
+ *   again, which gives 3 new tries. Passed practices and completed lessons stay so.
  * - Lesson complete = material viewed AND, if its test is on, every required practice passed.
  * - Module test complete = every required practice passed.
  * - Sequential unlock (per course): a lesson or module test unlocks when every required lesson
@@ -12,7 +16,7 @@
  *   and required module tests, floored.
  * - The final exam unlocks when every required lesson and module test is complete.
  */
-import type { CourseProgress } from '@onlinedars/shared';
+import { type CourseProgress, MAX_TEST_TRIES } from '@onlinedars/shared';
 
 export interface TreeLesson {
   id: string;
@@ -20,6 +24,8 @@ export interface TreeLesson {
   isCompleted: boolean;
   /** The student has opened the lesson before. */
   materialViewed?: boolean;
+  /** Must be watched again before a test opens for new tries. */
+  mustRewatch?: boolean;
 }
 
 export interface TreeTest {
@@ -110,7 +116,7 @@ export interface NextStep {
 export function nextStep(modules: readonly TreeModule[], locks: LockState): NextStep {
   for (const m of modules) {
     for (const l of m.lessons) {
-      if (!l.isCompleted && !locks.lessonLocked.get(l.id)) {
+      if ((!l.isCompleted || l.mustRewatch) && !locks.lessonLocked.get(l.id)) {
         return { nextLessonId: l.id, nextTestModuleId: null };
       }
     }
@@ -119,6 +125,24 @@ export function nextStep(modules: readonly TreeModule[], locks: LockState): Next
     }
   }
   return { nextLessonId: null, nextTestModuleId: null };
+}
+
+/** The lessons a student watches again after failing the module's test: the required ones. */
+export function rewatchTargets<T extends { isRequired: boolean }>(lessons: readonly T[]): T[] {
+  const required = lessons.filter((l) => l.isRequired);
+  return required.length > 0 ? required : [...lessons];
+}
+
+/**
+ * Failed tries left, or null when they are not limited: a passed or optional practice, or one
+ * where any submission passes.
+ */
+export function triesLeft(
+  p: { isRequired: boolean; passScore: number; passed: boolean },
+  failedTries: number,
+): number | null {
+  if (p.passed || !p.isRequired || p.passScore === 0) return null;
+  return Math.max(0, MAX_TEST_TRIES - failedTries);
 }
 
 export interface PracticeOutcome {

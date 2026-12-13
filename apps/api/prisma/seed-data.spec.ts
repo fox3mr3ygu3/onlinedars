@@ -1,11 +1,6 @@
-import {
-  PRACTICES_PER_LESSON,
-  QUESTIONS_PER_PRACTICE,
-  QuestionType,
-  validateQuestionShape,
-} from '@onlinedars/shared';
+import { QuestionType, validateQuestionShape } from '@onlinedars/shared';
 import { describe, expect, it } from 'vitest';
-import { buildDemoModules, buildExamQuestions } from './seed-data';
+import { DEMO_PRACTICES, DEMO_QUESTIONS, buildDemoModules, buildExamQuestions } from './seed-data';
 
 describe('seed data', () => {
   const modules = buildDemoModules();
@@ -18,8 +13,8 @@ describe('seed data', () => {
 
   it('gives every lesson exactly 4 practices × 6 questions (rule 2)', () => {
     for (const lesson of lessons) {
-      expect(lesson.practices).toHaveLength(PRACTICES_PER_LESSON);
-      for (const p of lesson.practices) expect(p.questions).toHaveLength(QUESTIONS_PER_PRACTICE);
+      expect(lesson.practices).toHaveLength(DEMO_PRACTICES);
+      for (const p of lesson.practices) expect(p.questions).toHaveLength(DEMO_QUESTIONS);
     }
   });
 

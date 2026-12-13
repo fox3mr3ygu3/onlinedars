@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { ErrorCode, MAX_TEST_TRIES, requiredWatchSeconds } from '@onlinedars/shared';
 import type {
   LessonProgressState,
   LessonViewedResult,
+  LessonWatchResult,
   ModuleTestState,
   PracticeAttemptSummary,
   PracticeResult,
@@ -19,6 +21,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   type CourseState,
   CourseStateService,
+  hasQuestions,
   lessonCompletedAt,
   type StateModule,
 } from './course-state.service';
@@ -28,7 +31,13 @@ import {
   type StoredQuestion,
   toPublicQuestion,
 } from './grading/public-question';
-import { isLessonComplete, isPracticePassed, type PracticeOutcome } from './progress.logic';
+import {
+  isLessonComplete,
+  isPracticePassed,
+  type PracticeOutcome,
+  rewatchTargets,
+  triesLeft,
+} from './progress.logic';
 import { toMaterialView } from '../media/media-url';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -83,12 +92,14 @@ export class ProgressService {
           materialViewed: l.materialViewed,
           isCompleted: l.isCompleted,
           completedAt: iso(l.completedAt),
+          mustRewatch: l.mustRewatch,
           practicesTotal: l.practicesTotal,
           practicesPassed: l.practicesPassed,
         })),
         test: m.test && {
           isLocked: s.locks.testLocked.get(m.id) ?? false,
           isCompleted: m.test.isCompleted,
+          mustRewatch: m.test.mustRewatch,
           practicesTotal: m.test.practicesTotal,
           practicesPassed: m.test.practicesPassed,
         },
@@ -169,7 +180,10 @@ export class ProgressService {
       courseId,
       moduleId: lesson.moduleId,
       materials: materials.map(toMaterialView),
-      practices,
+      // Nothing is at stake any more once the lesson is complete.
+      practices: progress.isCompleted
+        ? practices.map((p) => ({ ...p, triesLeft: null }))
+        : practices,
       progress,
       prevLessonId: this.neighbour(state, lessonId, -1),
       nextLessonId: testNext ? null : this.neighbour(state, lessonId, 1),
@@ -192,7 +206,7 @@ export class ProgressService {
   ): Promise<PracticeSummary[]> {
     const [practices, attempts] = await Promise.all([
       this.prisma.practice.findMany({
-        where: owner,
+        where: { ...owner, ...hasQuestions },
         orderBy: { position: 'asc' },
         select: {
           id: true,
@@ -206,11 +220,13 @@ export class ProgressService {
       }),
       this.prisma.practiceAttempt.findMany({
         where: { userId, practice: owner },
-        select: { practiceId: true, score: true, maxScore: true, passed: true },
+        select: { practiceId: true, score: true, maxScore: true, passed: true, triesReset: true },
       }),
     ]);
     return practices.map((p) => {
       const mine = attempts.filter((a) => a.practiceId === p.id);
+      const passed = mine.some((a) => a.passed);
+      const failed = mine.filter((a) => !a.passed && !a.triesReset).length;
       return {
         id: p.id,
         title: p.title,
@@ -224,7 +240,8 @@ export class ProgressService {
           (b, a) => Math.max(b ?? 0, percentOf(a.score, a.maxScore)),
           null,
         ),
-        passed: mine.some((a) => a.passed),
+        passed,
+        triesLeft: triesLeft({ ...p, passed }, failed),
       };
     });
   }
@@ -248,31 +265,96 @@ export class ProgressService {
       title: module.title,
       practices: await this.practiceSummaries(userId, { moduleId }),
       progress: moduleTestState(module),
+      rewatchLessons: module.test.mustRewatch
+        ? rewatchTargets(module.lessons)
+            .filter((l) => l.mustRewatch)
+            .map((l) => ({ id: l.id, title: l.title }))
+        : [],
       prevLessonId: last && !s.locks.lessonLocked.get(last) ? last : null,
       nextLessonId: this.neighbour(s, last, 1),
     };
   }
 
-  async markViewed(userId: string, lessonId: string): Promise<LessonViewedResult> {
-    const { courseId } = await this.openLesson(userId, lessonId);
-    const existing = await this.prisma.lessonProgress.findUnique({
-      where: { userId_lessonId: { userId, lessonId } },
-      select: { id: true, materialViewedAt: true },
+  /**
+   * Adds the time the student's lesson page was open since its last report. The server credits no
+   * more than the time that really passed since then, so neither a script nor a second tab can
+   * make the clock run faster. The first report of a visit starts the clock.
+   */
+  async watch(userId: string, lessonId: string, seconds: number): Promise<LessonWatchResult> {
+    const key = { userId_lessonId: { userId, lessonId } };
+    const row = await this.prisma.lessonProgress.findUnique({
+      where: key,
+      select: {
+        watchedSeconds: true,
+        lastWatchAt: true,
+        lesson: {
+          select: {
+            durationMinutes: true,
+            isPublished: true,
+            module: { select: { courseId: true } },
+          },
+        },
+      },
     });
-    if (!existing) {
-      await this.prisma.lessonProgress.create({
-        data: { userId, lessonId, materialViewedAt: new Date() },
+    const now = new Date();
+    if (!row?.lastWatchAt || seconds === 0) {
+      const { lesson } = await this.openLesson(userId, lessonId);
+      await this.prisma.lessonProgress.upsert({
+        where: key,
+        create: { userId, lessonId, lastWatchAt: now },
+        update: { lastWatchAt: now },
       });
-    } else if (!existing.materialViewedAt) {
-      await this.prisma.lessonProgress.update({
-        where: { id: existing.id },
-        data: { materialViewedAt: new Date() },
-      });
-    } else {
+      return {
+        watchedSeconds: row?.watchedSeconds ?? 0,
+        requiredSeconds: requiredWatchSeconds(lesson.durationMinutes),
+      };
+    }
+    if (!row.lesson.isPublished) throw AppException.notFound();
+    await this.state.assertEnrolled(userId, row.lesson.module.courseId);
+    const elapsed = Math.floor((now.getTime() - row.lastWatchAt.getTime()) / 1000);
+    const credit = Math.max(0, Math.min(seconds, elapsed));
+    // Matching lastWatchAt: of two reports at the same moment only one is credited.
+    const { count } = await this.prisma.lessonProgress.updateMany({
+      where: { userId, lessonId, lastWatchAt: row.lastWatchAt },
+      data: { watchedSeconds: { increment: credit }, lastWatchAt: now },
+    });
+    return {
+      watchedSeconds: row.watchedSeconds + (count > 0 ? credit : 0),
+      requiredSeconds: requiredWatchSeconds(row.lesson.durationMinutes),
+    };
+  }
+
+  /**
+   * Marks the lesson as viewed: 409 WATCH_TIME_NOT_REACHED before its minimum watch time. After a
+   * rewatch this opens the test again. A lesson viewed before stays viewed.
+   */
+  async markViewed(userId: string, lessonId: string): Promise<LessonViewedResult> {
+    const { lesson: row, courseId } = await this.openLesson(userId, lessonId);
+    const key = { userId_lessonId: { userId, lessonId } };
+    const existing = await this.prisma.lessonProgress.findUnique({
+      where: key,
+      select: { materialViewedAt: true, rewatchFrom: true, watchedSeconds: true },
+    });
+    const now = new Date();
+    if (existing?.materialViewedAt && !existing.rewatchFrom) {
       // Touch updatedAt so "last activity" reflects the visit.
-      await this.prisma.lessonProgress.update({
-        where: { id: existing.id },
-        data: { updatedAt: new Date() },
+      await this.prisma.lessonProgress.update({ where: key, data: { updatedAt: now } });
+    } else {
+      const requiredSeconds = requiredWatchSeconds(row.durationMinutes);
+      const watchedSeconds = existing?.watchedSeconds ?? 0;
+      if (watchedSeconds < requiredSeconds) {
+        throw new AppException(
+          ErrorCode.WATCH_TIME_NOT_REACHED,
+          HttpStatus.CONFLICT,
+          'The minimum watch time is not reached',
+          { watchedSeconds, requiredSeconds },
+        );
+      }
+      const data = { materialViewedAt: now, rewatchFrom: null };
+      await this.prisma.lessonProgress.upsert({
+        where: key,
+        create: { userId, lessonId, ...data },
+        update: data,
       });
     }
     const lesson = await this.recomputeLesson(userId, lessonId);
@@ -287,13 +369,21 @@ export class ProgressService {
 
   private async loadLessonOutcomes(userId: string, lessonId: string) {
     const [lesson, progress, allPractices, passed] = await Promise.all([
-      this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { testEnabled: true } }),
+      this.prisma.lesson.findUnique({
+        where: { id: lessonId },
+        select: { testEnabled: true, durationMinutes: true },
+      }),
       this.prisma.lessonProgress.findUnique({
         where: { userId_lessonId: { userId, lessonId } },
-        select: { materialViewedAt: true, completedAt: true },
+        select: {
+          materialViewedAt: true,
+          completedAt: true,
+          rewatchFrom: true,
+          watchedSeconds: true,
+        },
       }),
       this.prisma.practice.findMany({
-        where: { lessonId },
+        where: { lessonId, ...hasQuestions },
         select: { id: true, isRequired: true },
       }),
       this.prisma.practiceAttempt.findMany({
@@ -313,11 +403,14 @@ export class ProgressService {
     const required = outcomes.filter((o) => o.isRequired);
     const state: LessonProgressState = {
       lessonId,
-      materialViewed: Boolean(progress?.materialViewedAt),
+      materialViewed: Boolean(progress?.materialViewedAt) && !progress?.rewatchFrom,
       isCompleted: completedAt !== null,
       completedAt: iso(completedAt),
       requiredPractices: required.length,
       passedRequiredPractices: required.filter((o) => o.passed).length,
+      mustRewatch: Boolean(progress?.rewatchFrom),
+      watchedSeconds: progress?.watchedSeconds ?? 0,
+      requiredSeconds: requiredWatchSeconds(lesson?.durationMinutes),
     };
     return { state, outcomes, isStored: Boolean(progress?.completedAt) };
   }
@@ -367,17 +460,71 @@ export class ProgressService {
     if (practice.lessonId) this.state.assertLessonOpen(s, practice.lessonId);
     else this.state.assertTestOpen(s, practice.moduleId!);
     const questions = practice.questions as unknown as StoredQuestion[];
-    return { practice, questions, courseId };
+    if (questions.length === 0) throw AppException.notFound();
+
+    const passed =
+      (await this.prisma.practiceAttempt.count({ where: { userId, practiceId, passed: true } })) >
+      0;
+    const module = s.modules.find((m) =>
+      practice.lessonId
+        ? m.lessons.some((l) => l.id === practice.lessonId)
+        : m.id === practice.moduleId,
+    )!;
+    const own = module.lessons.find((l) => l.id === practice.lessonId);
+    const mustWatch = own
+      ? !own.materialViewed || own.mustRewatch
+      : Boolean(module.test?.mustRewatch);
+    // A passed practice stays open for repetition.
+    if (!passed && mustWatch) throw AppException.forbidden(ErrorCode.WATCH_LESSON_FIRST);
+    return {
+      practice,
+      questions,
+      courseId,
+      passed,
+      // A set added to a lesson the student has completed is extra practice for them.
+      isRequired: practice.isRequired && !own?.isCompleted,
+      rewatchIds: own ? [own.id] : rewatchTargets(module.lessons).map((l) => l.id),
+    };
+  }
+
+  /** Runs out of tries: the lessons must be watched again, which gives 3 new tries. */
+  private async startRewatch(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    owner: { lessonId: string } | { moduleId: string },
+    lessonIds: string[],
+  ): Promise<void> {
+    await tx.practiceAttempt.updateMany({
+      where: { userId, practice: owner, passed: false, triesReset: false },
+      data: { triesReset: true },
+    });
+    const data = { rewatchFrom: new Date(), watchedSeconds: 0, lastWatchAt: null };
+    await tx.lessonProgress.createMany({
+      data: lessonIds.map((lessonId) => ({ userId, lessonId, ...data })),
+      skipDuplicates: true,
+    });
+    await tx.lessonProgress.updateMany({
+      where: { userId, lessonId: { in: lessonIds } },
+      data,
+    });
   }
 
   async getPractice(userId: string, practiceId: string): Promise<StudentPracticeView> {
-    const { practice, questions, courseId } = await this.openPractice(userId, practiceId);
-    const attempts = await this.prisma.practiceAttempt.findMany({
-      where: { userId, practiceId },
-      orderBy: { startedAt: 'desc' },
-      take: 20,
-      select: attemptSummarySelect,
-    });
+    const { practice, questions, courseId, passed, isRequired } = await this.openPractice(
+      userId,
+      practiceId,
+    );
+    const [attempts, failed] = await Promise.all([
+      this.prisma.practiceAttempt.findMany({
+        where: { userId, practiceId },
+        orderBy: { startedAt: 'desc' },
+        take: 20,
+        select: attemptSummarySelect,
+      }),
+      this.prisma.practiceAttempt.count({
+        where: { userId, practiceId, passed: false, triesReset: false },
+      }),
+    ]);
     return {
       id: practice.id,
       lessonId: practice.lessonId,
@@ -389,6 +536,7 @@ export class ProgressService {
       isRequired: practice.isRequired,
       questions: questions.map(toPublicQuestion),
       attempts: attempts.map(toAttemptSummary),
+      triesLeft: triesLeft({ isRequired, passScore: practice.passScore, passed }, failed),
     };
   }
 
@@ -397,35 +545,58 @@ export class ProgressService {
     practiceId: string,
     input: PracticeSubmitInput,
   ): Promise<PracticeResult> {
-    const { practice, questions, courseId } = await this.openPractice(userId, practiceId);
+    const opened = await this.openPractice(userId, practiceId);
+    const { practice, questions, courseId, rewatchIds } = opened;
     const graded = gradeAll(questions, input.answers);
     const passed = isPracticePassed(graded.percent, practice.passScore);
     const byId = indexAnswers(questions, input.answers);
     const now = new Date();
 
-    const attempt = await this.prisma.practiceAttempt.create({
-      data: {
-        userId,
-        practiceId,
-        score: graded.score,
-        maxScore: graded.maxScore,
-        correctCount: graded.correctCount,
-        totalCount: graded.totalCount,
-        passed,
-        startedAt: now,
-        submittedAt: now,
-        answers: {
-          create: graded.questions.map((g) => ({
-            questionId: g.questionId,
-            answer: (byId.get(g.questionId) ?? {
+    const owner = practice.lessonId
+      ? { lessonId: practice.lessonId }
+      : { moduleId: practice.moduleId! };
+    const rule = { isRequired: opened.isRequired, passScore: practice.passScore };
+    const { attempt, left, mustRewatch } = await this.prisma.$transaction(async (tx) => {
+      // One submission of a test at a time, so parallel requests can't get extra tries.
+      const lock = `test:${practice.lessonId ?? practice.moduleId}:${userId}`;
+      await tx.$executeRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${lock}))`;
+      const isRewatching = await tx.lessonProgress.count({
+        where: { userId, lessonId: { in: rewatchIds }, rewatchFrom: { not: null } },
+      });
+      if (!opened.passed && isRewatching > 0) {
+        throw AppException.forbidden(ErrorCode.WATCH_LESSON_FIRST);
+      }
+      const attempt = await tx.practiceAttempt.create({
+        data: {
+          userId,
+          practiceId,
+          score: graded.score,
+          maxScore: graded.maxScore,
+          correctCount: graded.correctCount,
+          totalCount: graded.totalCount,
+          passed,
+          startedAt: now,
+          submittedAt: now,
+          answers: {
+            create: graded.questions.map((g) => ({
               questionId: g.questionId,
-            }) as unknown as Prisma.InputJsonValue,
-            isCorrect: g.isCorrect,
-            pointsAwarded: g.pointsAwarded,
-          })),
+              answer: (byId.get(g.questionId) ?? {
+                questionId: g.questionId,
+              }) as unknown as Prisma.InputJsonValue,
+              isCorrect: g.isCorrect,
+              pointsAwarded: g.pointsAwarded,
+            })),
+          },
         },
-      },
-      select: attemptSummarySelect,
+        select: attemptSummarySelect,
+      });
+      const failed = await tx.practiceAttempt.count({
+        where: { userId, practiceId, passed: false, triesReset: false },
+      });
+      const left = triesLeft({ ...rule, passed: passed || opened.passed }, failed);
+      if (left !== 0) return { attempt, left, mustRewatch: false };
+      await this.startRewatch(tx, userId, owner, rewatchIds);
+      return { attempt, left: MAX_TEST_TRIES, mustRewatch: true };
     });
 
     const lesson = practice.lessonId ? await this.recomputeLesson(userId, practice.lessonId) : null;
@@ -447,6 +618,8 @@ export class ProgressService {
       }),
       lesson,
       moduleTest: module?.test ? moduleTestState({ ...module, test: module.test }) : null,
+      triesLeft: left,
+      mustRewatch,
       course: s.progress,
     };
   }
@@ -460,6 +633,7 @@ function moduleTestState(
     isCompleted: m.test.isCompleted,
     requiredPractices: m.test.requiredPractices,
     passedRequiredPractices: m.test.passedRequiredPractices,
+    mustRewatch: m.test.mustRewatch,
   };
 }
 

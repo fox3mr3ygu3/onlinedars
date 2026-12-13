@@ -1,4 +1,4 @@
-import { type AdminPractice, QUESTIONS_PER_PRACTICE } from '@onlinedars/shared';
+import type { AdminPractice } from '@onlinedars/shared';
 import type { Practice } from '@prisma/client';
 
 export type PracticeRow = Pick<
@@ -29,6 +29,5 @@ export function toAdminPractice(p: PracticeRow): AdminPractice {
     isRequired: p.isRequired,
     passScore: p.passScore,
     questionCount: p._count.questions,
-    questionsRequired: QUESTIONS_PER_PRACTICE,
   };
 }

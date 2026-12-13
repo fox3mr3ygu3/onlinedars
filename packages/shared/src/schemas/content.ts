@@ -7,6 +7,7 @@ import {
   LessonMaterialType,
   QuestionType,
 } from '../enums';
+import { MAX_QUESTIONS_PER_PRACTICE } from '../constants';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
 import { VIDEO_KEY_RE } from './files';
 
@@ -295,7 +296,7 @@ export const questionAnswerSchema = z.object({
 export type QuestionAnswer = z.infer<typeof questionAnswerSchema>;
 
 export const practiceSubmitSchema = z.object({
-  answers: z.array(questionAnswerSchema).max(50),
+  answers: z.array(questionAnswerSchema).max(MAX_QUESTIONS_PER_PRACTICE),
 });
 export type PracticeSubmitInput = z.infer<typeof practiceSubmitSchema>;
 

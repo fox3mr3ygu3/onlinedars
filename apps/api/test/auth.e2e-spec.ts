@@ -499,8 +499,8 @@ describe.skipIf(!hasDb)('auth e2e', () => {
     });
   });
 
-  describe('DB-level 4×6 rule (triggers in migrations 0001_init, 0010_optional_tests)', () => {
-    it('rejects a 5th practice, a 7th question, and switching on an incomplete test', async () => {
+  describe('DB-level rule for tests (trigger in migration 0011)', () => {
+    it('rejects switching on a test without questions, of a lesson and of a module', async () => {
       const course = await prisma.course.create({
         data: { slug: `rule-${RUN}`, title: 'Rule test' },
       });
@@ -511,52 +511,24 @@ describe.skipIf(!hasDb)('auth e2e', () => {
         const lesson = await prisma.lesson.create({
           data: { moduleId: mod.id, title: 'L', position: 1 },
         });
-
-        await expect(
-          prisma.lesson.update({ where: { id: lesson.id }, data: { testEnabled: true } }),
-        ).rejects.toThrow(/TEST_INCOMPLETE/);
-
-        const practices = [];
-        for (let p = 1; p <= 4; p++) {
-          practices.push(
-            await prisma.practice.create({
-              data: { lessonId: lesson.id, title: `P${p}`, position: p },
-            }),
-          );
-        }
-        await expect(
-          prisma.practice.create({ data: { lessonId: lesson.id, title: 'P5', position: 5 } }),
-        ).rejects.toThrow(/LESSON_PRACTICE_LIMIT/);
-
-        for (const pr of practices) {
-          for (let q = 1; q <= 6; q++) {
-            await prisma.question.create({
-              data: {
-                practiceId: pr.id,
-                type: 'TRUE_FALSE',
-                prompt: `Q${q}`,
-                position: q,
-                options: {
-                  create: [
-                    { text: "To'g'ri", isCorrect: true, position: 1 },
-                    { text: "Noto'g'ri", position: 2 },
-                  ],
-                },
-              },
-            });
-          }
-        }
-        await expect(
+        const on = { testEnabled: true };
+        const enableLesson = () => prisma.lesson.update({ where: { id: lesson.id }, data: on });
+        const enableModule = () => prisma.module.update({ where: { id: mod.id }, data: on });
+        const addSet = (owner: { lessonId: string } | { moduleId: string }) =>
+          prisma.practice.create({ data: { ...owner, title: 'P', position: 1 } });
+        const addQuestion = (practiceId: string) =>
           prisma.question.create({
-            data: { practiceId: practices[0]!.id, type: 'TRUE_FALSE', prompt: 'Q7', position: 7 },
-          }),
-        ).rejects.toThrow(/PRACTICE_QUESTION_LIMIT/);
+            data: { practiceId, type: 'TRUE_FALSE', prompt: 'Q', position: 1 },
+          });
 
-        const complete = await prisma.lesson.update({
-          where: { id: lesson.id },
-          data: { testEnabled: true },
-        });
-        expect(complete.testEnabled).toBe(true);
+        const set = await addSet({ lessonId: lesson.id });
+        await expect(enableLesson()).rejects.toThrow(/TEST_INCOMPLETE/);
+        await addQuestion(set.id);
+        expect((await enableLesson()).testEnabled).toBe(true);
+
+        await expect(enableModule()).rejects.toThrow(/TEST_INCOMPLETE/);
+        await addQuestion((await addSet({ moduleId: mod.id })).id);
+        expect((await enableModule()).testEnabled).toBe(true);
       } finally {
         await prisma.course.delete({ where: { id: course.id } });
       }

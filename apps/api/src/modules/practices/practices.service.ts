@@ -5,7 +5,6 @@ import {
   ErrorCode,
   type Paginated,
   type PracticeInput,
-  PRACTICES_PER_LESSON,
   type PracticeUpdateInput,
   type TestCompletenessResponse,
 } from '@onlinedars/shared';
@@ -14,9 +13,10 @@ import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   assertSamePermutation,
+  cancelRewatch,
   computeCompleteness,
   type ContentDeleteResult,
-  disableTestIfEnabled,
+  disableTestIfEmpty,
   listOf,
   nextPosition,
   testCountsSelect,
@@ -45,8 +45,8 @@ export class PracticesService {
   }
 
   /**
-   * Switches the test on or off. Only a complete test (4 practices × 6 questions) can be on: 409
-   * TEST_INCOMPLETE with the counters in `details`; a DB trigger enforces the same as a backstop.
+   * Switches the test on or off. Only a test with questions can be on: 409 TEST_INCOMPLETE
+   * with the counters in `details`; a DB trigger enforces the same as a backstop.
    * Off keeps the practices and results. A lesson that loses its test is complete for everyone
    * who has viewed its material.
    */
@@ -59,7 +59,7 @@ export class PracticesService {
           throw new AppException(
             ErrorCode.TEST_INCOMPLETE,
             HttpStatus.CONFLICT,
-            'A test needs 4 practices × 6 questions',
+            'A test needs at least one question',
             c,
           );
         }
@@ -79,6 +79,7 @@ export class PracticesService {
         } else {
           await tx.module.update({ where: { id: owner.moduleId }, data });
         }
+        if (!enabled) await cancelRewatch(tx, owner);
         return { ...c, testEnabled: enabled };
       }),
     );
@@ -96,19 +97,15 @@ export class PracticesService {
     return listOf(rows.map(toAdminPractice));
   }
 
-  /** At most 4 practices per test (409 LESSON_PRACTICE_LIMIT; DB trigger as backstop). */
+  /** As many as the admin wants; students see a practice once it has a question. */
   async create(owner: TestOwner, input: PracticeInput): Promise<AdminPractice> {
     await this.assertOwner(owner);
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const agg = await tx.practice.aggregate({
           where: owner,
-          _count: { _all: true },
           _max: { position: true },
         });
-        if (agg._count._all >= PRACTICES_PER_LESSON) {
-          throw AppException.conflict(ErrorCode.LESSON_PRACTICE_LIMIT);
-        }
         const row = await tx.practice.create({
           data: { ...input, ...owner, position: nextPosition(agg._max.position) },
           select: practiceSelect,
@@ -139,7 +136,7 @@ export class PracticesService {
     );
   }
 
-  /** Deleting a practice of a test that is on switches the test off in the same transaction. */
+  /** Deleting the last questions of a test that is on switches it off in the same transaction. */
   remove(id: string): Promise<ContentDeleteResult> {
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
@@ -148,8 +145,8 @@ export class PracticesService {
           select: { lessonId: true, moduleId: true },
         });
         if (!practice) throw AppException.notFound();
-        const testDisabled = await disableTestIfEnabled(tx, practice);
         await tx.practice.delete({ where: { id } });
+        const testDisabled = await disableTestIfEmpty(tx, practice);
         return { deleted: true as const, testDisabled };
       }),
     );
