@@ -328,7 +328,9 @@
       "sequential": "Darslar ketma-ket ochiladi",
       "backToCourses": "Kurslarimga qaytish",
       "moduleTest": "Modul yakunidagi test",
-      "moduleTestLockedHint": "Moduldagi darslarni tugatgandan so'ng ochiladi"
+      "moduleTestLockedHint": "Moduldagi darslarni tugatgandan so'ng ochiladi",
+      "rewatch": "Qayta ko'rish kerak",
+      "rewatchForTest": "Avval darslarni qayta ko'ring"
     },
     "pager": {
       "prev": "Oldingi",
@@ -583,7 +585,9 @@
         "summary": "Qisqa mazmuni",
         "durationMinutes": "Davomiyligi (daqiqa)",
         "isRequired": "Majburiy dars (imtihon uchun talab qilinadi)",
-        "isPreview": "Bepul ko'rish (kursga yozilmaganlar ham dars materiallarini ko'ra oladi)"
+        "isPreview": "Bepul ko'rish (kursga yozilmaganlar ham dars materiallarini ko'ra oladi)",
+        "durationHint": "Talaba darsda kamida {minutes} daqiqa bo'lishi kerak, shunda u ko'rilgan hisoblanadi.",
+        "durationHintEmpty": "Bo'sh qoldirilsa, darsni ko'rish uchun eng kam vaqt bo'lmaydi."
       },
       "published": "Nashr qilingan",
       "draft": "Qoralama",
@@ -682,11 +686,7 @@
     },
     "practices": {
       "title": "Amaliyotlar",
-      "counter": "Amaliyotlar {count}/{required}",
-      "questionsCounter": "Savollar {count}/{required}",
       "add": "Amaliyot qo'shish",
-      "limitReached": "Testda {required} ta amaliyot bo'ladi — chegaraga yetildi",
-      "missing": "Yana {count} ta amaliyot qo'shing",
       "newTitle": "Yangi amaliyot",
       "editTitle": "Amaliyotni tahrirlash",
       "fields": {
@@ -694,19 +694,17 @@
         "description": "Tavsif",
         "isRequired": "Majburiy amaliyot",
         "passScore": "O'tish bali (%)",
-        "passScoreHint": "0 — har qanday topshirish hisoblanadi"
+        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi"
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",
-      "complete": "To'liq",
-      "incomplete": "To'liq emas",
       "autoTitle": "Amaliyot {n}",
-      "testTotal": "Savollar: {have}/{need}"
+      "questionCount": "Savollar: {count}",
+      "hint": "Bitta amaliyot yetarli. Savollarni bo'lib bermoqchi bo'lsangiz, yana qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi."
     },
     "questions": {
       "title": "Savollar",
       "add": "Savol qo'shish",
-      "limitReached": "Amaliyotda {required} ta savol bo'lishi kerak — chegaraga yetildi",
       "empty": "Hali savollar yo'q",
       "created": "Savol qo'shildi",
       "updated": "Savol yangilandi",
@@ -992,20 +990,19 @@
       "add": "Test qo'shish",
       "create": "Test yaratish",
       "edit": "Testni tahrirlash",
-      "progress": "Test {have}/24",
       "enable": "Talabalar uchun yoqilgan",
       "hint": {
-        "lessons": "Yoqilsa, talaba darsni yakunlash uchun testdan o'tishi kerak.",
-        "modules": "Yoqilsa, talaba moduldagi darslardan keyin testdan o'tishi kerak."
+        "lessons": "Talaba darsni ko'rib bo'lgach testni topshiradi. {tries} ta urinish bor; o'ta olmasa, darsni qayta ko'radi.",
+        "modules": "Talaba moduldagi darslardan keyin testni topshiradi. {tries} ta urinish bor; o'ta olmasa, modul darslarini qayta ko'radi."
       },
-      "notReady": "Yoqish uchun 4 ta amaliyotning har birida 6 ta savol bo'lishi kerak.",
+      "notReady": "Yoqish uchun testda kamida bitta savol bo'lishi kerak.",
       "empty": {
-        "lessons": "Bu darsda test yo'q. Test ixtiyoriy: 4 ta amaliyot, har birida 6 ta savol.",
-        "modules": "Bu modulda test yo'q. Test ixtiyoriy: 4 ta amaliyot, har birida 6 ta savol."
+        "lessons": "Bu darsda test yo'q. Test ixtiyoriy, savollar sonini o'zingiz belgilaysiz.",
+        "modules": "Bu modulda test yo'q. Test ixtiyoriy, savollar sonini o'zingiz belgilaysiz."
       },
       "enabledToast": "Test yoqildi",
       "disabledToast": "Test o'chirib qo'yildi",
-      "autoDisabled": "Test endi to'liq emas, shuning uchun talabalar uchun o'chirib qo'yildi. To'ldirib, qayta yoqing."
+      "autoDisabled": "Testda savol qolmadi, shuning uchun u talabalar uchun o'chirib qo'yildi."
     }
   },
   "validation": {
@@ -1052,8 +1049,7 @@
     "OTP_RESEND_TOO_SOON": "Yangi kodni biroz kutib so'rang",
     "WRONG_PASSWORD": "Joriy parol noto'g'ri",
     "NOT_ENROLLED": "Siz bu kursga yozilmagansiz",
-    "LESSON_PRACTICE_LIMIT": "Testda faqat 4 ta amaliyot bo'lishi mumkin",
-    "PRACTICE_QUESTION_LIMIT": "Amaliyotda faqat 6 ta savol bo'lishi mumkin",
+    "PRACTICE_QUESTION_LIMIT": "Amaliyotda ko'pi bilan 200 ta savol bo'lishi mumkin",
     "SLUG_TAKEN": "Bu manzil (slug) band. Boshqasini tanlang.",
     "COURSE_INCOMPLETE": "Kursni nashr qilish uchun kamida bitta nashr qilingan dars kerak",
     "COURSE_NOT_DELETABLE": "Kursda o'quvchilar yoki sertifikatlar bor. O'chirish o'rniga arxivlang.",
@@ -1076,7 +1072,9 @@
     "ACCESS_REQUEST_NOT_FOUND": "So'rov topilmadi",
     "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan",
     "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi.",
-    "TEST_INCOMPLETE": "Testni yoqish uchun 4 ta amaliyot × 6 ta savol to'liq bo'lishi kerak"
+    "TEST_INCOMPLETE": "Testni yoqish uchun kamida bitta savol qo'shing",
+    "WATCH_TIME_NOT_REACHED": "Dars hali yetarlicha ko'rilmadi. Biroz davom eting.",
+    "WATCH_LESSON_FIRST": "Test yopiq: avval darsni ko'rib chiqing"
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -1126,7 +1124,15 @@
     "completeHintNoTest": "Darsni tugatish uchun materialni ko'ring",
     "nextTest": "Modul testi",
     "moduleTestHint": "Davom etish uchun majburiy amaliyotlarni bajaring",
-    "moduleTestCompleted": "Modul testi tugatildi"
+    "moduleTestCompleted": "Modul testi tugatildi",
+    "watchTitle": "Darsni ko'rish vaqti",
+    "watchLeft": "Yana {time} ko'ring, shunda dars ko'rilgan hisoblanadi",
+    "watchPaused": "Vaqt faqat shu sahifa ochiq turganda hisoblanadi.",
+    "rewatchLesson": "Testdagi urinishlar tugadi. Darsni qayta ko'ring, shunda yana {tries} ta urinish ochiladi.",
+    "rewatchModule": "Modul testidagi urinishlar tugadi. Bu darsni qayta ko'ring.",
+    "rewatchLessons": "Urinishlar tugadi. Quyidagi darslarni qayta ko'ring, shunda yana {tries} ta urinish ochiladi:",
+    "practicesLocked": "Test darsni ko'rib bo'lganingizdan keyin ochiladi",
+    "triesLeft": "Qolgan urinishlar: {count}"
   },
   "practice": {
     "back": "Darsga qaytish",
@@ -1175,11 +1181,14 @@
       "retry": "Qayta urinish",
       "backToLesson": "Darsga qaytish",
       "lessonCompleted": "Dars tugatildi!",
-      "moduleTestCompleted": "Modul testi tugatildi!"
+      "moduleTestCompleted": "Modul testi tugatildi!",
+      "rewatchLesson": "Urinishlar tugadi. Darsni qayta ko'ring va testni yana topshiring.",
+      "rewatchModule": "Urinishlar tugadi. Modul darslarini qayta ko'ring va testni yana topshiring."
     },
     "attempts": "Urinishlar: {count}",
     "noQuestions": "Bu amaliyotda savollar yo'q",
-    "backToTest": "Modul testiga qaytish"
+    "backToTest": "Modul testiga qaytish",
+    "triesLeft": "Qolgan urinishlar: {count}"
   },
   "exam": {
     "title": "Yakuniy imtihon",

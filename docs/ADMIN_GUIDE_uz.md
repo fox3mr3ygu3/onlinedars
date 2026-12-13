@@ -65,9 +65,15 @@ Kurs → Modul → Dars → Amaliyot → Savol
 **Test ixtiyoriy.** Uni darsdan keyin, modul oxirida, ikkalasida ham qo'yish yoki umuman qo'ymaslik
 mumkin. Test qo'yilsa, talaba davom etish uchun uni tugatishi kerak.
 
-**Har bir testda aynan 4 ta amaliyot, har bir amaliyotda aynan 6 ta savol bo'ladi (jami 24 ta).**
-Bu to'liq bo'lmaguncha testni yoqib bo'lmaydi, lekin dars testsiz ham nashr qilinaveradi.
-Panelda hisoblagichlar ko'rinib turadi: `Test 20/24`, `Amaliyotlar 3/4`, `Savollar 5/6`.
+**Testdagi amaliyotlar va savollar sonini o'zingiz belgilaysiz.** Kamida bitta savol bo'lsa, testni
+yoqish mumkin. Dars testsiz ham nashr qilinaveradi.
+
+**Testda 3 ta urinish bor.** Talaba 3 marta o'ta olmasa, darsni (modul testida modulning majburiy
+darslarini) qayta ko'radi va yana 3 ta urinish oladi.
+
+**Darsni ko'rishning eng kam vaqti bor:** dars davomiyligining 75 foizi (30 daqiqalik dars uchun
+23 daqiqa). Shu vaqt o'tmaguncha dars ko'rilgan hisoblanmaydi va testi ochilmaydi. Vaqt dars sahifasi
+ochiq turganda hisoblanadi. Davomiyligi kiritilmagan darsda eng kam vaqt yo'q.
 
 **Kursni nashr qilish uchun bitta nashr qilingan dars yetarli.** Qoralama darslar talabalarga
 ko'rinmaydi; ularni keyin istalgan vaqtda nashr qilasiz.
@@ -170,18 +176,19 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
 
 ## 8. Testlar (amaliyotlar)
 
-1. **Dastur** yorlig'ida dars yoki modul yonidagi **Test qo'shish**ni, ochilgan sahifada **Test yaratish**ni bosing — 4 ta bo'sh amaliyot paydo bo'ladi.
+1. **Dastur** yorlig'ida dars yoki modul yonidagi **Test qo'shish**ni, ochilgan sahifada **Test yaratish**ni bosing — bitta bo'sh amaliyot paydo bo'ladi (o'tish bali 70%).
 2. Har bir amaliyotni sozlang: Amaliyot nomi, Tavsif, **Majburiy amaliyot**, **O'tish bali (%)**.
-   - O'tish bali `0` bo'lsa, har qanday topshirish hisoblanadi.
-3. 4 ta amaliyot bo'lgach, yangi qo'shib bo'lmaydi ("chegaraga yetildi").
-4. Har bir amaliyotda **Savollarni tahrirlash** orqali 6 ta savol kiriting.
+   - O'tish bali `0` bo'lsa, har qanday topshirish hisoblanadi va urinishlar cheklanmaydi.
+3. **Savollarni tahrirlash** orqali kerakli sonda savol kiriting.
+4. Savollarni bo'lib bermoqchi bo'lsangiz, **Amaliyot qo'shish** bilan yana amaliyot qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi.
 
-5. 24 ta savol to'liq bo'lgach, **Talabalar uchun yoqilgan** belgisini qo'ying.
+5. Kamida bitta savol bo'lgach, **Talabalar uchun yoqilgan** belgisini qo'ying.
 
 - **Dars testi:** talaba darsni yakunlash uchun materialni ko'rib, testdan o'tadi. Test bo'lmasa, dars material ko'rilishi bilan tugaydi.
 - **Modul yakunidagi test:** moduldagi majburiy darslardan keyin ochiladi. Darslar ketma-ket ochiladigan kursda keyingi modul shu testdan keyin ochiladi.
 - Testni o'chirib qo'ysangiz, savollar saqlanib qoladi, lekin talabalarga ko'rinmaydi.
-- Yoqilgan testdan savol yoki amaliyot o'chirilsa, test to'liq bo'lmay qoladi va avtomatik o'chadi. To'ldirib, qayta yoqing.
+- **3 ta urinish** har bir majburiy amaliyot uchun alohida hisoblanadi. O'tilgan amaliyot o'tilgan bo'lib qoladi.
+- Yoqilgan testda birorta ham savol qolmasa, u avtomatik o'chadi.
 
 ---
 
@@ -271,7 +278,7 @@ Kurs sahifasidagi **Kurs holati** blokida:
 | **Arxivlash**            | Kurs arxivga o'tadi                                        |
 | **Qoralamaga qaytarish** | Kurs yana tahrirlash holatiga qaytadi                      |
 
-Nashr qilish uchun barcha darslar 4 ta amaliyot × 6 ta savol bilan to'liq bo'lishi kerak.
+Nashr qilish uchun kamida bitta dars nashr qilingan bo'lishi kerak.
 
 ---
 
@@ -353,11 +360,12 @@ berish, bekor qilish, so'rovni tasdiqlash va rad etish shu yerda ko'rinadi.
 
 ## 18. Tez-tez uchraydigan holatlar
 
-| Muammo                                               | Sabab va yechim                                                                         |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Nashr qilish** tugmasi ishlamaydi                  | Qaysidir darsda 4 ta amaliyot yoki 6 ta savol yetishmaydi. Hisoblagichlarni tekshiring. |
-| **Amaliyot qo'shish** / **Savol qo'shish** bo'lmaydi | Chegara to'lgan (4 ta / 6 ta). Ortiqchasini o'chirib, keyin qo'shing.                   |
-| Talaba kursni ko'rmayapti                            | Kurs nashr qilinmagan yoki talabaga kirish berilmagan.                                  |
-| Talabada imtihon ochilmayapti                        | Barcha majburiy darslar tugallanmagan, yoki imtihon **faol** emas.                      |
-| Imtihonda ogohlantirish chiqyapti                    | Bazadagi savollar urinishdagi savollar sonidan kam — savol qo'shing.                    |
-| Kontent menejer "Talabalar" bo'limini ko'rmayapti    | Bu to'g'ri: bu bo'lim faqat Administrator uchun.                                        |
+| Muammo                                            | Sabab va yechim                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Nashr qilish** tugmasi ishlamaydi               | Kursda nashr qilingan dars yo'q. Kamida bitta darsni nashr qiling.                         |
+| Testni yoqib bo'lmaydi                            | Testda savol yo'q. Kamida bitta savol qo'shing.                                            |
+| Talabada test yopiq                               | Dars hali yetarlicha ko'rilmagan yoki 3 ta urinish tugagan: darsni (qayta) ko'rishi kerak. |
+| Talaba kursni ko'rmayapti                         | Kurs nashr qilinmagan yoki talabaga kirish berilmagan.                                     |
+| Talabada imtihon ochilmayapti                     | Barcha majburiy darslar tugallanmagan, yoki imtihon **faol** emas.                         |
+| Imtihonda ogohlantirish chiqyapti                 | Bazadagi savollar urinishdagi savollar sonidan kam — savol qo'shing.                       |
+| Kontent menejer "Talabalar" bo'limini ko'rmayapti | Bu to'g'ri: bu bo'lim faqat Administrator uchun.                                           |

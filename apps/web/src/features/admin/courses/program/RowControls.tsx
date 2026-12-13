@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { TestOwner } from '@/lib/api/admin/content';
 import { cn } from '@/lib/utils';
-import { testHref, testState } from '../../practices/testOwner';
+import { testHref } from '../../practices/testOwner';
 
 /** Labelled checkbox in a pill; green while on. `mixed` = only some of the lessons are on. */
 export function PillCheckbox({
@@ -51,8 +51,8 @@ export function PillCheckbox({
 }
 
 /**
- * The optional test of a lesson or module: "Add test" while it has no questions, "Test 12/24"
- * while it is being filled, and an on/off checkbox once it is complete.
+ * The optional test of a lesson or module: "Add test" while it has no questions,
+ * then an on/off checkbox and a link to edit it.
  */
 export function TestControl({
   owner,
@@ -63,19 +63,17 @@ export function TestControl({
   owner: TestOwner;
   /** Title of the lesson or module. */
   name: string;
-  item: { questionCount?: number; ready?: boolean; testEnabled?: boolean };
+  item: { ready?: boolean; testEnabled?: boolean };
   onToggle: (on: boolean) => void;
 }) {
   const t = useTranslations('admin.tests');
-  const state = testState(item);
   const href = testHref(owner);
-  if (state !== 'ready') {
-    const text = state === 'none' ? t('add') : t('progress', { have: item.questionCount ?? 0 });
+  if (!item.ready) {
     return (
       <Button asChild size="sm" variant="outline">
-        <Link href={href} draggable={false} aria-label={`${text}: ${name}`}>
-          {state === 'none' ? <Plus aria-hidden /> : <ListChecks aria-hidden />}
-          {text}
+        <Link href={href} draggable={false} aria-label={`${t('add')}: ${name}`}>
+          <Plus aria-hidden />
+          {t('add')}
         </Link>
       </Button>
     );

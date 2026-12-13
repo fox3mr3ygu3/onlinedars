@@ -54,6 +54,7 @@ const node = (id: string, over: Partial<LessonNode> = {}): LessonNode => ({
   isRequired: true,
   isLocked: false,
   materialViewed: false,
+  mustRewatch: false,
   isCompleted: false,
   completedAt: null,
   practicesTotal: 4,
@@ -173,7 +174,12 @@ describe('<CourseProgram />', () => {
     session.value = { status: 'authenticated', user: { id: 'u1', role: 'STUDENT' } };
     access.getCourseAccess.mockResolvedValue({ enrolled: true, request: null });
     const t = tree();
-    const test = { isCompleted: false, practicesTotal: 4, practicesPassed: 0 };
+    const test = {
+      isCompleted: false,
+      mustRewatch: false,
+      practicesTotal: 4,
+      practicesPassed: 0,
+    };
     t.modules[0]!.test = { ...test, isLocked: false };
     t.modules[1]!.test = { ...test, isLocked: true };
     learning.course.mockResolvedValue(t);

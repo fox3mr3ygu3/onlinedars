@@ -7,7 +7,9 @@ import {
   isLessonComplete,
   isPracticePassed,
   nextStep,
+  rewatchTargets,
   type TreeModule,
+  triesLeft,
 } from './progress.logic';
 
 const l = (id: string, isCompleted = false, isRequired = true) => ({ id, isCompleted, isRequired });
@@ -15,7 +17,7 @@ const l = (id: string, isCompleted = false, isRequired = true) => ({ id, isCompl
 const course = (...mods: [string, ReturnType<typeof l>[]][]): TreeModule[] =>
   mods.map(([id, lessons]) => ({ id, lessons }));
 /** One module with these lessons. */
-const one = (...lessons: ReturnType<typeof l>[]) => course(['m1', lessons]);
+const one = (...lessons: TreeModule['lessons'][number][]): TreeModule[] => [{ id: 'm1', lessons }];
 const test = (isCompleted = false, isRequired = true, isStarted = isCompleted) => ({
   isCompleted,
   isRequired,
@@ -205,5 +207,34 @@ describe('content added to a running course', () => {
     });
     expect(nextStep(tree, computeLocks(tree, true)).nextLessonId).toBe('new');
     expect(isExamUnlocked(tree)).toBe(false);
+  });
+});
+
+describe('tries and rewatching', () => {
+  const p = { isRequired: true, passScore: 70, passed: false };
+
+  it('counts down from 3 and never below 0', () => {
+    expect([0, 1, 2, 3, 4].map((n) => triesLeft(p, n))).toEqual([3, 2, 1, 0, 0]);
+  });
+
+  it.each([
+    ['passed', { ...p, passed: true }],
+    ['optional', { ...p, isRequired: false }],
+    ['passed by any submission', { ...p, passScore: 0 }],
+  ])('no limit for a practice that is %s', (_name, practice) => {
+    expect(triesLeft(practice, 3)).toBeNull();
+  });
+
+  it('rewatching a module means its required lessons, or all when none is required', () => {
+    const optional = { id: 'o', isRequired: false };
+    expect(rewatchTargets([{ id: 'r', isRequired: true }, optional])).toEqual([
+      { id: 'r', isRequired: true },
+    ]);
+    expect(rewatchTargets([optional])).toEqual([optional]);
+  });
+
+  it('a completed lesson to rewatch is the next step', () => {
+    const tree = one({ ...l('a', true), mustRewatch: true }, l('b'));
+    expect(nextStep(tree, computeLocks(tree, true)).nextLessonId).toBe('a');
   });
 });

@@ -19,13 +19,16 @@ const test: StudentModuleTestView = {
     attempts: 0,
     bestPercent: null,
     passed: false,
+    triesLeft: null,
   })),
   progress: {
     moduleId: 'm1',
     isCompleted: false,
     requiredPractices: 4,
     passedRequiredPractices: 0,
+    mustRewatch: false,
   },
+  rewatchLessons: [],
   prevLessonId: 'l2',
   nextLessonId: null,
 };
@@ -60,5 +63,23 @@ describe('ModuleTestView', () => {
       'href',
       '/cabinet/courses/c1/lessons/l3',
     );
+  });
+
+  it('when the tries ran out it names the lessons to watch again and is closed', () => {
+    renderWithProviders(
+      <ModuleTestView
+        test={{
+          ...test,
+          progress: { ...test.progress, mustRewatch: true },
+          rewatchLessons: [{ id: 'l1', title: 'Birinchi dars' }],
+        }}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Urinishlar tugadi');
+    expect(screen.getByRole('link', { name: 'Birinchi dars' })).toHaveAttribute(
+      'href',
+      '/cabinet/courses/c1/lessons/l1',
+    );
+    expect(screen.queryByRole('link', { name: '1-amaliyot' })).toBeNull();
   });
 });

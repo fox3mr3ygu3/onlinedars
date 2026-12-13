@@ -99,6 +99,27 @@ test.describe('cabinet shell, dashboard, courses @smoke', () => {
     );
   });
 
+  test('a lesson counts as viewed only after its minimum watch time', async ({ page }) => {
+    const log = await mockApi(page, [
+      ...baseHandlers,
+      {
+        method: 'GET',
+        path: /^\/me\/lessons\/l2$/,
+        body: { ...lesson, progress: { ...lesson.progress, watchedSeconds: 0 } },
+      },
+      {
+        method: 'POST',
+        path: /^\/me\/lessons\/l2\/watch$/,
+        body: { watchedSeconds: 0, requiredSeconds: 480 },
+      },
+    ]);
+    await page.goto('/cabinet/courses/c1/lessons/l2');
+    await expect(page.getByTestId('watch-progress')).toContainText(/Yana 7:\d\d ko'ring/);
+    await expect(page.getByRole('button', { name: "Materialni ko'rdim" })).toHaveCount(0);
+    await expect(page.getByTestId('practice-p1').getByRole('link')).toHaveCount(0);
+    expect(log.calls.some((c) => c.path === '/me/lessons/l2/watch')).toBe(true);
+  });
+
   test('a 401 shows the login prompt', async ({ page }) => {
     await mockApi(page, [
       {

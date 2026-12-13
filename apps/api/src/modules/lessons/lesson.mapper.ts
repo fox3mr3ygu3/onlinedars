@@ -8,7 +8,7 @@ import {
 } from '../courses/content.utils';
 import { toMaterialView } from '../media/media-url';
 
-/** Prisma select for a lesson summary row incl. what the 4×6 counters need. */
+/** Prisma select for a lesson summary row incl. what the test counters need. */
 export const lessonSummarySelect = {
   id: true,
   moduleId: true,

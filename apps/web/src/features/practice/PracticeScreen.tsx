@@ -47,7 +47,12 @@ export function PracticeScreen({
       void queryClient.invalidateQueries({ queryKey: ownerKey });
       void queryClient.invalidateQueries({ queryKey: qk.course(courseId) });
       void queryClient.invalidateQueries({ queryKey: qk.dashboard });
-      void queryClient.invalidateQueries({ queryKey: qk.practice(practiceId) });
+      // After the last try the test is closed, so loading it again now would hide the result.
+      void queryClient.invalidateQueries({
+        queryKey: qk.practice(practiceId),
+        refetchType: res.mustRewatch ? 'none' : 'active',
+      });
+      if (res.mustRewatch) void queryClient.invalidateQueries({ queryKey: ['me', 'lesson'] });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -67,9 +72,18 @@ export function PracticeScreen({
                 {practice.description ? (
                   <p className="text-muted-foreground">{practice.description}</p>
                 ) : null}
-                {practice.attempts.length > 0 ? (
-                  <Pill icon={RotateCcw}>{t('attempts', { count: practice.attempts.length })}</Pill>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {practice.attempts.length > 0 ? (
+                    <Pill icon={RotateCcw}>
+                      {t('attempts', { count: practice.attempts.length })}
+                    </Pill>
+                  ) : null}
+                  {practice.triesLeft !== null && !result ? (
+                    <Pill tone={practice.triesLeft === 1 ? 'warning' : 'primary'}>
+                      {t('triesLeft', { count: practice.triesLeft })}
+                    </Pill>
+                  ) : null}
+                </div>
               </div>
             </header>
             {result ? (
@@ -79,15 +93,17 @@ export function PracticeScreen({
                 passScore={practice.passScore}
                 actions={
                   <>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setResult(null);
-                        setRound((r) => r + 1);
-                      }}
-                    >
-                      {t('result.retry')}
-                    </Button>
+                    {result.mustRewatch ? null : (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setResult(null);
+                          setRound((r) => r + 1);
+                        }}
+                      >
+                        {t('result.retry')}
+                      </Button>
+                    )}
                     <Button asChild>
                       <Link href={backHref}>
                         {isModuleTest ? t('backToTest') : t('result.backToLesson')}

@@ -172,6 +172,43 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     expect(res.body.code).toBe(ErrorCode.EXAM_LOCKED);
   });
 
+  /** Puts the minimum watch time on the clock, then finishes the lesson through the API. */
+  const watchLesson = async (lessonId: string) => {
+    const watchedSeconds = 60 * 60;
+    await prisma.lessonProgress.upsert({
+      where: { userId_lessonId: { userId: ids.s1, lessonId } },
+      create: { userId: ids.s1, lessonId, watchedSeconds },
+      update: { watchedSeconds },
+    });
+    return http.post(`/api/v1/me/lessons/${lessonId}/viewed`).set(auth('s1')).expect(200);
+  };
+
+  it('the test is closed and the lesson does not count before the minimum watch time', async () => {
+    const lesson = await http.get(`/api/v1/me/lessons/${lessonIds[0]}`).set(auth('s1')).expect(200);
+    // 75% of a 20-minute lesson.
+    expect(lesson.body.progress).toMatchObject({ watchedSeconds: 0, requiredSeconds: 15 * 60 });
+    const practice = await http
+      .get(`/api/v1/me/practices/${lesson.body.practices[0].id}`)
+      .set(auth('s1'))
+      .expect(403);
+    expect(practice.body.code).toBe(ErrorCode.WATCH_LESSON_FIRST);
+    const viewed = await http
+      .post(`/api/v1/me/lessons/${lessonIds[0]}/viewed`)
+      .set(auth('s1'))
+      .expect(409);
+    expect(viewed.body.code).toBe(ErrorCode.WATCH_TIME_NOT_REACHED);
+
+    // The server credits only the time that really passed.
+    const watch = (seconds: number) =>
+      http.post(`/api/v1/me/lessons/${lessonIds[0]}/watch`).set(auth('s1')).send({ seconds });
+    await watch(0).expect(200);
+    const cheat = await watch(300).expect(200);
+    expect(cheat.body.watchedSeconds).toBeLessThan(60);
+    await watch(100_000).expect(400);
+
+    await watchLesson(lessonIds[0]!);
+  });
+
   it('practice questions never contain correct answers', async () => {
     const lesson = await http.get(`/api/v1/me/lessons/${lessonIds[0]}`).set(auth('s1')).expect(200);
     expect(lesson.body.practices).toHaveLength(4);
@@ -199,7 +236,7 @@ describe.skipIf(!hasDb)('learning e2e', () => {
 
   it('completing every lesson (viewed + 4 practices) unlocks the next one and finally the exam', async () => {
     for (const [i, lessonId] of lessonIds.entries()) {
-      await http.post(`/api/v1/me/lessons/${lessonId}/viewed`).set(auth('s1')).expect(200);
+      await watchLesson(lessonId);
       const practices = await prisma.practice.findMany({
         where: { lessonId },
         include: { questions: { include: { options: optionSelect } } },

@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_TEST_TRIES } from '@onlinedars/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
@@ -11,6 +12,7 @@ import {
   Clock,
   Eye,
   Info,
+  RotateCcw,
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -22,9 +24,17 @@ import { learningApi } from '@/lib/api/learning';
 import type { StudentLessonView } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
 import { cabinetRoutes, nextStepHref, qk } from '../cabinet/routes';
-import { BackLink, IconTile, Pill, QueryBoundary, useErrorMessage } from '../cabinet/ui';
+import {
+  BackLink,
+  IconTile,
+  Pill,
+  ProgressBar,
+  QueryBoundary,
+  useErrorMessage,
+} from '../cabinet/ui';
 import { PracticeList } from '../practice/PracticeList';
 import { LessonMaterial } from './LessonMaterials';
+import { formatClock, useWatchTime } from './use-watch-time';
 
 /** Minimum time on the page before reaching the end of the material counts as "viewed". */
 export const AUTO_VIEW_DWELL_MS = 5_000;
@@ -49,7 +59,9 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const courseId = lesson.courseId;
-  const viewed = lesson.progress.materialViewed;
+  const { progress } = lesson;
+  const viewed = progress.materialViewed;
+  const { remaining, isEnough } = useWatchTime(lesson.id, progress, !viewed);
   const sentinel = useRef<HTMLDivElement>(null);
   const requested = useRef(false);
 
@@ -64,6 +76,7 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         void queryClient.invalidateQueries({ queryKey: qk.lesson(lesson.id) });
       }
       void queryClient.invalidateQueries({ queryKey: qk.course(courseId) });
+      void queryClient.invalidateQueries({ queryKey: qk.moduleTest(lesson.moduleId) });
       void queryClient.invalidateQueries({ queryKey: qk.dashboard });
     },
     onError: (e) => {
@@ -73,9 +86,10 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
   });
 
   const mark = markViewed.mutate;
-  // Auto-mark once the student reaches the end of the material after a short dwell time.
+  // Auto-mark once the student has watched long enough and reaches the end of the material.
   useEffect(() => {
-    if (viewed || typeof IntersectionObserver === 'undefined' || !sentinel.current) return;
+    if (viewed || !isEnough || typeof IntersectionObserver === 'undefined' || !sentinel.current)
+      return;
     const openedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const fire = () => {
@@ -94,9 +108,8 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
       io.disconnect();
       if (timer) clearTimeout(timer);
     };
-  }, [viewed, mark]);
+  }, [viewed, isEnough, mark]);
 
-  const { progress } = lesson;
   const hasTest = lesson.practices.length > 0;
   const next = nextStepHref(courseId, lesson);
   // A lesson made from one file opens on it; with several, the student picks.
@@ -138,6 +151,18 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         </div>
       </header>
 
+      {progress.mustRewatch ? (
+        <p
+          role="alert"
+          className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-50 p-4 font-medium text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <RotateCcw className="size-5 shrink-0" aria-hidden="true" />
+          {progress.isCompleted
+            ? t('rewatchModule')
+            : t('rewatchLesson', { tries: MAX_TEST_TRIES })}
+        </p>
+      ) : null}
+
       <section
         aria-labelledby="materials-title"
         className="bg-card shadow-soft space-y-6 rounded-2xl border p-4 sm:p-6"
@@ -165,6 +190,8 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
               <CheckCircle2 className="size-5" aria-hidden="true" />
               {t('viewed')}
             </p>
+          ) : !isEnough ? (
+            <WatchProgress remaining={remaining} required={progress.requiredSeconds} />
           ) : (
             <Button
               onClick={() => {
@@ -184,6 +211,7 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         <PracticeList
           practices={lesson.practices}
           progress={progress}
+          lockedHint={viewed ? undefined : t('practicesLocked')}
           hrefOf={(id) => cabinetRoutes.practice(courseId, lesson.id, id)}
         />
       ) : null}
@@ -232,5 +260,20 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         ) : null}
       </nav>
     </article>
+  );
+}
+
+/** Countdown to the minimum watch time; the "viewed" button takes its place at zero. */
+function WatchProgress({ remaining, required }: { remaining: number; required: number }) {
+  const t = useTranslations('lesson');
+  return (
+    <div className="w-full space-y-2" data-testid="watch-progress">
+      <p className="flex items-center gap-2 font-semibold tabular-nums">
+        <Clock className="text-primary size-5 shrink-0" aria-hidden="true" />
+        {t('watchLeft', { time: formatClock(remaining) })}
+      </p>
+      <ProgressBar value={((required - remaining) / required) * 100} label={t('watchTitle')} />
+      <p className="text-muted-foreground text-sm">{t('watchPaused')}</p>
+    </div>
   );
 }

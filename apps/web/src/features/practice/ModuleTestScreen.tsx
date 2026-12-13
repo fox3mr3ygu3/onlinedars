@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_TEST_TRIES } from '@onlinedars/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   Circle,
   CircleDot,
   Info,
+  RotateCcw,
   Trophy,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -60,9 +62,31 @@ export function ModuleTestView({ test }: { test: StudentModuleTestView }) {
         <p className="text-muted-foreground">{test.title}</p>
       </header>
 
+      {test.rewatchLessons.length > 0 ? (
+        <div
+          role="alert"
+          className="space-y-3 rounded-2xl border border-amber-500/40 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <p className="font-medium">{t('rewatchLessons', { tries: MAX_TEST_TRIES })}</p>
+          <ul className="flex flex-wrap gap-2">
+            {test.rewatchLessons.map((l) => (
+              <li key={l.id}>
+                <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal">
+                  <Link href={cabinetRoutes.lesson(courseId, l.id)}>
+                    <RotateCcw aria-hidden="true" />
+                    {l.title}
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <PracticeList
         practices={test.practices}
         progress={progress}
+        lockedHint={progress.mustRewatch ? t('practicesLocked') : undefined}
         hrefOf={(id) => cabinetRoutes.moduleTestPractice(courseId, test.moduleId, id)}
       />
 

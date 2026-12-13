@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import type { CourseLanguage, ExamAttemptStatus, QuestionType } from '../enums';
+import { MAX_WATCH_REPORT_SECONDS } from '../constants';
 import { fullNameSchema, passwordSchema } from './auth';
 import { idSchema, paginationQuerySchema } from './common';
 import { emailSchema, phoneSchema, usernameSchema } from './identity';
@@ -95,6 +96,7 @@ export interface LessonNode {
   materialViewed: boolean;
   isCompleted: boolean;
   completedAt: string | null;
+  mustRewatch: boolean;
   practicesTotal: number;
   practicesPassed: number;
 }
@@ -117,6 +119,7 @@ export interface ModuleTestNode {
   isLocked: boolean;
   /** Every required practice is passed. */
   isCompleted: boolean;
+  mustRewatch: boolean;
   practicesTotal: number;
   practicesPassed: number;
 }
@@ -186,15 +189,34 @@ export interface PracticeSummary {
   attempts: number;
   bestPercent: number | null;
   passed: boolean;
+  /** Failed tries left before a rewatch; null when there is no limit (passed or optional). */
+  triesLeft: number | null;
 }
 
 export interface LessonProgressState {
   lessonId: string;
+  /** Watched for long enough; false again while the lesson must be rewatched. */
   materialViewed: boolean;
   isCompleted: boolean;
   completedAt: string | null;
   requiredPractices: number;
   passedRequiredPractices: number;
+  /** The tries of a test ran out: watch the lesson again to get new ones. */
+  mustRewatch: boolean;
+  watchedSeconds: number;
+  /** Minimum watch time; 0 when the lesson has no length. */
+  requiredSeconds: number;
+}
+
+/** POST /me/lessons/:lessonId/watch: seconds the page was open since the last report. */
+export const lessonWatchSchema = z.object({
+  seconds: z.number().int().min(0).max(MAX_WATCH_REPORT_SECONDS),
+});
+export type LessonWatchInput = z.infer<typeof lessonWatchSchema>;
+
+export interface LessonWatchResult {
+  watchedSeconds: number;
+  requiredSeconds: number;
 }
 
 export interface StudentLessonView {
@@ -221,6 +243,8 @@ export interface StudentModuleTestView {
   title: string;
   practices: PracticeSummary[];
   progress: ModuleTestState;
+  /** Lessons to watch again before the test opens for new tries. */
+  rewatchLessons: { id: string; title: string }[];
   prevLessonId: string | null;
   /** First lesson after the module, once it is open. */
   nextLessonId: string | null;
@@ -231,6 +255,8 @@ export interface ModuleTestState {
   isCompleted: boolean;
   requiredPractices: number;
   passedRequiredPractices: number;
+  /** The tries ran out: the module's lessons must be watched again. */
+  mustRewatch: boolean;
 }
 
 export interface LessonViewedResult {
@@ -252,6 +278,7 @@ export interface StudentPracticeView {
   isRequired: boolean;
   questions: PublicQuestion[];
   attempts: PracticeAttemptSummary[];
+  triesLeft: number | null;
 }
 
 export interface PracticeAttemptSummary {
@@ -293,6 +320,9 @@ export interface PracticeResult {
   /** Progress of the lesson or of the module test the practice belongs to. */
   lesson: LessonProgressState | null;
   moduleTest: ModuleTestState | null;
+  triesLeft: number | null;
+  /** This was the last try: watch the lesson (or the module's lessons) again. */
+  mustRewatch: boolean;
   course: CourseProgress;
 }
 

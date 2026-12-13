@@ -15,6 +15,7 @@ import {
   Lock,
   type LucideIcon,
   Play,
+  RotateCcw,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -183,11 +184,13 @@ function LessonRow({
   const locked = l.isLocked || moduleLocked;
   const status = locked
     ? 'locked'
-    : l.isCompleted
-      ? 'completed'
-      : l.materialViewed || l.practicesPassed > 0
-        ? 'inProgress'
-        : 'notStarted';
+    : l.mustRewatch
+      ? 'rewatch'
+      : l.isCompleted
+        ? 'completed'
+        : l.materialViewed || l.practicesPassed > 0
+          ? 'inProgress'
+          : 'notStarted';
   return (
     <ProgramRow
       testId={`lesson-${l.id}`}
@@ -220,14 +223,17 @@ function ModuleTestRow({
     ? 'locked'
     : test.isCompleted
       ? 'completed'
-      : test.practicesPassed > 0
-        ? 'inProgress'
-        : 'notStarted';
+      : test.mustRewatch
+        ? 'rewatch'
+        : test.practicesPassed > 0
+          ? 'inProgress'
+          : 'notStarted';
   return (
     <ProgramRow
       testId={`module-test-${moduleId}`}
       title={t('moduleTest')}
       status={status}
+      statusText={test.mustRewatch ? t('rewatchForTest') : undefined}
       notStartedIcon={ListChecks}
       href={cabinetRoutes.moduleTest(courseId, moduleId)}
       lockedHint={t('moduleTestLockedHint')}
@@ -237,13 +243,14 @@ function ModuleTestRow({
   );
 }
 
-type RowStatus = 'locked' | 'completed' | 'inProgress' | 'notStarted';
+type RowStatus = 'locked' | 'rewatch' | 'completed' | 'inProgress' | 'notStarted';
 
 /** One line of a module: a link while it is open, plain text with a hint while it is locked. */
 function ProgramRow({
   testId,
   title,
   status,
+  statusText,
   notStartedIcon = Circle,
   href,
   lockedHint,
@@ -252,6 +259,8 @@ function ProgramRow({
   testId: string;
   title: string;
   status: RowStatus;
+  /** Replaces the usual name of the status. */
+  statusText?: string;
   notStartedIcon?: LucideIcon;
   href: string;
   lockedHint: string;
@@ -261,6 +270,7 @@ function ProgramRow({
   const locked = status === 'locked';
   const Icon = {
     locked: Lock,
+    rewatch: RotateCcw,
     completed: CheckCircle2,
     inProgress: CircleDot,
     notStarted: notStartedIcon,
@@ -276,6 +286,8 @@ function ProgramRow({
             'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200',
           status === 'inProgress' && 'bg-primary/10 text-primary',
           status === 'notStarted' && 'bg-tint text-muted-foreground',
+          status === 'rewatch' &&
+            'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200',
           status === 'locked' && 'bg-muted text-muted-foreground',
         )}
       >
@@ -289,9 +301,10 @@ function ProgramRow({
               'font-semibold',
               status === 'completed' && 'text-emerald-700 dark:text-emerald-300',
               status === 'inProgress' && 'text-primary',
+              status === 'rewatch' && 'text-amber-700 dark:text-amber-300',
             )}
           >
-            {t(status)}
+            {statusText ?? t(status)}
           </span>
           {children}
         </span>

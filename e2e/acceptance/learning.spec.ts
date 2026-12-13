@@ -35,7 +35,7 @@ test.describe('learning, exam and certificate @fullstack', () => {
     baseURL,
     request,
   }) => {
-    // ── content: 2 lessons (4×6 each), an exam with 3 questions, published ──
+    // ── content: 2 lessons with a test each, an exam with 3 questions, published ──
     const admin = await loginApi(request, ADMIN);
     const course = await createCourse(request, admin);
     const mod = await createModule(request, admin, course.id);

@@ -20,7 +20,7 @@ export class QuestionsController {
   }
 
   @Post('practices/:id/questions')
-  @ApiOperation({ summary: 'Add a question; 409 PRACTICE_QUESTION_LIMIT when it has 6' })
+  @ApiOperation({ summary: 'Add a question' })
   create(@Param('id') practiceId: string, @Body() dto: QuestionInputDto): Promise<AdminQuestion> {
     return this.questions.create(practiceId, dto);
   }

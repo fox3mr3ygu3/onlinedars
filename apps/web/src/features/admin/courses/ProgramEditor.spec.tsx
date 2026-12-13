@@ -396,11 +396,10 @@ describe('ProgramEditor', () => {
     ).toBeInTheDocument();
   });
 
-  it('tests: "add" while empty, a counter while incomplete, a checkbox once complete', async () => {
+  it('tests: "add" while empty, a checkbox once there are questions', async () => {
     const user = userEvent.setup();
     const data = modules();
-    Object.assign(data[0]!.lessons[1]!, { questionCount: 7 });
-    Object.assign(data[0]!, { questionCount: 24, ready: true, testEnabled: false });
+    Object.assign(data[0]!, { questionCount: 1, ready: true, testEnabled: false });
     api.listModules.mockResolvedValue(data);
     renderAdmin(<ProgramEditor courseId="c1" />);
     await moduleRows();
@@ -408,7 +407,6 @@ describe('ProgramEditor', () => {
       'href',
       '/admin/lessons/a/practices',
     );
-    expect(screen.getByRole('link', { name: 'Test 7/24: Dars B' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: "Test qo'shish: Ikkinchi" })).toHaveAttribute(
       'href',
       '/admin/modules/m2/test',

@@ -1,6 +1,6 @@
 # OnlineDars
 
-Online learning platform: courses → modules → lessons, optional tests (4 practices × 6 questions), a final exam
+Online learning platform: courses → modules → lessons, optional tests, a final exam
 and a verifiable PDF certificate. Business rules: [`CLAUDE.md`](CLAUDE.md). Spec (Uzbek):
 [`docs/SPEC_uz.txt`](docs/SPEC_uz.txt). Stack: [`.claude/skills/onlinedars-stack/SKILL.md`](.claude/skills/onlinedars-stack/SKILL.md).
 

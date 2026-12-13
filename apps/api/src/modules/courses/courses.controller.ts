@@ -94,7 +94,7 @@ export class AdminCoursesController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Course with modules, lessons and 4×6 readiness per lesson' })
+  @ApiOperation({ summary: 'Course with modules, lessons and test counters' })
   get(@Param('id') id: string): Promise<AdminCourseDetail> {
     return this.courses.get(id);
   }

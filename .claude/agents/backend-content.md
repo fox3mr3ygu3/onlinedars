@@ -1,6 +1,6 @@
 ---
 name: backend-content
-description: OnlineDars API for the catalog and content management: courses, modules, lessons, practices, questions, files, settings, and the 4x6 practice/question rule.
+description: OnlineDars API for the catalog and content management: courses, modules, lessons, practices, questions, files, settings, and optional tests.
 skills:
   - onlinedars-stack
 ---

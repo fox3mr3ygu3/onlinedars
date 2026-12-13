@@ -5,7 +5,7 @@ import { AppException } from '../../common/errors/app.exception';
 import {
   assertSamePermutation,
   computeCompleteness,
-  disableTestIfEnabled,
+  disableTestIfEmpty,
   listOf,
   nextPosition,
   rethrowContentError,
@@ -26,26 +26,17 @@ const practices = (counts: number[]) =>
     _count: { questions: n },
   }));
 
-describe('triggerErrorCode (DB 4×6 triggers → ErrorCode)', () => {
-  it.each([
-    [
-      'LESSON_PRACTICE_LIMIT',
-      'db error: ERROR: LESSON_PRACTICE_LIMIT: lesson c1 already has 4 practices',
-    ],
-    [
-      'PRACTICE_QUESTION_LIMIT',
-      'ERROR: PRACTICE_QUESTION_LIMIT: practice c2 already has 6 questions',
-    ],
-    ['TEST_INCOMPLETE', 'TEST_INCOMPLETE: test of Lesson c3 needs 4 practices x 6 questions'],
-  ])('maps %s from an unknown request error', (code, message) => {
-    expect(triggerErrorCode(unknown(message))).toBe(code);
+describe('triggerErrorCode (DB triggers → ErrorCode)', () => {
+  it('maps the trigger message of an unknown request error', () => {
+    const message = 'db error: ERROR: TEST_INCOMPLETE: test of Lesson c3 has no questions';
+    expect(triggerErrorCode(unknown(message))).toBe(ErrorCode.TEST_INCOMPLETE);
   });
 
   it('reads the database message from a known error meta (P2010 raw query failed)', () => {
     const e = known('P2010', 'Raw query failed', {
-      message: 'ERROR: LESSON_PRACTICE_LIMIT: lesson x already has 4 practices',
+      message: 'ERROR: TEST_INCOMPLETE: test of Module x has no questions',
     });
-    expect(triggerErrorCode(e)).toBe(ErrorCode.LESSON_PRACTICE_LIMIT);
+    expect(triggerErrorCode(e)).toBe(ErrorCode.TEST_INCOMPLETE);
   });
 
   it('ignores unrelated errors', () => {
@@ -57,10 +48,10 @@ describe('triggerErrorCode (DB 4×6 triggers → ErrorCode)', () => {
 describe('rethrowContentError', () => {
   it('turns a trigger violation into 409 with the same code', async () => {
     const e = await errorOf(() =>
-      rethrowContentError(unknown('PRACTICE_QUESTION_LIMIT: practice p already has 6 questions')),
+      rethrowContentError(unknown('TEST_INCOMPLETE: test of Lesson p has no questions')),
     );
     expect(e).toBeInstanceOf(AppException);
-    expect(e.code).toBe(ErrorCode.PRACTICE_QUESTION_LIMIT);
+    expect(e.code).toBe(ErrorCode.TEST_INCOMPLETE);
     expect(e.getStatus?.()).toBe(409);
   });
 
@@ -92,39 +83,32 @@ describe('rethrowContentError', () => {
   });
 });
 
-describe('computeCompleteness (4×6 rule)', () => {
-  it('is ready only with exactly 4 practices × 6 questions', () => {
+describe('computeCompleteness (size of a test)', () => {
+  it.each([
+    [[], 0, false],
+    [[0, 0], 0, false],
+    [[1], 1, true],
+    [[3, 0, 25], 28, true],
+  ])('%j: %d questions, ready %s', (counts, totalQuestions, ready) => {
     const c = computeCompleteness(
       { lessonId: 'l1' },
-      { testEnabled: false, practices: practices([6, 6, 6, 6]) },
+      { testEnabled: false, practices: practices(counts) },
     );
     expect(c).toMatchObject({
       lessonId: 'l1',
       moduleId: null,
-      practices: 4,
-      required: 4,
-      questionsRequired: 6,
-      totalQuestions: 24,
-      ready: true,
+      practices: counts.length,
+      totalQuestions,
+      ready,
     });
-    expect(c.questionsPerPractice.every((p) => p.ready && p.required === 6)).toBe(true);
-  });
-
-  it.each([[[6, 6, 6]], [[6, 6, 6, 5]], [[]], [[6, 6, 6, 0]]])('is not ready for %j', (counts) => {
-    const c = computeCompleteness(
-      { lessonId: 'l' },
-      { testEnabled: false, practices: practices(counts) },
-    );
-    expect(c.ready).toBe(false);
-    expect(c.practices).toBe(counts.length);
   });
 
   it('reports per-practice counters in position order', () => {
     const rows = practices([6, 3]).reverse();
     const c = computeCompleteness({ moduleId: 'm' }, { testEnabled: true, practices: rows });
-    expect(c.questionsPerPractice.map((p) => [p.position, p.questions, p.ready])).toEqual([
-      [1, 6, true],
-      [2, 3, false],
+    expect(c.questionsPerPractice.map((p) => [p.position, p.questions])).toEqual([
+      [1, 6],
+      [2, 3],
     ]);
     expect(c).toMatchObject({ lessonId: null, moduleId: 'm', testEnabled: true });
   });
@@ -153,23 +137,36 @@ describe('small helpers', () => {
     expect(listOf([1, 2])).toEqual({ items: [1, 2], total: 2, page: 1, pageSize: 2 });
   });
 
-  it('disableTestIfEnabled only touches a test that is on, of the practice owner', async () => {
+  it('disableTestIfEmpty only touches a live test without questions, of the practice owner', async () => {
     const prisma = createPrismaMock();
+    prisma.question.count.mockResolvedValue(0);
     prisma.lesson.updateMany.mockResolvedValueOnce({ count: 1 });
-    expect(await disableTestIfEnabled(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
       true,
     );
     expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
       where: { id: 'l1', testEnabled: true },
       data: { testEnabled: false },
     });
+    // Nobody has to rewatch a lesson for a test that is gone.
+    expect(prisma.lessonProgress.updateMany).toHaveBeenCalledWith({
+      where: { lessonId: 'l1', rewatchFrom: { not: null } },
+      data: { rewatchFrom: null },
+    });
     prisma.module.updateMany.mockResolvedValueOnce({ count: 0 });
-    expect(await disableTestIfEnabled(prisma as never, { lessonId: null, moduleId: 'm1' })).toBe(
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: null, moduleId: 'm1' })).toBe(
       false,
     );
     expect(prisma.module.updateMany).toHaveBeenCalledWith({
       where: { id: 'm1', testEnabled: true },
       data: { testEnabled: false },
     });
+
+    prisma.lesson.updateMany.mockClear();
+    prisma.question.count.mockResolvedValue(1);
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+      false,
+    );
+    expect(prisma.lesson.updateMany).not.toHaveBeenCalled();
   });
 });

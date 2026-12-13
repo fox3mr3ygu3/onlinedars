@@ -263,7 +263,7 @@ model Module {
   title       String
   description String?
   position    Int
-  /// The test at the end of the module is on: it must be finished to go on (4 × 6 complete).
+  /// The test at the end of the module is on: it must be finished to go on.
   testEnabled Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -288,7 +288,7 @@ model Lesson {
   /// Free preview: visitors can open this lesson's materials before enrolling (no practices, no progress).
   isPreview       Boolean   @default(false)
   isPublished     Boolean   @default(false)
-  /// The lesson's test is on: students see it and must finish it (4 × 6 complete).
+  /// The lesson's test is on: students see it and must finish it.
   testEnabled     Boolean   @default(false)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
@@ -327,7 +327,7 @@ model LessonMaterial {
 }
 
 /// Part of a lesson's test or of a module's test (exactly one owner, CHECK constraint).
-/// Exactly 4 per test (max enforced by trigger `practice_limit_per_lesson`).
+/// Admins decide how many there are; one without questions is not shown to students.
 model Practice {
   id          String   @id @default(cuid())
   lessonId    String?
@@ -422,6 +422,11 @@ model LessonProgress {
   lessonId         String
   materialViewedAt DateTime?
   completedAt      DateTime?
+  /// Time the lesson page was open, credited by the server; restarts when it must be rewatched.
+  watchedSeconds   Int       @default(0)
+  lastWatchAt      DateTime?
+  /// Set when the tries of a test ran out: the lesson must be watched again first.
+  rewatchFrom      DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -443,6 +448,8 @@ model PracticeAttempt {
   passed       Boolean   @default(false)
   startedAt    DateTime  @default(now())
   submittedAt  DateTime?
+  /// No longer counts as one of the 3 tries (used up before a rewatch).
+  triesReset   Boolean   @default(false)
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   practice Practice         @relation(fields: [practiceId], references: [id], onDelete: Cascade)

@@ -18,11 +18,3 @@ export function ownerOf(p: Pick<AdminPractice, 'lessonId' | 'moduleId'>): TestOw
 export function testHref(o: TestOwner): string {
   return o.kind === 'modules' ? `/admin/modules/${o.id}/test` : `/admin/lessons/${o.id}/practices`;
 }
-
-export type TestState = 'none' | 'started' | 'ready';
-
-/** How far a test is: no questions yet, some, or all 24 (it can be switched on). */
-export function testState(x: { questionCount?: number; ready?: boolean }): TestState {
-  if (x.ready) return 'ready';
-  return (x.questionCount ?? 0) > 0 ? 'started' : 'none';
-}

@@ -15,12 +15,16 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 - A test can be put at the end of a module. Students finish it to open the next module, and it counts towards the course progress and the final exam.
 - Course program: publish a lesson, or all lessons of a module, with a checkbox, without opening the lesson.
 
+- A test has 3 tries. A student who fails all 3 must watch the lesson again (for a module test: the lessons of the module) and then gets 3 new tries. Tests with a pass score of 0 % accept any submission, so they are not limited.
+- Minimum watch time: a lesson counts as watched after 75 % of its length (23 of 30 minutes). The lesson page shows the time left, and the test opens after it. Lessons without a length have no minimum.
+
 ### Changed
 
-- Tests are optional: a lesson can be published without one and is then completed by viewing it. A test still has 4 practices × 6 questions and can be switched on and off. Existing tests stay on.
+- Tests are optional: a lesson can be published without one and is then completed by viewing it. Tests can be switched on and off; existing ones stay on.
+- A test can have any number of practices and questions instead of exactly 4 × 6. New tests start with a pass score of 70 %.
 - A course can be published while some of its lessons are drafts. Students see only published lessons.
 - Lessons added to a published course do not lock anything a student has already opened or finished.
-- Deleting a question of a live test switches the test off instead of unpublishing the lesson.
+- Deleting the last question of a live test switches the test off instead of unpublishing the lesson.
 
 ## [1.4.0] - 2026-12-13
 

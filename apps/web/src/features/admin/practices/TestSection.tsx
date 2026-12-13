@@ -1,6 +1,6 @@
 'use client';
 
-import { PRACTICES_PER_LESSON, practiceInputSchema } from '@onlinedars/shared';
+import { DEFAULT_PASS_SCORE, MAX_TEST_TRIES, practiceInputSchema } from '@onlinedars/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -29,7 +29,6 @@ import {
   Section,
   Textarea,
 } from '../common/ui';
-import { testQuestionTotals } from './completeness';
 import { PracticesBoard } from './PracticesBoard';
 import { testKeys } from './testOwner';
 
@@ -46,7 +45,7 @@ const toPracticeInput = (v: PracticeForm) => ({
   passScore: v.passScore === '' ? 0 : Number(v.passScore),
 });
 
-/** The optional test of a lesson or a module: create it, fill its practices, switch it on. */
+/** The optional test of a lesson or a module: create it, add questions, switch it on. */
 export function TestSection({ owner }: { owner: TestOwner }) {
   const t = useTranslations('admin');
   const vmsg = useValidationMessage();
@@ -64,15 +63,12 @@ export function TestSection({ owner }: { owner: TestOwner }) {
   const refresh = () => qc.invalidateQueries({ queryKey: testKeys.all(owner) });
 
   const create = useMutation({
-    mutationFn: async () => {
-      for (let n = 1; n <= PRACTICES_PER_LESSON; n++) {
-        await createPractice(owner, {
-          title: t('practices.autoTitle', { n }),
-          isRequired: true,
-          passScore: 0,
-        });
-      }
-    },
+    mutationFn: () =>
+      createPractice(owner, {
+        title: t('practices.autoTitle', { n: 1 }),
+        isRequired: true,
+        passScore: DEFAULT_PASS_SCORE,
+      }),
     onError: (e) => toast.error(errMsg(e)),
     onSettled: refresh,
   });
@@ -136,7 +132,7 @@ export function TestSection({ owner }: { owner: TestOwner }) {
           title: t('practices.autoTitle', { n: practices.data.length + 1 }),
           description: '',
           isRequired: true,
-          passScore: '0',
+          passScore: String(DEFAULT_PASS_SCORE),
         }}
         toInput={toPracticeInput}
         onSubmit={async (input) => {
@@ -173,7 +169,7 @@ export function TestSection({ owner }: { owner: TestOwner }) {
   );
 }
 
-/** On/off for students; "on" waits until the server reports that all 4 × 6 questions are there. */
+/** On/off for students; it can be on once the test has a question. */
 export function TestSwitch({
   owner,
   completeness,
@@ -192,13 +188,15 @@ export function TestSwitch({
       title={t('tests.title')}
       actions={
         <Badge tone={ready ? 'success' : 'warning'} data-testid="test-total">
-          {t('practices.testTotal', testQuestionTotals(completeness))}
+          {t('practices.questionCount', { count: completeness.totalQuestions })}
         </Badge>
       }
     >
       <CheckboxField
         label={<span className="font-semibold">{t('tests.enable')}</span>}
-        hint={ready ? t(`tests.hint.${owner.kind}`) : t('tests.notReady')}
+        hint={
+          ready ? t(`tests.hint.${owner.kind}`, { tries: MAX_TEST_TRIES }) : t('tests.notReady')
+        }
         checked={testEnabled}
         disabled={pending || (!ready && !testEnabled)}
         onChange={(e) => onToggle(e.target.checked)}

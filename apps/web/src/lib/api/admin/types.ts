@@ -70,7 +70,7 @@ export interface AdminModule {
   position: number;
   /** GET /admin/courses/:id/modules includes each module's lessons. */
   lessons?: AdminLesson[];
-  /** 4×6 counters of the test at the end of the module, sent with GET responses. */
+  /** Counters of the test at the end of the module, sent with GET responses. */
   practiceCount?: number;
   questionCount?: number;
   /** The test has all its questions, so it can be switched on. */
@@ -91,7 +91,7 @@ export interface AdminLesson {
   /** Free preview: visitors can open the materials before enrolling. */
   isPreview?: boolean;
   isPublished: boolean;
-  /** 4×6 counters, sent with lesson lists. */
+  /** Test counters, sent with lesson lists. */
   practiceCount?: number;
   questionCount?: number;
   ready?: boolean;
@@ -156,7 +156,7 @@ export interface AdminQuestion {
   options: AdminQuestionOption[];
 }
 
-/** 4×6 counters of a test and whether it is switched on. */
+/** Size of a test and whether it is switched on. */
 export type Completeness = TestCompletenessResponse;
 
 /** DELETE of a practice or question: `testDisabled` = the test was on and had to be switched off. */

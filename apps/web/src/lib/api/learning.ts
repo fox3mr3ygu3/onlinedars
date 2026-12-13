@@ -7,6 +7,7 @@ import type {
   ExamAttemptView,
   ExamSubmitResult,
   LessonViewedResult,
+  LessonWatchResult,
   PracticeResult,
   StudentCertificateItem,
   StudentCourseItem,
@@ -38,6 +39,12 @@ export const learningApi = {
   course: (courseId: string) => studentFetch<StudentCourseTree>(`/me/courses/${enc(courseId)}`),
 
   lesson: (lessonId: string) => studentFetch<StudentLessonView>(`/me/lessons/${enc(lessonId)}`),
+
+  watch: (lessonId: string, seconds: number) =>
+    studentFetch<LessonWatchResult>(`/me/lessons/${enc(lessonId)}/watch`, {
+      method: 'POST',
+      body: { seconds },
+    }),
 
   markViewed: (lessonId: string) =>
     studentFetch<LessonViewedResult>(`/me/lessons/${enc(lessonId)}/viewed`, { method: 'POST' }),

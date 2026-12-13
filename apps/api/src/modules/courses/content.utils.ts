@@ -1,25 +1,15 @@
 /**
  * Helpers shared by the content modules (courses, modules, lessons, practices, questions,
  * directions, teachers, faq): Prisma/DB-trigger error mapping, list envelopes, reorder checks,
- * and the 4×6 completeness calculation.
+ * and the counters of a test.
  */
 import { HttpStatus } from '@nestjs/common';
-import {
-  ErrorCode,
-  type Paginated,
-  PRACTICES_PER_LESSON,
-  QUESTIONS_PER_PRACTICE,
-  type TestCompletenessResponse,
-} from '@onlinedars/shared';
+import { ErrorCode, type Paginated, type TestCompletenessResponse } from '@onlinedars/shared';
 import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 
-/** Error codes raised by the 4×6 triggers (migrations 0001 and 0010; message prefix). */
-const TRIGGER_CODES = [
-  ErrorCode.LESSON_PRACTICE_LIMIT,
-  ErrorCode.PRACTICE_QUESTION_LIMIT,
-  ErrorCode.TEST_INCOMPLETE,
-] as const;
+/** Error codes raised by DB triggers (migration 0011; message prefix). */
+const TRIGGER_CODES = [ErrorCode.TEST_INCOMPLETE] as const;
 
 function errorText(e: unknown): string {
   if (!e || typeof e !== 'object') return '';
@@ -35,7 +25,7 @@ function errorText(e: unknown): string {
 }
 
 /**
- * Maps a Postgres `check_violation` raised by a 4×6 trigger to its ErrorCode, or null.
+ * Maps a Postgres `check_violation` raised by a content trigger to its ErrorCode, or null.
  * Prisma surfaces trigger errors as Known/Unknown request errors whose message contains
  * the RAISE text, e.g. "LESSON_PRACTICE_LIMIT: lesson … already has 4 practices".
  */
@@ -50,7 +40,7 @@ export function triggerErrorCode(e: unknown): (typeof TRIGGER_CODES)[number] | n
 
 /**
  * Converts known database errors into AppExceptions and rethrows everything else unchanged.
- * - 4×6 trigger violations → 409 with the same ErrorCode
+ * - trigger violations → 409 with the same ErrorCode
  * - P2002 unique violation on `slug` → 409 SLUG_TAKEN, other unique → 409 CONFLICT
  * - P2025 record not found → 404 NOT_FOUND
  * - P2003 foreign key → 400 VALIDATION_FAILED (e.g. unknown directionId)
@@ -126,7 +116,7 @@ export interface PracticeCountRow {
 /** A test belongs to a lesson or stands at the end of a module. */
 export type TestOwner = { lessonId: string } | { moduleId: string };
 
-/** The 4×6 rule as data: exactly 4 practices, each with exactly 6 questions. */
+/** The size of a test; it can be switched on as soon as it has a question. */
 export function computeCompleteness(
   owner: TestOwner,
   test: { testEnabled: boolean; practices: PracticeCountRow[] },
@@ -137,19 +127,16 @@ export function computeCompleteness(
     title: p.title,
     position: p.position,
     questions: p._count.questions,
-    required: QUESTIONS_PER_PRACTICE,
-    ready: p._count.questions === QUESTIONS_PER_PRACTICE,
   }));
+  const totalQuestions = questionsPerPractice.reduce((s, p) => s + p.questions, 0);
   return {
     lessonId: 'lessonId' in owner ? owner.lessonId : null,
     moduleId: 'moduleId' in owner ? owner.moduleId : null,
     testEnabled: test.testEnabled,
     practices: practices.length,
-    required: PRACTICES_PER_LESSON,
-    questionsRequired: QUESTIONS_PER_PRACTICE,
     questionsPerPractice,
-    totalQuestions: questionsPerPractice.reduce((s, p) => s + p.questions, 0),
-    ready: practices.length === PRACTICES_PER_LESSON && questionsPerPractice.every((p) => p.ready),
+    totalQuestions,
+    ready: totalQuestions > 0,
   };
 }
 
@@ -163,25 +150,46 @@ export const testCountsSelect = {
 } satisfies Prisma.LessonSelect & Prisma.ModuleSelect;
 
 /**
- * Removing a practice/question breaks 4×6, so a test that is on is switched off in the same
- * transaction (the DB triggers don't cover deletes); the lesson itself stays published.
- * Returns true if the test was on.
+ * A live test that just lost its last question is switched off in the same transaction (the DB
+ * trigger doesn't cover deletes); the lesson itself stays published. Returns true if it was on.
  */
-export async function disableTestIfEnabled(
+export async function disableTestIfEmpty(
   tx: Prisma.TransactionClient,
   practice: { lessonId: string | null; moduleId: string | null },
 ): Promise<boolean> {
+  const owner: TestOwner = practice.lessonId
+    ? { lessonId: practice.lessonId }
+    : { moduleId: practice.moduleId! };
+  if ((await tx.question.count({ where: { practice: owner } })) > 0) return false;
   const data = { testEnabled: false };
-  const { count } = practice.lessonId
-    ? await tx.lesson.updateMany({ where: { id: practice.lessonId, testEnabled: true }, data })
-    : await tx.module.updateMany({ where: { id: practice.moduleId!, testEnabled: true }, data });
+  const { count } =
+    'lessonId' in owner
+      ? await tx.lesson.updateMany({ where: { id: owner.lessonId, testEnabled: true }, data })
+      : await tx.module.updateMany({ where: { id: owner.moduleId, testEnabled: true }, data });
+  if (count > 0) await cancelRewatch(tx, owner);
   return count > 0;
+}
+
+/** A test that is switched off must not keep students rewatching lessons for it. */
+export async function cancelRewatch(tx: Prisma.TransactionClient, owner: TestOwner): Promise<void> {
+  await tx.lessonProgress.updateMany({
+    where:
+      'lessonId' in owner
+        ? { lessonId: owner.lessonId, rewatchFrom: { not: null } }
+        : // A lesson that is not complete is being rewatched for its own test.
+          {
+            lesson: { moduleId: owner.moduleId },
+            completedAt: { not: null },
+            rewatchFrom: { not: null },
+          },
+    data: { rewatchFrom: null },
+  });
 }
 
 /** Response of DELETE on a practice or question. */
 export interface ContentDeleteResult {
   deleted: true;
-  /** True when the test was on and has been switched off because 4×6 broke. */
+  /** True when the test was on and has been switched off because it has no questions left. */
   testDisabled: boolean;
 }
 

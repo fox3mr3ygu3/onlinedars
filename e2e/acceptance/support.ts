@@ -239,10 +239,11 @@ export async function addPractice(
   ownerId: string,
   n: number,
   kind: TestOwnerKind = 'lessons',
+  passScore = 0,
 ) {
   return call<{ id: string }>(request, 'POST', `/admin/${kind}/${ownerId}/practices`, {
     token,
-    data: { title: `E2E amaliyot ${n}` },
+    data: { title: `E2E amaliyot ${n}`, passScore },
     expect: 201,
   });
 }
@@ -260,7 +261,7 @@ export async function addQuestion(
   });
 }
 
-/** Fills the test of a lesson (or module) up to exactly 4 practices × 6 questions (skips what already exists). */
+/** Fills the test of a lesson (or module) up to 4 practices × 6 questions (skips what already exists). */
 export async function completeTest(
   request: APIRequestContext,
   token: string,
@@ -282,7 +283,7 @@ export async function completeTest(
   return practices.map((p) => p.id);
 }
 
-/** Switches on the test of a lesson or module (it needs all its 4×6 questions). */
+/** Switches on the test of a lesson or module (it needs a question). */
 export async function enableTest(
   request: APIRequestContext,
   token: string,

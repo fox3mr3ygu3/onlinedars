@@ -4,12 +4,22 @@
  */
 export const PLATFORM_NAME = "SINO TA'LIM VA TIBBIYOT AKADEMIYASI";
 
-/** Hard business rule: a test (of a lesson or of a module; tests are optional) is exactly 4 practices. */
-export const PRACTICES_PER_LESSON = 4;
-/** Hard business rule: every practice has exactly 6 questions. */
-export const QUESTIONS_PER_PRACTICE = 6;
-/** 4 × 6 = 24 questions per test. */
-export const QUESTIONS_PER_TEST = PRACTICES_PER_LESSON * QUESTIONS_PER_PRACTICE;
+/** Admins decide the size of a test; this only keeps one page and one submission reasonable. */
+export const MAX_QUESTIONS_PER_PRACTICE = 200;
+/** Pass score a new test starts with; the admin can change it. */
+export const DEFAULT_PASS_SCORE = 70;
+/** Failed tries before the student has to watch the lesson (or the whole module) again. */
+export const MAX_TEST_TRIES = 3;
+
+/** Share of a lesson's length a student has to spend on it before it counts as watched. */
+export const MIN_WATCH_RATIO = 0.75;
+/** Most seconds one watch report may add. */
+export const MAX_WATCH_REPORT_SECONDS = 300;
+
+/** Minimum watch time in seconds, rounded up to whole minutes: 30 min → 23 min. 0 = no minimum. */
+export function requiredWatchSeconds(durationMinutes: number | null | undefined): number {
+  return durationMinutes ? Math.ceil(durationMinutes * MIN_WATCH_RATIO) * 60 : 0;
+}
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_DAYS = 30;
