@@ -34,6 +34,8 @@ function courseRow(sequentialUnlock = true) {
         title: 'M1',
         description: null,
         position: 1,
+        testEnabled: false,
+        practices: [] as { id: string; isRequired: boolean }[],
         lessons: [
           {
             id: 'L1',
@@ -41,6 +43,7 @@ function courseRow(sequentialUnlock = true) {
             position: 1,
             durationMinutes: 10,
             isRequired: true,
+            testEnabled: true,
             practices: [{ id: 'p1' }],
           },
           {
@@ -49,6 +52,7 @@ function courseRow(sequentialUnlock = true) {
             position: 2,
             durationMinutes: 10,
             isRequired: true,
+            testEnabled: true,
             practices: [{ id: 'p2' }],
           },
         ],
@@ -92,11 +96,12 @@ function practiceRow(id = 'p1', lessonId = 'L1', passScore = 50) {
   return {
     id,
     lessonId,
+    moduleId: null,
     title: 'Practice',
     description: null,
     passScore,
     isRequired: true,
-    lesson: { isPublished: true, module: { courseId: 'c1' } },
+    lesson: { isPublished: true, testEnabled: true, module: { courseId: 'c1' } },
     questions: [question],
   };
 }
@@ -161,12 +166,13 @@ describe('course tree', () => {
 });
 
 describe('lessons', () => {
-  const lessonRow = (id: string, isPublished = true) => ({
+  const lessonRow = (id: string, isPublished = true, testEnabled = true) => ({
     id,
     title: id,
     summary: null,
     durationMinutes: 10,
     isPublished,
+    testEnabled,
     moduleId: 'm1',
     module: { courseId: 'c1' },
   });
@@ -217,6 +223,28 @@ describe('lessons', () => {
     expect(res.lesson.isCompleted).toBe(false);
     expect(res.lesson.materialViewed).toBe(true);
     expect(mock.lessonProgress.update).not.toHaveBeenCalled();
+  });
+
+  it('without a test, viewing the material completes the lesson; its practices are hidden', async () => {
+    const course = courseRow();
+    course.modules[0]!.lessons[0]!.testEnabled = false;
+    mock.course.findUnique.mockResolvedValue(course);
+    mock.lesson.findUnique.mockResolvedValue(lessonRow('L1', true, false));
+    mock.lessonProgress.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ materialViewedAt: new Date(), completedAt: null });
+    mock.practice.findMany.mockResolvedValue([{ id: 'p1', isRequired: true }]);
+    const res = await progress.markViewed(USER, 'L1');
+    expect(res.lesson).toMatchObject({ isCompleted: true, requiredPractices: 0 });
+    expect(mock.lessonProgress.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { completedAt: expect.any(Date) } }),
+    );
+    expect((await progress.getLesson(USER, 'L1')).practices).toEqual([]);
+    mock.practice.findUnique.mockResolvedValue({
+      ...practiceRow(),
+      lesson: { isPublished: true, testEnabled: false, module: { courseId: 'c1' } },
+    });
+    await expectCode(progress.getPractice(USER, 'p1'), ErrorCode.NOT_FOUND, 404);
   });
 
   it('markViewed keeps the first view time (idempotent)', async () => {
@@ -309,6 +337,72 @@ describe('practices', () => {
     const forged = { questionId: 'q1', selectedOptionIds: ['o2'], isCorrect: true } as never;
     const res = await progress.submitPractice(USER, 'p1', { answers: [forged] });
     expect(res.attempt.score).toBe(0);
+  });
+});
+
+describe('module test', () => {
+  const done = (lessonId: string) => ({
+    lessonId,
+    materialViewedAt: new Date(),
+    completedAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  beforeEach(() => {
+    const course = courseRow();
+    course.modules[0]!.testEnabled = true;
+    course.modules[0]!.practices = [{ id: 'mp1', isRequired: true }];
+    mock.course.findUnique.mockResolvedValue(course);
+    mock.module.findUnique.mockResolvedValue({ courseId: 'c1' });
+    mock.practice.findUnique.mockResolvedValue({
+      ...practiceRow('mp1'),
+      lessonId: null,
+      moduleId: 'm1',
+      lesson: null,
+      module: { courseId: 'c1' },
+    });
+  });
+
+  it('is locked until the lessons of the module are complete', async () => {
+    mock.lessonProgress.findMany.mockResolvedValue([done('L1')]);
+    const tree = await progress.getCourseTree(USER, 'c1');
+    expect(tree.modules[0]!.test).toMatchObject({ isLocked: true, isCompleted: false });
+    await expectCode(progress.getModuleTest(USER, 'm1'), ErrorCode.LESSON_LOCKED, 403);
+    await expectCode(progress.getPractice(USER, 'mp1'), ErrorCode.LESSON_LOCKED, 403);
+  });
+
+  it('is the next step after the last lesson and keeps the exam locked', async () => {
+    mock.lessonProgress.findMany.mockResolvedValue([done('L1'), done('L2')]);
+    const tree = await progress.getCourseTree(USER, 'c1');
+    expect(tree).toMatchObject({ nextLessonId: null, nextTestModuleId: 'm1' });
+    expect(tree.progress).toMatchObject({ completedLessons: 2, totalTests: 1, percent: 66 });
+    expect(tree.exam.isLocked).toBe(true);
+    const view = await progress.getModuleTest(USER, 'm1');
+    expect(view).toMatchObject({ moduleId: 'm1', prevLessonId: 'L2', nextLessonId: null });
+    expect(view.progress).toMatchObject({ isCompleted: false, requiredPractices: 1 });
+  });
+
+  it('a submission returns the test progress instead of a lesson', async () => {
+    mock.lessonProgress.findMany.mockResolvedValue([done('L1'), done('L2')]);
+    mock.practiceAttempt.create.mockImplementation(
+      async (args: { data: Record<string, unknown> }) => {
+        mock.practiceAttempt.findMany.mockResolvedValue([{ practiceId: 'mp1', passed: true }]);
+        return { id: 'att1', ...args.data };
+      },
+    );
+    const res = await progress.submitPractice(USER, 'mp1', {
+      answers: [{ questionId: 'q1', selectedOptionIds: ['o1'] }],
+    });
+    expect(res.lesson).toBeNull();
+    expect(res.moduleTest).toMatchObject({ moduleId: 'm1', isCompleted: true });
+    expect(res.course.percent).toBe(100);
+  });
+
+  it('404 for a module without a test, 403 without access', async () => {
+    mock.course.findUnique.mockResolvedValue(courseRow());
+    await expectCode(progress.getModuleTest(USER, 'm1'), ErrorCode.NOT_FOUND, 404);
+    enrolled = false;
+    await expectCode(progress.getModuleTest(USER, 'm1'), ErrorCode.NOT_ENROLLED, 403);
   });
 });
 

@@ -1,6 +1,11 @@
 import type { AdminLessonMaterial, AdminLessonSummary } from '@onlinedars/shared';
 import type { Lesson, LessonMaterial, Prisma } from '@prisma/client';
-import { computeCompleteness, iso, type PracticeCountRow } from '../courses/content.utils';
+import {
+  computeCompleteness,
+  iso,
+  type PracticeCountRow,
+  testCountsSelect,
+} from '../courses/content.utils';
 import { toMaterialView } from '../media/media-url';
 
 /** Prisma select for a lesson summary row incl. what the 4×6 counters need. */
@@ -15,10 +20,7 @@ export const lessonSummarySelect = {
   isPreview: true,
   isPublished: true,
   publishedAt: true,
-  practices: {
-    select: { id: true, title: true, position: true, _count: { select: { questions: true } } },
-    orderBy: { position: 'asc' },
-  },
+  ...testCountsSelect,
   materials: { select: { type: true }, orderBy: { position: 'asc' } },
   _count: { select: { progress: true } },
 } satisfies Prisma.LessonSelect;
@@ -35,6 +37,7 @@ export type LessonSummaryRow = Pick<
   | 'isPreview'
   | 'isPublished'
   | 'publishedAt'
+  | 'testEnabled'
 > & {
   practices: PracticeCountRow[];
   materials: Pick<LessonMaterial, 'type'>[];
@@ -42,7 +45,7 @@ export type LessonSummaryRow = Pick<
 };
 
 export function toAdminLessonSummary(l: LessonSummaryRow): AdminLessonSummary {
-  const completeness = computeCompleteness(l);
+  const completeness = computeCompleteness({ lessonId: l.id }, l);
   return {
     id: l.id,
     moduleId: l.moduleId,
@@ -59,6 +62,7 @@ export function toAdminLessonSummary(l: LessonSummaryRow): AdminLessonSummary {
     materialTypes: l.materials.map((m) => m.type),
     progressCount: l._count.progress,
     ready: completeness.ready,
+    testEnabled: l.testEnabled,
   };
 }
 

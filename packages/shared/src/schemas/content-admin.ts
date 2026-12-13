@@ -106,12 +106,15 @@ export const practiceCompletenessSchema = z.object({
 export type PracticeCompleteness = z.infer<typeof practiceCompletenessSchema>;
 
 /**
- * GET /admin/lessons/:id/completeness — drives the "Practices 3/4", "Questions 5/6" counters.
- * `ready` = exactly 4 practices with exactly 6 questions each (the lesson may be published).
+ * GET /admin/lessons/:id/completeness and /admin/modules/:id/completeness — the test's counters
+ * ("Practices 3/4", "Questions 5/6"). `ready` = exactly 4 practices with exactly 6 questions each
+ * (the test may be switched on). Exactly one of `lessonId` / `moduleId` is set.
  */
-export const lessonCompletenessResponseSchema = z.object({
-  lessonId: z.string(),
-  isPublished: z.boolean(),
+export const testCompletenessResponseSchema = z.object({
+  lessonId: z.string().nullable(),
+  moduleId: z.string().nullable(),
+  /** The test is on: students see it and must finish it. */
+  testEnabled: z.boolean(),
   practices: z.number().int(),
   required: z.literal(PRACTICES_PER_LESSON),
   questionsRequired: z.literal(QUESTIONS_PER_PRACTICE),
@@ -119,7 +122,7 @@ export const lessonCompletenessResponseSchema = z.object({
   totalQuestions: z.number().int(),
   ready: z.boolean(),
 });
-export type LessonCompletenessResponse = z.infer<typeof lessonCompletenessResponseSchema>;
+export type TestCompletenessResponse = z.infer<typeof testCompletenessResponseSchema>;
 
 // ---------- admin response shapes ----------
 export interface AdminDirection {
@@ -196,8 +199,10 @@ export interface AdminLessonSummary {
   materialTypes: LessonMaterialType[];
   /** Students with saved progress in the lesson; deleting the lesson deletes it. */
   progressCount: number;
-  /** 4×6 complete */
+  /** The test is 4×6 complete, so it can be switched on. */
   ready: boolean;
+  /** The test is on. Tests are optional; publishing the lesson doesn't need one. */
+  testEnabled: boolean;
 }
 
 export interface AdminModule {
@@ -207,6 +212,11 @@ export interface AdminModule {
   description: string | null;
   position: number;
   lessons: AdminLessonSummary[];
+  /** The test at the end of the module (same counters as a lesson's test). */
+  practiceCount: number;
+  questionCount: number;
+  ready: boolean;
+  testEnabled: boolean;
 }
 
 export interface AdminCourseDetail extends AdminCourseListItem {
@@ -264,7 +274,9 @@ export interface AdminQuestion {
 
 export interface AdminPractice {
   id: string;
-  lessonId: string;
+  /** Exactly one of the two: part of a lesson's test or of a module's test. */
+  lessonId: string | null;
+  moduleId: string | null;
   title: string;
   description: string | null;
   position: number;
@@ -282,5 +294,5 @@ export interface AdminLessonDetail extends AdminLessonSummary {
   courseId: string;
   materials: AdminLessonMaterial[];
   practices: AdminPractice[];
-  completeness: LessonCompletenessResponse;
+  completeness: TestCompletenessResponse;
 }

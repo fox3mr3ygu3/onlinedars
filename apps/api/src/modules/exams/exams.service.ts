@@ -169,7 +169,8 @@ export class ExamsService {
 
     let lockReason: StudentExamStatus['lockReason'] = null;
     if (passed) lockReason = 'PASSED';
-    else if (!s.examUnlocked) lockReason = 'LESSONS_INCOMPLETE';
+    // New content published meanwhile must not stop an attempt that is already running.
+    else if (!s.examUnlocked && !active) lockReason = 'LESSONS_INCOMPLETE';
     else if (left === 0 && !active) lockReason = 'ATTEMPTS_EXHAUSTED';
 
     return {
@@ -202,7 +203,12 @@ export class ExamsService {
     await this.expireOverdue(userId, exam);
 
     const s = await this.state.load(userId, courseId);
-    if (!s.examUnlocked) throw AppException.forbidden(ErrorCode.EXAM_LOCKED);
+    if (!s.examUnlocked) {
+      const running = await this.prisma.examAttempt.count({
+        where: { userId, examId: exam.id, status: ExamAttemptStatus.IN_PROGRESS },
+      });
+      if (running === 0) throw AppException.forbidden(ErrorCode.EXAM_LOCKED);
+    }
     // The certificate prints the student's name: an account created without one must add it first.
     const student = await this.prisma.user.findUnique({
       where: { id: userId },

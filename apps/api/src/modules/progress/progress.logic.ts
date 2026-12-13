@@ -1,75 +1,124 @@
 /**
  * Pure lock / progress rules (CLAUDE.md rules 4, 5). No DB access, unit-tested.
  *
- * - Lesson complete = material viewed AND every required practice passed.
- * - Sequential unlock (per course): a lesson unlocks when every earlier required lesson
- *   (in module → lesson order) is complete. Optional lessons never block. The first lesson
- *   is always open. With sequentialUnlock off, everything is open.
- * - Course percent = completed required lessons / required lessons (all lessons if none are
- *   required), floored.
- * - The final exam unlocks when every required lesson is complete.
+ * - Lesson complete = material viewed AND, if its test is on, every required practice passed.
+ * - Module test complete = every required practice passed.
+ * - Sequential unlock (per course): a lesson or module test unlocks when every required lesson
+ *   and module test before it (module → lessons → module test) is complete. Optional lessons never
+ *   block. The first lesson is always open. With sequentialUnlock off, everything is open.
+ * - What a student has already opened stays open: a lesson or test added to a running course
+ *   blocks only what the student has not reached yet.
+ * - Course percent = completed / total over required lessons (all lessons if none are required)
+ *   and required module tests, floored.
+ * - The final exam unlocks when every required lesson and module test is complete.
  */
 import type { CourseProgress } from '@onlinedars/shared';
 
 export interface TreeLesson {
   id: string;
   isRequired: boolean;
-  /** LessonProgress.completedAt is set. */
   isCompleted: boolean;
+  /** The student has opened the lesson before. */
+  materialViewed?: boolean;
+}
+
+export interface TreeTest {
+  /** At least one practice of the test is required. */
+  isRequired: boolean;
+  isCompleted: boolean;
+  /** The student has submitted one of its practices. */
+  isStarted?: boolean;
 }
 
 export interface TreeModule {
   id: string;
   lessons: TreeLesson[];
+  /** The test at the end of the module, when it is on. */
+  test?: TreeTest | null;
 }
 
 export interface LockState {
   lessonLocked: Map<string, boolean>;
+  /** By module id; only modules with a test. */
+  testLocked: Map<string, boolean>;
   moduleLocked: Map<string, boolean>;
 }
 
 /** Modules and lessons must already be sorted by position. */
 export function computeLocks(modules: readonly TreeModule[], sequentialUnlock: boolean): LockState {
   const lessonLocked = new Map<string, boolean>();
+  const testLocked = new Map<string, boolean>();
   const moduleLocked = new Map<string, boolean>();
   let blocked = false;
   for (const m of modules) {
+    const blockedBefore = blocked;
     for (const l of m.lessons) {
-      lessonLocked.set(l.id, sequentialUnlock && blocked);
+      const reached = l.isCompleted || Boolean(l.materialViewed);
+      lessonLocked.set(l.id, sequentialUnlock && blocked && !reached);
       if (l.isRequired && !l.isCompleted) blocked = true;
     }
-    const anyOpen = m.lessons.some((l) => !lessonLocked.get(l.id));
-    // A module without lessons is locked only if the previous content is still blocking.
-    moduleLocked.set(m.id, m.lessons.length === 0 ? sequentialUnlock && blocked : !anyOpen);
+    if (m.test) {
+      const reached = Boolean(m.test.isStarted);
+      testLocked.set(m.id, sequentialUnlock && blocked && !reached);
+      if (m.test.isRequired && !m.test.isCompleted) blocked = true;
+    }
+    const anyOpen =
+      m.lessons.some((l) => !lessonLocked.get(l.id)) || testLocked.get(m.id) === false;
+    // A module without content is locked only if the previous content is still blocking.
+    moduleLocked.set(
+      m.id,
+      m.lessons.length === 0 && !m.test ? sequentialUnlock && blockedBefore : !anyOpen,
+    );
   }
-  return { lessonLocked, moduleLocked };
+  return { lessonLocked, testLocked, moduleLocked };
 }
 
-export function computeCourseProgress(lessons: readonly TreeLesson[]): CourseProgress {
-  const totalLessons = lessons.length;
-  const completedLessons = lessons.filter((l) => l.isCompleted).length;
+const requiredTests = (modules: readonly TreeModule[]) =>
+  modules.flatMap((m) => (m.test?.isRequired ? [m.test] : []));
+
+export function computeCourseProgress(modules: readonly TreeModule[]): CourseProgress {
+  const lessons = flattenLessons(modules);
+  const done = (xs: readonly { isCompleted: boolean }[]) => xs.filter((x) => x.isCompleted).length;
   const required = lessons.filter((l) => l.isRequired);
-  const totalRequired = required.length;
-  const completedRequired = required.filter((l) => l.isCompleted).length;
-  const [num, den] =
-    totalRequired > 0 ? [completedRequired, totalRequired] : [completedLessons, totalLessons];
-  const percent = den === 0 ? 0 : Math.floor((num * 100) / den);
-  return { completedLessons, totalLessons, completedRequired, totalRequired, percent };
+  const tests = requiredTests(modules);
+  const counted = [...(required.length > 0 ? required : lessons), ...tests];
+  return {
+    completedLessons: done(lessons),
+    totalLessons: lessons.length,
+    completedRequired: done(required),
+    totalRequired: required.length,
+    completedTests: done(tests),
+    totalTests: tests.length,
+    percent: counted.length === 0 ? 0 : Math.floor((done(counted) * 100) / counted.length),
+  };
 }
 
-/** Exam gate: all required lessons complete (vacuously true for a course without them). */
-export function isExamUnlocked(lessons: readonly TreeLesson[]): boolean {
-  return lessons.filter((l) => l.isRequired).every((l) => l.isCompleted);
+/** Exam gate: all required lessons and module tests complete (vacuously true without them). */
+export function isExamUnlocked(modules: readonly TreeModule[]): boolean {
+  return (
+    flattenLessons(modules).every((l) => !l.isRequired || l.isCompleted) &&
+    requiredTests(modules).every((t) => t.isCompleted)
+  );
 }
 
-/** First unlocked, not completed lesson in order (where the student should continue). */
-export function nextLessonId(modules: readonly TreeModule[], locks: LockState): string | null {
+export interface NextStep {
+  nextLessonId: string | null;
+  nextTestModuleId: string | null;
+}
+
+/** Where the student should continue: the first open, not completed lesson or module test. */
+export function nextStep(modules: readonly TreeModule[], locks: LockState): NextStep {
   for (const m of modules) {
     for (const l of m.lessons) {
-      if (!l.isCompleted && !locks.lessonLocked.get(l.id)) return l.id;
+      if (!l.isCompleted && !locks.lessonLocked.get(l.id)) {
+        return { nextLessonId: l.id, nextTestModuleId: null };
+      }
+    }
+    if (m.test && !m.test.isCompleted && !locks.testLocked.get(m.id)) {
+      return { nextLessonId: null, nextTestModuleId: m.id };
     }
   }
-  return null;
+  return { nextLessonId: null, nextTestModuleId: null };
 }
 
 export interface PracticeOutcome {

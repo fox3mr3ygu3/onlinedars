@@ -39,6 +39,11 @@ export class ModulesController {
     return this.modules.reorder(courseId, dto.ids);
   }
 
+  @Get('modules/:id')
+  get(@Param('id') id: string): Promise<AdminModule> {
+    return this.modules.get(id);
+  }
+
   @Patch('modules/:id')
   update(@Param('id') id: string, @Body() dto: ModuleUpdateDto): Promise<AdminModule> {
     return this.modules.update(id, dto);

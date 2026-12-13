@@ -9,18 +9,16 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AdminLessonDetail,
   type AdminLessonMaterial,
   type AdminLessonSummary,
   CONTENT_ROLES,
-  type LessonCompletenessResponse,
   type Paginated,
 } from '@onlinedars/shared';
 import { Roles } from '../../common/decorators';
 import {
-  LessonCompletenessDto,
   LessonCreateDto,
   LessonMaterialInputDto,
   LessonMaterialUpdateDto,
@@ -43,11 +41,7 @@ export class LessonsController {
   }
 
   @Post('modules/:id/lessons')
-  @ApiOperation({
-    summary:
-      'Create a lesson (unpublished, appended at the end); `practiceTitles` also creates its ' +
-      'empty practices',
-  })
+  @ApiOperation({ summary: 'Create a lesson (unpublished, appended at the end)' })
   create(@Param('id') moduleId: string, @Body() dto: LessonCreateDto): Promise<AdminLessonSummary> {
     return this.lessons.create(moduleId, dto);
   }
@@ -86,25 +80,16 @@ export class LessonsController {
     return this.lessons.remove(id);
   }
 
-  @Get('lessons/:id/completeness')
-  @ApiOperation({ summary: '4×6 counters: practices n/4, questions n/6 per practice, ready' })
-  @ApiOkResponse({ type: LessonCompletenessDto })
-  completeness(@Param('id') id: string): Promise<LessonCompletenessResponse> {
-    return this.lessons.completeness(id);
-  }
-
   @Post('lessons/:id/publish')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Publish; 409 LESSON_INCOMPLETE (details = counters) unless 4×6' })
-  @ApiOkResponse({ type: LessonCompletenessDto })
-  publish(@Param('id') id: string): Promise<LessonCompletenessResponse> {
+  @ApiOperation({ summary: 'Show the lesson to students (a test is not required)' })
+  publish(@Param('id') id: string): Promise<AdminLessonSummary> {
     return this.lessons.publish(id);
   }
 
   @Post('lessons/:id/unpublish')
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: LessonCompletenessDto })
-  unpublish(@Param('id') id: string): Promise<LessonCompletenessResponse> {
+  unpublish(@Param('id') id: string): Promise<AdminLessonSummary> {
     return this.lessons.unpublish(id);
   }
 

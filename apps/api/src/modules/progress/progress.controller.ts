@@ -10,6 +10,7 @@ import {
   type StudentCourseTree,
   type StudentDashboard,
   type StudentLessonView,
+  type StudentModuleTestView,
   type StudentPracticeView,
 } from '@onlinedars/shared';
 import { CurrentUser, Roles } from '../../common/decorators';
@@ -74,6 +75,16 @@ export class ProgressController {
     @Param('lessonId') lessonId: string,
   ): Promise<LessonViewedResult> {
     return this.progress.markViewed(user.id, lessonId);
+  }
+
+  @Get('modules/:moduleId/test')
+  @ApiOperation({ summary: 'The test at the end of a module (403 LESSON_LOCKED if not open yet)' })
+  @ApiOkResponse({ description: 'StudentModuleTestView' })
+  getModuleTest(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('moduleId') moduleId: string,
+  ): Promise<StudentModuleTestView> {
+    return this.progress.getModuleTest(user.id, moduleId);
   }
 
   @Get('practices/:practiceId')

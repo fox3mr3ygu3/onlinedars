@@ -28,7 +28,8 @@ export const ErrorCode = {
   // content (4×6 rule)
   LESSON_PRACTICE_LIMIT: 'LESSON_PRACTICE_LIMIT',
   PRACTICE_QUESTION_LIMIT: 'PRACTICE_QUESTION_LIMIT',
-  LESSON_INCOMPLETE: 'LESSON_INCOMPLETE',
+  /** A test can only be switched on with 4 practices × 6 questions. */
+  TEST_INCOMPLETE: 'TEST_INCOMPLETE',
   // content management (backend-content)
   SLUG_TAKEN: 'SLUG_TAKEN',
   COURSE_INCOMPLETE: 'COURSE_INCOMPLETE',

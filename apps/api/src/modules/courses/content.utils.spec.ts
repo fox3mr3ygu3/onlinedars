@@ -5,11 +5,11 @@ import { AppException } from '../../common/errors/app.exception';
 import {
   assertSamePermutation,
   computeCompleteness,
+  disableTestIfEnabled,
   listOf,
   nextPosition,
   rethrowContentError,
   triggerErrorCode,
-  unpublishLessonIfPublished,
 } from './content.utils';
 import { createPrismaMock, errorOf } from './testing/prisma-mock';
 
@@ -36,7 +36,7 @@ describe('triggerErrorCode (DB 4×6 triggers → ErrorCode)', () => {
       'PRACTICE_QUESTION_LIMIT',
       'ERROR: PRACTICE_QUESTION_LIMIT: practice c2 already has 6 questions',
     ],
-    ['LESSON_INCOMPLETE', 'LESSON_INCOMPLETE: lesson c3 needs 4 practices x 6 questions'],
+    ['TEST_INCOMPLETE', 'TEST_INCOMPLETE: test of Lesson c3 needs 4 practices x 6 questions'],
   ])('maps %s from an unknown request error', (code, message) => {
     expect(triggerErrorCode(unknown(message))).toBe(code);
   });
@@ -94,13 +94,13 @@ describe('rethrowContentError', () => {
 
 describe('computeCompleteness (4×6 rule)', () => {
   it('is ready only with exactly 4 practices × 6 questions', () => {
-    const c = computeCompleteness({
-      id: 'l1',
-      isPublished: false,
-      practices: practices([6, 6, 6, 6]),
-    });
+    const c = computeCompleteness(
+      { lessonId: 'l1' },
+      { testEnabled: false, practices: practices([6, 6, 6, 6]) },
+    );
     expect(c).toMatchObject({
       lessonId: 'l1',
+      moduleId: null,
       practices: 4,
       required: 4,
       questionsRequired: 6,
@@ -111,19 +111,22 @@ describe('computeCompleteness (4×6 rule)', () => {
   });
 
   it.each([[[6, 6, 6]], [[6, 6, 6, 5]], [[]], [[6, 6, 6, 0]]])('is not ready for %j', (counts) => {
-    const c = computeCompleteness({ id: 'l', isPublished: false, practices: practices(counts) });
+    const c = computeCompleteness(
+      { lessonId: 'l' },
+      { testEnabled: false, practices: practices(counts) },
+    );
     expect(c.ready).toBe(false);
     expect(c.practices).toBe(counts.length);
   });
 
   it('reports per-practice counters in position order', () => {
     const rows = practices([6, 3]).reverse();
-    const c = computeCompleteness({ id: 'l', isPublished: true, practices: rows });
+    const c = computeCompleteness({ moduleId: 'm' }, { testEnabled: true, practices: rows });
     expect(c.questionsPerPractice.map((p) => [p.position, p.questions, p.ready])).toEqual([
       [1, 6, true],
       [2, 3, false],
     ]);
-    expect(c.isPublished).toBe(true);
+    expect(c).toMatchObject({ lessonId: null, moduleId: 'm', testEnabled: true });
   });
 });
 
@@ -150,15 +153,23 @@ describe('small helpers', () => {
     expect(listOf([1, 2])).toEqual({ items: [1, 2], total: 2, page: 1, pageSize: 2 });
   });
 
-  it('unpublishLessonIfPublished only touches a published lesson', async () => {
+  it('disableTestIfEnabled only touches a test that is on, of the practice owner', async () => {
     const prisma = createPrismaMock();
     prisma.lesson.updateMany.mockResolvedValueOnce({ count: 1 });
-    expect(await unpublishLessonIfPublished(prisma as never, 'l1')).toBe(true);
+    expect(await disableTestIfEnabled(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+      true,
+    );
     expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
-      where: { id: 'l1', isPublished: true },
-      data: { isPublished: false, publishedAt: null },
+      where: { id: 'l1', testEnabled: true },
+      data: { testEnabled: false },
     });
-    prisma.lesson.updateMany.mockResolvedValueOnce({ count: 0 });
-    expect(await unpublishLessonIfPublished(prisma as never, 'l1')).toBe(false);
+    prisma.module.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await disableTestIfEnabled(prisma as never, { lessonId: null, moduleId: 'm1' })).toBe(
+      false,
+    );
+    expect(prisma.module.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm1', testEnabled: true },
+      data: { testEnabled: false },
+    });
   });
 });

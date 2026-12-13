@@ -1,6 +1,5 @@
 import {
-  lessonCompletenessResponseSchema,
-  lessonCreateSchema,
+  lessonInputSchema,
   lessonMaterialInputSchema,
   lessonMaterialUpdateSchema,
   lessonMoveSchema,
@@ -10,9 +9,8 @@ import { createZodDto } from 'nestjs-zod';
 
 export { ReorderDto } from '../../courses/dto/common';
 
-export class LessonCreateDto extends createZodDto(lessonCreateSchema) {}
+export class LessonCreateDto extends createZodDto(lessonInputSchema) {}
 export class LessonMoveDto extends createZodDto(lessonMoveSchema) {}
 export class LessonUpdateDto extends createZodDto(lessonUpdateSchema) {}
 export class LessonMaterialInputDto extends createZodDto(lessonMaterialInputSchema) {}
 export class LessonMaterialUpdateDto extends createZodDto(lessonMaterialUpdateSchema) {}
-export class LessonCompletenessDto extends createZodDto(lessonCompletenessResponseSchema) {}

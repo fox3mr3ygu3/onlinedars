@@ -2,18 +2,26 @@ import { Injectable } from '@nestjs/common';
 import type {
   LessonProgressState,
   LessonViewedResult,
+  ModuleTestState,
   PracticeAttemptSummary,
   PracticeResult,
   PracticeSubmitInput,
+  PracticeSummary,
   QuestionType,
   StudentCourseTree,
   StudentLessonView,
+  StudentModuleTestView,
   StudentPracticeView,
 } from '@onlinedars/shared';
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CourseStateService, type CourseState } from './course-state.service';
+import {
+  type CourseState,
+  CourseStateService,
+  lessonCompletedAt,
+  type StateModule,
+} from './course-state.service';
 import { correctAnswerOf, gradeAll, indexAnswers, percentOf } from './grading/grading';
 import {
   questionWithOptionsSelect,
@@ -56,6 +64,7 @@ export class ProgressService {
       ...s.course,
       progress: s.progress,
       nextLessonId: s.nextLessonId,
+      nextTestModuleId: s.nextTestModuleId,
       modules: s.modules.map((m) => ({
         id: m.id,
         title: m.title,
@@ -77,6 +86,12 @@ export class ProgressService {
           practicesTotal: l.practicesTotal,
           practicesPassed: l.practicesPassed,
         })),
+        test: m.test && {
+          isLocked: s.locks.testLocked.get(m.id) ?? false,
+          isCompleted: m.test.isCompleted,
+          practicesTotal: m.test.practicesTotal,
+          practicesPassed: m.test.practicesPassed,
+        },
       })),
       exam: {
         exists: Boolean(exam?.isActive),
@@ -102,6 +117,7 @@ export class ProgressService {
         summary: true,
         durationMinutes: true,
         isPublished: true,
+        testEnabled: true,
         moduleId: true,
         module: { select: { courseId: true } },
       },
@@ -116,7 +132,7 @@ export class ProgressService {
 
   async getLesson(userId: string, lessonId: string): Promise<StudentLessonView> {
     const { lesson, courseId, state } = await this.openLesson(userId, lessonId);
-    const [materials, practices, attempts, progress] = await Promise.all([
+    const [materials, practices, progress] = await Promise.all([
       this.prisma.lessonMaterial.findMany({
         where: { lessonId },
         orderBy: { position: 'asc' },
@@ -133,8 +149,50 @@ export class ProgressService {
           position: true,
         },
       }),
+      lesson.testEnabled ? this.practiceSummaries(userId, { lessonId }) : [],
+      this.lessonProgressState(userId, lessonId),
+    ]);
+
+    const module = state.modules.find((m) => m.id === lesson.moduleId);
+    // A module test that is still to be done comes after the module's last lesson.
+    const testNext =
+      module?.lessons.at(-1)?.id === lessonId &&
+      module.test &&
+      !module.test.isCompleted &&
+      !state.locks.testLocked.get(module.id);
+
+    return {
+      id: lesson.id,
+      title: lesson.title,
+      summary: lesson.summary,
+      durationMinutes: lesson.durationMinutes,
+      courseId,
+      moduleId: lesson.moduleId,
+      materials: materials.map(toMaterialView),
+      practices,
+      progress,
+      prevLessonId: this.neighbour(state, lessonId, -1),
+      nextLessonId: testNext ? null : this.neighbour(state, lessonId, 1),
+      nextTestModuleId: testNext ? module.id : null,
+    };
+  }
+
+  /** The lesson before/after this one in course order, if it is open. */
+  private neighbour(state: CourseState, lessonId: string | undefined, step: 1 | -1): string | null {
+    const ordered = state.modules.flatMap((m) => m.lessons.map((l) => l.id));
+    const idx = ordered.indexOf(lessonId ?? '');
+    const id = idx < 0 ? undefined : ordered[idx + step];
+    return id && !state.locks.lessonLocked.get(id) ? id : null;
+  }
+
+  /** The practices of a test with the student's own best results. */
+  private async practiceSummaries(
+    userId: string,
+    owner: { lessonId: string } | { moduleId: string },
+  ): Promise<PracticeSummary[]> {
+    const [practices, attempts] = await Promise.all([
       this.prisma.practice.findMany({
-        where: { lessonId },
+        where: owner,
         orderBy: { position: 'asc' },
         select: {
           id: true,
@@ -147,49 +205,51 @@ export class ProgressService {
         },
       }),
       this.prisma.practiceAttempt.findMany({
-        where: { userId, practice: { lessonId } },
+        where: { userId, practice: owner },
         select: { practiceId: true, score: true, maxScore: true, passed: true },
       }),
-      this.lessonProgressState(userId, lessonId),
     ]);
-
-    const ordered = state.modules.flatMap((m) => m.lessons.map((l) => l.id));
-    const idx = ordered.indexOf(lessonId);
-    const neighbour = (i: number) => {
-      const id = ordered[i];
-      return id && !state.locks.lessonLocked.get(id) ? id : null;
-    };
-
-    return {
-      id: lesson.id,
-      title: lesson.title,
-      summary: lesson.summary,
-      durationMinutes: lesson.durationMinutes,
-      courseId,
-      moduleId: lesson.moduleId,
-      materials: materials.map(toMaterialView),
-      practices: practices.map((p) => {
-        const mine = attempts.filter((a) => a.practiceId === p.id);
-        const best = mine.reduce<number | null>(
+    return practices.map((p) => {
+      const mine = attempts.filter((a) => a.practiceId === p.id);
+      return {
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        position: p.position,
+        isRequired: p.isRequired,
+        passScore: p.passScore,
+        questionCount: p._count.questions,
+        attempts: mine.length,
+        bestPercent: mine.reduce<number | null>(
           (b, a) => Math.max(b ?? 0, percentOf(a.score, a.maxScore)),
           null,
-        );
-        return {
-          id: p.id,
-          title: p.title,
-          description: p.description,
-          position: p.position,
-          isRequired: p.isRequired,
-          passScore: p.passScore,
-          questionCount: p._count.questions,
-          attempts: mine.length,
-          bestPercent: best,
-          passed: mine.some((a) => a.passed),
-        };
-      }),
-      progress,
-      prevLessonId: idx > 0 ? neighbour(idx - 1) : null,
-      nextLessonId: idx >= 0 ? neighbour(idx + 1) : null,
+        ),
+        passed: mine.some((a) => a.passed),
+      };
+    });
+  }
+
+  // ───────────── module tests ─────────────
+
+  /** The test at the end of a module; 404 if it has none, 403 if not enrolled or not open yet. */
+  async getModuleTest(userId: string, moduleId: string): Promise<StudentModuleTestView> {
+    const row = await this.prisma.module.findUnique({
+      where: { id: moduleId },
+      select: { courseId: true },
+    });
+    if (!row) throw AppException.notFound();
+    await this.state.assertEnrolled(userId, row.courseId);
+    const s = await this.state.load(userId, row.courseId);
+    const module = this.state.assertTestOpen(s, moduleId);
+    const last = module.lessons.at(-1)?.id;
+    return {
+      moduleId,
+      courseId: row.courseId,
+      title: module.title,
+      practices: await this.practiceSummaries(userId, { moduleId }),
+      progress: moduleTestState(module),
+      prevLessonId: last && !s.locks.lessonLocked.get(last) ? last : null,
+      nextLessonId: this.neighbour(s, last, 1),
     };
   }
 
@@ -226,7 +286,8 @@ export class ProgressService {
   }
 
   private async loadLessonOutcomes(userId: string, lessonId: string) {
-    const [progress, practices, passed] = await Promise.all([
+    const [lesson, progress, allPractices, passed] = await Promise.all([
+      this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { testEnabled: true } }),
       this.prisma.lessonProgress.findUnique({
         where: { userId_lessonId: { userId, lessonId } },
         select: { materialViewedAt: true, completedAt: true },
@@ -241,6 +302,9 @@ export class ProgressService {
         distinct: ['practiceId'],
       }),
     ]);
+    const testEnabled = Boolean(lesson?.testEnabled);
+    const practices = testEnabled ? allPractices : [];
+    const completedAt = lessonCompletedAt(progress, testEnabled);
     const passedIds = new Set(passed.map((p) => p.practiceId));
     const outcomes: PracticeOutcome[] = practices.map((p) => ({
       isRequired: p.isRequired,
@@ -250,12 +314,12 @@ export class ProgressService {
     const state: LessonProgressState = {
       lessonId,
       materialViewed: Boolean(progress?.materialViewedAt),
-      isCompleted: Boolean(progress?.completedAt),
-      completedAt: iso(progress?.completedAt),
+      isCompleted: completedAt !== null,
+      completedAt: iso(completedAt),
       requiredPractices: required.length,
       passedRequiredPractices: required.filter((o) => o.passed).length,
     };
-    return { state, outcomes };
+    return { state, outcomes, isStored: Boolean(progress?.completedAt) };
   }
 
   /**
@@ -263,8 +327,8 @@ export class ProgressService {
    * sticky: later failed attempts never un-complete a lesson.
    */
   async recomputeLesson(userId: string, lessonId: string): Promise<LessonProgressState> {
-    const { state, outcomes } = await this.loadLessonOutcomes(userId, lessonId);
-    if (state.isCompleted || !isLessonComplete(state.materialViewed, outcomes)) return state;
+    const { state, outcomes, isStored } = await this.loadLessonOutcomes(userId, lessonId);
+    if (isStored || !isLessonComplete(state.materialViewed, outcomes)) return state;
     const completedAt = new Date();
     await this.prisma.lessonProgress.update({
       where: { userId_lessonId: { userId, lessonId } },
@@ -281,19 +345,27 @@ export class ProgressService {
       select: {
         id: true,
         lessonId: true,
+        moduleId: true,
         title: true,
         description: true,
         passScore: true,
         isRequired: true,
-        lesson: { select: { isPublished: true, module: { select: { courseId: true } } } },
+        lesson: {
+          select: { isPublished: true, testEnabled: true, module: { select: { courseId: true } } },
+        },
+        module: { select: { courseId: true } },
         questions: { orderBy: { position: 'asc' }, select: questionWithOptionsSelect },
       },
     });
-    if (!practice || !practice.lesson.isPublished) throw AppException.notFound();
-    const courseId = practice.lesson.module.courseId;
+    const { lesson } = practice ?? {};
+    if (!practice || (lesson && !(lesson.isPublished && lesson.testEnabled))) {
+      throw AppException.notFound();
+    }
+    const courseId = (lesson?.module ?? practice.module)!.courseId;
     await this.state.assertEnrolled(userId, courseId);
     const s: CourseState = await this.state.load(userId, courseId);
-    this.state.assertLessonOpen(s, practice.lessonId);
+    if (practice.lessonId) this.state.assertLessonOpen(s, practice.lessonId);
+    else this.state.assertTestOpen(s, practice.moduleId!);
     const questions = practice.questions as unknown as StoredQuestion[];
     return { practice, questions, courseId };
   }
@@ -309,6 +381,7 @@ export class ProgressService {
     return {
       id: practice.id,
       lessonId: practice.lessonId,
+      moduleId: practice.moduleId,
       courseId,
       title: practice.title,
       description: practice.description,
@@ -355,8 +428,9 @@ export class ProgressService {
       select: attemptSummarySelect,
     });
 
-    const lesson = await this.recomputeLesson(userId, practice.lessonId);
+    const lesson = practice.lessonId ? await this.recomputeLesson(userId, practice.lessonId) : null;
     const s = await this.state.load(userId, courseId);
+    const module = s.modules.find((m) => m.id === practice.moduleId);
     const qById = new Map(questions.map((q) => [q.id, q]));
 
     return {
@@ -372,9 +446,21 @@ export class ProgressService {
         };
       }),
       lesson,
+      moduleTest: module?.test ? moduleTestState({ ...module, test: module.test }) : null,
       course: s.progress,
     };
   }
+}
+
+function moduleTestState(
+  m: StateModule & { test: NonNullable<StateModule['test']> },
+): ModuleTestState {
+  return {
+    moduleId: m.id,
+    isCompleted: m.test.isCompleted,
+    requiredPractices: m.test.requiredPractices,
+    passedRequiredPractices: m.test.passedRequiredPractices,
+  };
 }
 
 const attemptSummarySelect = {

@@ -50,6 +50,7 @@ export class DashboardService {
         progress: s.progress,
         lastActivityAt: s.lastActivityAt?.toISOString() ?? null,
         nextLessonId: s.nextLessonId,
+        nextTestModuleId: s.nextTestModuleId,
         examPassed: passedCourses.has(e.courseId),
         certificateId: certBy.get(e.courseId) ?? null,
       });
@@ -102,11 +103,8 @@ export class DashboardService {
 
   /** Latest of: lesson visit, practice submission, exam submission. */
   async lastActivity(userId: string): Promise<StudentDashboard['lastActivity']> {
-    const lessonSel = {
-      id: true,
-      title: true,
-      module: { select: { course: { select: { id: true, title: true } } } },
-    } as const;
+    const moduleSel = { course: { select: { id: true, title: true } } } as const;
+    const lessonSel = { id: true, title: true, module: { select: moduleSel } } as const;
     const [lp, pa, ea] = await Promise.all([
       this.prisma.lessonProgress.findFirst({
         where: { userId },
@@ -118,7 +116,13 @@ export class DashboardService {
         orderBy: { submittedAt: 'desc' },
         select: {
           submittedAt: true,
-          practice: { select: { title: true, lesson: { select: lessonSel } } },
+          practice: {
+            select: {
+              title: true,
+              lesson: { select: lessonSel },
+              module: { select: moduleSel },
+            },
+          },
         },
       }),
       this.prisma.examAttempt.findFirst({
@@ -141,13 +145,14 @@ export class DashboardService {
         title: lp.lesson.title,
       });
     }
-    if (pa?.submittedAt) {
+    const practiceCourse = (pa?.practice.lesson?.module ?? pa?.practice.module)?.course;
+    if (pa?.submittedAt && practiceCourse) {
       candidates.push({
         type: 'PRACTICE_SUBMITTED',
         at: pa.submittedAt.toISOString(),
-        courseId: pa.practice.lesson.module.course.id,
-        courseTitle: pa.practice.lesson.module.course.title,
-        lessonId: pa.practice.lesson.id,
+        courseId: practiceCourse.id,
+        courseTitle: practiceCourse.title,
+        lessonId: pa.practice.lesson?.id ?? null,
         title: pa.practice.title,
       });
     }

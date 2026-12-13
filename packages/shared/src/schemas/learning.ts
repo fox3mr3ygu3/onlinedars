@@ -108,6 +108,17 @@ export interface ModuleNode {
   completedLessons: number;
   totalLessons: number;
   lessons: LessonNode[];
+  /** The test at the end of the module; null when it has none. */
+  test: ModuleTestNode | null;
+}
+
+export interface ModuleTestNode {
+  /** Sequential courses: opens when the module's required lessons are complete. */
+  isLocked: boolean;
+  /** Every required practice is passed. */
+  isCompleted: boolean;
+  practicesTotal: number;
+  practicesPassed: number;
 }
 
 export interface CourseProgress {
@@ -116,7 +127,10 @@ export interface CourseProgress {
   /** Required lessons only (they gate the exam). */
   completedRequired: number;
   totalRequired: number;
-  /** 0–100, based on required lessons (all lessons if none are required). */
+  /** Module tests the student must finish. */
+  completedTests: number;
+  totalTests: number;
+  /** 0–100, based on required lessons (all lessons if none are required) and module tests. */
   percent: number;
 }
 
@@ -137,7 +151,9 @@ export interface StudentCourseTree {
   modules: ModuleNode[];
   exam: ExamSummary;
   certificate: { id: string; publicId: string } | null;
+  /** Where to continue: a lesson, or the test of a module (at most one of the two is set). */
   nextLessonId: string | null;
+  nextTestModuleId: string | null;
 }
 
 export interface LessonMaterialView {
@@ -193,6 +209,28 @@ export interface StudentLessonView {
   progress: LessonProgressState;
   prevLessonId: string | null;
   nextLessonId: string | null;
+  /** Set on a module's last lesson: the module test that comes next (open and not finished). */
+  nextTestModuleId: string | null;
+}
+
+/** GET /me/modules/:moduleId/test */
+export interface StudentModuleTestView {
+  moduleId: string;
+  courseId: string;
+  /** The module's title. */
+  title: string;
+  practices: PracticeSummary[];
+  progress: ModuleTestState;
+  prevLessonId: string | null;
+  /** First lesson after the module, once it is open. */
+  nextLessonId: string | null;
+}
+
+export interface ModuleTestState {
+  moduleId: string;
+  isCompleted: boolean;
+  requiredPractices: number;
+  passedRequiredPractices: number;
 }
 
 export interface LessonViewedResult {
@@ -204,7 +242,9 @@ export interface LessonViewedResult {
 
 export interface StudentPracticeView {
   id: string;
-  lessonId: string;
+  /** Exactly one of the two: the practice belongs to a lesson's test or to a module's test. */
+  lessonId: string | null;
+  moduleId: string | null;
   courseId: string;
   title: string;
   description: string | null;
@@ -250,7 +290,9 @@ export interface PracticeQuestionResult extends GradedQuestion {
 export interface PracticeResult {
   attempt: PracticeAttemptSummary;
   questions: PracticeQuestionResult[];
-  lesson: LessonProgressState;
+  /** Progress of the lesson or of the module test the practice belongs to. */
+  lesson: LessonProgressState | null;
+  moduleTest: ModuleTestState | null;
   course: CourseProgress;
 }
 
@@ -357,6 +399,7 @@ export interface StudentCourseItem {
   progress: CourseProgress;
   lastActivityAt: string | null;
   nextLessonId: string | null;
+  nextTestModuleId: string | null;
   examPassed: boolean;
   certificateId: string | null;
 }

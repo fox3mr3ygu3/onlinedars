@@ -1,5 +1,4 @@
 import { ErrorCode } from '@onlinedars/shared';
-import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   asPrisma,
@@ -13,15 +12,17 @@ import { MaterialFilesService } from '../files/material-files.service';
 import { LessonsService, materialData } from './lessons.service';
 import { sanitizeRichText } from './sanitize';
 
-const lessonWith = (counts: number[], isPublished = false) => ({
+const lessonRow = (over: Record<string, unknown> = {}) => ({
   id: 'l1',
-  isPublished,
-  practices: counts.map((n, i) => ({
-    id: `p${i}`,
-    title: `P${i}`,
-    position: i + 1,
-    _count: { questions: n },
-  })),
+  moduleId: 'm1',
+  title: 'Dars',
+  isPublished: false,
+  publishedAt: null,
+  testEnabled: false,
+  practices: [],
+  materials: [],
+  _count: { progress: 0 },
+  ...over,
 });
 
 describe('LessonsService publish rules', () => {
@@ -33,59 +34,23 @@ describe('LessonsService publish rules', () => {
     service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
-  it('completeness returns the counters', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 5]));
-    const c = await service.completeness('l1');
-    expect(c).toMatchObject({ practices: 3, required: 4, totalQuestions: 17, ready: false });
-    expect(c.questionsPerPractice.map((p) => p.questions)).toEqual([6, 6, 5]);
-  });
-
-  it.each([[[6, 6, 6]], [[6, 6, 6, 5]], [[]]])(
-    'refuses to publish %j with 409 LESSON_INCOMPLETE and the counters in details',
-    async (counts) => {
-      prisma.lesson.findUnique.mockResolvedValue(lessonWith(counts));
-      const e = await errorOf(() => service.publish('l1'));
-      expect(e.code).toBe(ErrorCode.LESSON_INCOMPLETE);
-      expect(e.getStatus?.()).toBe(409);
-      expect(e.details).toMatchObject({ ready: false, practices: counts.length });
-      expect(prisma.lesson.update).not.toHaveBeenCalled();
-    },
-  );
-
-  it('publishes a complete 4×6 lesson', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6]));
-    prisma.lesson.update.mockResolvedValue({});
-    const c = await service.publish('l1');
-    expect(c).toMatchObject({ ready: true, isPublished: true, totalQuestions: 24 });
-    expect(prisma.lesson.update).toHaveBeenCalledWith({
-      where: { id: 'l1' },
+  it('publishes a lesson without any test', async () => {
+    const publishedAt = new Date();
+    prisma.lesson.findUnique.mockResolvedValue(lessonRow({ isPublished: true, publishedAt }));
+    const l = await service.publish('l1');
+    expect(l).toMatchObject({ isPublished: true, practiceCount: 0, testEnabled: false });
+    // Only an unpublished lesson is touched, so publishing twice keeps the first date.
+    expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
+      where: { id: 'l1', isPublished: false },
       data: { isPublished: true, publishedAt: expect.any(Date) },
     });
   });
 
-  it('maps the DB publish trigger (LESSON_INCOMPLETE) if a race slips past the check', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6]));
-    prisma.lesson.update.mockRejectedValue(
-      new Prisma.PrismaClientUnknownRequestError(
-        'ERROR: LESSON_INCOMPLETE: lesson l1 needs 4 practices x 6 questions to be published',
-        { clientVersion: '6.19.3' },
-      ),
-    );
-    expect((await errorOf(() => service.publish('l1'))).code).toBe(ErrorCode.LESSON_INCOMPLETE);
-  });
-
-  it('publishing an already published lesson is a no-op', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6], true));
-    await service.publish('l1');
-    expect(prisma.lesson.update).not.toHaveBeenCalled();
-  });
-
   it('unpublish clears isPublished/publishedAt', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6], true));
-    const c = await service.unpublish('l1');
-    expect(c.isPublished).toBe(false);
-    expect(prisma.lesson.update).toHaveBeenCalledWith({
-      where: { id: 'l1' },
+    prisma.lesson.findUnique.mockResolvedValue(lessonRow());
+    expect((await service.unpublish('l1')).isPublished).toBe(false);
+    expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
+      where: { id: 'l1', isPublished: true },
       data: { isPublished: false, publishedAt: null },
     });
   });
@@ -121,39 +86,13 @@ describe('LessonsService publish rules', () => {
   });
 });
 
-describe('LessonsService.create / move', () => {
+describe('LessonsService.move', () => {
   let prisma: PrismaMock;
   let service: LessonsService;
 
   beforeEach(() => {
     prisma = createPrismaMock();
     service = new LessonsService(asPrisma(prisma), noFiles());
-  });
-
-  it('create with practiceTitles also creates the empty practices, in order', async () => {
-    prisma.module.findUnique.mockResolvedValue({ id: 'm1' });
-    prisma.lesson.aggregate.mockResolvedValue({ _max: { position: null } });
-    prisma.lesson.create.mockResolvedValue({
-      id: 'l1',
-      moduleId: 'm1',
-      practices: [],
-      materials: [],
-      _count: { progress: 0 },
-    });
-    await service.create('m1', {
-      title: 'Dars',
-      isRequired: true,
-      isPreview: false,
-      practiceTitles: ['Amaliyot 1', 'Amaliyot 2'],
-    });
-    const { data } = prisma.lesson.create.mock.calls[0]![0];
-    expect(data).not.toHaveProperty('practiceTitles');
-    expect(data.practices).toEqual({
-      create: [
-        { title: 'Amaliyot 1', position: 1 },
-        { title: 'Amaliyot 2', position: 2 },
-      ],
-    });
   });
 
   it('move refuses a module of another course', async () => {

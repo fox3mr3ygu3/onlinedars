@@ -14,9 +14,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   assertSamePermutation,
   type ContentDeleteResult,
+  disableTestIfEnabled,
   listOf,
   nextPosition,
-  unpublishLessonIfPublished,
   withContentErrors,
 } from '../courses/content.utils';
 import { questionInclude, type QuestionRow, toAdminQuestion } from './question.mapper';
@@ -156,18 +156,18 @@ export class QuestionsService {
     );
   }
 
-  /** Deleting a question of a published lesson unpublishes the lesson in the same transaction. */
+  /** Deleting a question of a test that is on switches the test off in the same transaction. */
   remove(id: string): Promise<ContentDeleteResult> {
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const q = await tx.question.findUnique({
           where: { id },
-          select: { practice: { select: { lessonId: true } } },
+          select: { practice: { select: { lessonId: true, moduleId: true } } },
         });
         if (!q) throw AppException.notFound();
-        const lessonUnpublished = await unpublishLessonIfPublished(tx, q.practice.lessonId);
+        const testDisabled = await disableTestIfEnabled(tx, q.practice);
         await tx.question.delete({ where: { id } });
-        return { deleted: true as const, lessonUnpublished };
+        return { deleted: true as const, testDisabled };
       }),
     );
   }

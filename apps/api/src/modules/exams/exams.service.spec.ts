@@ -131,6 +131,15 @@ describe('start attempt', () => {
     expect(mock.examAttempt.create).not.toHaveBeenCalled();
   });
 
+  it('resumes a running attempt although a new lesson has locked the exam again', async () => {
+    examUnlocked = false;
+    mock.examAttempt.count.mockResolvedValue(1);
+    mock.examAttempt.findMany.mockResolvedValue([attempt()]);
+    expect((await exams.startAttempt(USER, 'c1')).id).toBe(attempt().id);
+    expect(mock.examAttempt.create).not.toHaveBeenCalled();
+    expect(await exams.getStatus(USER, 'c1')).toMatchObject({ isLocked: false, lockReason: null });
+  });
+
   it('403 PROFILE_INCOMPLETE until the student has entered their name', async () => {
     mock.user.findUnique.mockResolvedValue({ profileCompletedAt: null });
     await expectCode(exams.startAttempt(USER, 'c1'), ErrorCode.PROFILE_INCOMPLETE, 403);

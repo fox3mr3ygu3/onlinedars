@@ -26,6 +26,7 @@ const MODELS = [
   'module',
   'lesson',
   'lessonMaterial',
+  'lessonProgress',
   'practice',
   'question',
   'questionOption',
