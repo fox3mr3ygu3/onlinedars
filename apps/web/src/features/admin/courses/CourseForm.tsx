@@ -1,6 +1,11 @@
 'use client';
 
-import { CourseLevel, CourseVisibility, courseInputSchema } from '@onlinedars/shared';
+import {
+  CourseLanguage,
+  CourseLevel,
+  CourseVisibility,
+  courseInputSchema,
+} from '@onlinedars/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Globe, Loader2, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -9,6 +14,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useCourseLanguageName } from '@/features/catalog/course-language';
 import { certificateTemplatesApi, directionsApi, teachersApi } from '@/lib/api/admin/management';
 import type { AdminCourse } from '@/lib/api/admin/types';
 import { FileUploadField } from '../common/controls';
@@ -34,6 +40,7 @@ export function CourseForm({
   onSubmit: (input: ReturnType<typeof toCourseInput>) => Promise<unknown>;
 }) {
   const t = useTranslations('admin');
+  const languageName = useCourseLanguageName();
   const vmsg = useValidationMessage();
   const errMsg = useApiErrorMessage();
   const directions = useQuery({ queryKey: ['admin', 'directions'], queryFn: directionsApi.list });
@@ -149,6 +156,21 @@ export function CourseForm({
               />
             )}
           />
+          <Field
+            label={t('courses.fields.language')}
+            hint={t('courses.fields.languageHint')}
+            error={err('language')}
+          >
+            {(id, d) => (
+              <NativeSelect id={id} aria-describedby={d} {...register('language')}>
+                {Object.values(CourseLanguage).map((l) => (
+                  <option key={l} value={l}>
+                    {languageName(l)}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
           <Field label={t('courses.fields.level')}>
             {(id) => (
               <NativeSelect id={id} {...register('level')}>

@@ -11,6 +11,12 @@ describe('course form visibility', () => {
     ).toBe(CourseVisibility.PRIVATE);
   });
 
+  it('a new course is Uzbek unless chosen otherwise; editing keeps the saved language', () => {
+    expect(toCourseInput(emptyCourseForm).language).toBe('UZ');
+    const course = { title: 'A', slug: 'a', language: 'RU' } as AdminCourse;
+    expect(toCourseInput(fromCourse(course)).language).toBe('RU');
+  });
+
   it('editing keeps the saved visibility', () => {
     const course = { title: 'A', slug: 'a', visibility: 'PRIVATE' } as AdminCourse;
     expect(toCourseInput(fromCourse(course)).visibility).toBe(CourseVisibility.PRIVATE);

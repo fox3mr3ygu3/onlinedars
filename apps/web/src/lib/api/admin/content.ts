@@ -1,5 +1,6 @@
 import {
   type CourseInput,
+  type CourseLanguage,
   type CourseStatus,
   type CourseVisibility,
   type LessonCreateInput,
@@ -38,6 +39,7 @@ export interface CourseListQuery {
   search?: string;
   status?: CourseStatus | '';
   visibility?: CourseVisibility | '';
+  language?: CourseLanguage | '';
   page?: number;
   pageSize?: number;
 }

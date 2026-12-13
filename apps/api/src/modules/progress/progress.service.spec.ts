@@ -26,6 +26,7 @@ function courseRow(sequentialUnlock = true) {
     slug: 'demo',
     title: 'Demo',
     coverImageUrl: null,
+    language: 'UZ',
     sequentialUnlock,
     modules: [
       {

@@ -201,6 +201,7 @@ export function createMemoryDb() {
     id: randomUUID(),
     status: 'PUBLISHED',
     visibility: 'PUBLIC',
+    language: 'UZ',
     createdAt: now(),
   }));
   const enrollment = new FakeTable(

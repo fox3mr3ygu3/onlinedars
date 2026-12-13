@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { CourseCard as CourseCardData } from '@/lib/api/public';
 import { RemoteImage } from '@/components/ui/remote-image';
+import { CourseLanguageTag } from './course-language';
 
 /** Catalog card: cover, name, short description, lesson count, link to the course page. */
 export function CourseCard({ course }: { course: CourseCardData }) {
   const t = useTranslations('catalog');
   return (
-    <article className="bg-card shadow-soft hover:shadow-lift hover:border-primary/30 group relative flex w-full flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
+    <article className="bg-card shadow-soft card-link group relative flex w-full flex-col overflow-hidden rounded-2xl border">
       <div className="bg-muted relative m-2 mb-0 aspect-[16/9] overflow-hidden rounded-xl">
         {course.coverImageUrl ? (
           <RemoteImage
@@ -21,11 +22,14 @@ export function CourseCard({ course }: { course: CourseCardData }) {
             <BookOpen className="size-12 opacity-90" aria-hidden />
           </div>
         )}
-        {course.direction && (
-          <span className="bg-background/90 absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur">
-            {course.direction.name}
-          </span>
-        )}
+        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+          {course.direction && (
+            <span className="bg-background/90 min-w-0 truncate rounded-full px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur">
+              {course.direction.name}
+            </span>
+          )}
+          <CourseLanguageTag language={course.language} className="ml-auto" />
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="line-clamp-2 text-lg font-bold leading-snug">

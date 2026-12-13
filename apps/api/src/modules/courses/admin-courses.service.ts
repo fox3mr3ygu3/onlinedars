@@ -13,6 +13,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MaterialFilesService } from '../files/material-files.service';
 import { lessonSummarySelect, toAdminLessonSummary } from '../lessons/lesson.mapper';
 import { iso, paged, withContentErrors } from './content.utils';
 
@@ -53,6 +54,7 @@ function baseItem(
     status: c.status,
     visibility: c.visibility,
     level: c.level,
+    language: c.language,
     sequentialUnlock: c.sequentialUnlock,
     coverImageUrl: c.coverImageUrl,
     direction: c.direction,
@@ -113,7 +115,10 @@ export function assertCoursePublishable(lessons: { id: string; isPublished: bool
 
 @Injectable()
 export class AdminCoursesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: MaterialFilesService,
+  ) {}
 
   async list(q: AdminCourseListQuery): Promise<Paginated<AdminCourseListItem>> {
     const where: Prisma.CourseWhereInput = {
@@ -129,6 +134,7 @@ export class AdminCoursesService {
       ...(q.visibility ? { visibility: q.visibility } : {}),
       ...(q.directionId ? { directionId: q.directionId } : {}),
       ...(q.level ? { level: q.level } : {}),
+      ...(q.language ? { language: q.language } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.course.findMany({
@@ -246,6 +252,7 @@ export class AdminCoursesService {
     if (enrollments + certificates > 0) {
       throw AppException.conflict(ErrorCode.COURSE_NOT_DELETABLE);
     }
+    const keys = await this.files.keysOf({ lesson: { module: { courseId: id } } });
     await withContentErrors(async () => {
       try {
         await this.prisma.course.delete({ where: { id } });
@@ -257,5 +264,6 @@ export class AdminCoursesService {
         throw e;
       }
     });
+    await this.files.removeUnused(keys);
   }
 }

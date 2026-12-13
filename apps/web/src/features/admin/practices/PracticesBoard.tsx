@@ -158,7 +158,7 @@ export function PracticesBoard({
                 key={p.id}
                 data-testid="practice-card"
                 className={cn(
-                  'bg-card shadow-soft hover:shadow-lift flex flex-col gap-3 rounded-2xl border p-4 transition-shadow',
+                  'bg-card shadow-soft card-link group relative flex flex-col gap-3 rounded-2xl border p-4',
                   qc >= qRequired && 'border-emerald-500/30',
                 )}
               >
@@ -171,9 +171,16 @@ export function PracticesBoard({
                   </span>
                   <p className="min-w-0 flex-1 pt-2 font-semibold leading-snug">
                     <span className="sr-only">{i + 1}. </span>
-                    {p.title}
+                    <Link
+                      href={`/admin/practices/${p.id}`}
+                      className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
+                    >
+                      {p.title}
+                    </Link>
                   </p>
-                  <DeleteIconButton label={t('common.delete')} onConfirm={() => onDelete(p.id)} />
+                  <span className="relative z-10">
+                    <DeleteIconButton label={t('common.delete')} onConfirm={() => onDelete(p.id)} />
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Counter
@@ -182,7 +189,7 @@ export function PracticesBoard({
                     count={qc}
                     required={qRequired}
                   />
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild size="sm" variant="outline" className="relative z-10">
                     <Link href={`/admin/practices/${p.id}`}>{t('practices.openQuestions')}</Link>
                   </Button>
                 </div>

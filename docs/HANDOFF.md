@@ -9,6 +9,21 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — feat/academy-brand-and-content-tools
+
+- Done: (1) academy name and larger emblem everywhere (`Brand`, `PLATFORM_NAME`); (2) lesson files
+  managed inside the course program (`MaterialsPanel`), lesson delete, bulk delete / move / publish
+  (`BulkBar`, client-side over the existing endpoints); (3) stored files are removed with their
+  material (`MaterialFilesService`); (4) `card-link` for clickable cards; (5) course language.
+- Tests: unit, API e2e and all Playwright specs; checked in a browser at 375, 768, 1024 and 1280 px.
+- Deploy: migrations `0008_course_language` and `0009_academy_name` (both additive / data only). No
+  new env. Files orphaned by deletes made before this release stay on the disk.
+- Local tip: `API_URL` is baked into the web build (rewrites), so set it for `next build`, and set
+  `E2E_API_URL` for the acceptance specs, when the API is not on :4000.
+- The SMS text still says "Sino Education": Eskiz must approve a template first (USER_ACTIONS).
+- Next: merge, release PR v1.4.0, tag; the user approves the `production` deployment.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — chore/release-v1.3.0
 
 - Done: PR #47 (public/private courses, lesson file viewer) is merged; changelog for v1.3.0.

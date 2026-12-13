@@ -10,6 +10,22 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Courses have a language (Uzbek, Russian or English), shown on cards and course pages, with a filter in the catalog and in the admin list. Existing courses are marked Uzbek.
+- Course program: see, preview, replace, edit, add and delete a lesson's files without opening the lesson, and delete a lesson from the list.
+- Course program: tick several lessons and delete, move, publish or unpublish them together.
+
+### Changed
+
+- The platform carries the academy's full name, SINO TA'LIM VA TIBBIYOT AKADEMIYASI, with a larger emblem in every panel, on the sign-in page and on the home page.
+- Cards that open something lift on hover and press on tap, and the whole card is clickable; cards that open nothing no longer react. Everything clickable shows the hand cursor.
+- Deleting a lesson says how many materials and students' results are lost with it.
+
+### Fixed
+
+- Deleting or replacing a video or file also removes it from the server's disk (unless another lesson uses it).
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

@@ -1,17 +1,10 @@
 'use client';
 
-import { type LessonMaterialInput, LessonMaterialType, UploadPurpose } from '@onlinedars/shared';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatBytes } from '@/features/lesson/content';
-import {
-  createLesson,
-  createMaterial,
-  deleteLesson,
-  uploadFile,
-  uploadVideo,
-} from '@/lib/api/admin/content';
+import { createLesson, createMaterial, deleteLesson } from '@/lib/api/admin/content';
 import { useApiErrorMessage } from '../../common/useApiErrorMessage';
 import {
   MAX_BYTES_BY_KIND,
@@ -20,6 +13,7 @@ import {
   type UploadKind,
   uploadKind,
 } from './programModel';
+import { uploadMaterial } from './uploadMaterial';
 
 export interface LessonUpload {
   id: number;
@@ -30,29 +24,6 @@ export interface LessonUpload {
   /** 0..1 while uploading. */
   progress: number;
   error?: string;
-}
-
-/** Stores the file (videos privately) and returns the lesson material that points to it. */
-async function uploadMaterial(
-  file: File,
-  kind: UploadKind,
-  onProgress: (fraction: number) => void,
-): Promise<LessonMaterialInput> {
-  if (kind === LessonMaterialType.VIDEO) {
-    const v = await uploadVideo(file, onProgress);
-    return { type: kind, videoKey: v.key, mimeType: v.mimeType, sizeBytes: v.sizeBytes };
-  }
-  const isImage = kind === LessonMaterialType.IMAGE;
-  const f = await uploadFile(file, isImage ? UploadPurpose.IMAGE : UploadPurpose.FILE, onProgress);
-  return {
-    type: kind,
-    // Students see a download by its file name.
-    title: isImage ? null : file.name.slice(0, 200),
-    fileUrl: f.url,
-    fileKey: f.key,
-    mimeType: f.mimeType,
-    sizeBytes: f.sizeBytes,
-  };
 }
 
 const keepTabOpen = (e: BeforeUnloadEvent) => e.preventDefault();

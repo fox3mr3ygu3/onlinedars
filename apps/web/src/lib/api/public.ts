@@ -1,5 +1,6 @@
 import {
   type CertificateVerify,
+  type CourseLanguage,
   type CourseLevel,
   type LessonMaterialType,
   type Paginated,
@@ -45,6 +46,7 @@ export interface CourseCard {
   shortDescription: string;
   coverImageUrl: string | null;
   level: CourseLevel;
+  language: CourseLanguage;
   lessonCount: number;
   moduleCount?: number;
   /** Sum of lesson minutes (0 when unknown). */
@@ -87,6 +89,7 @@ export interface Faq {
 export interface CatalogParams {
   search?: string;
   directionId?: string;
+  language?: CourseLanguage;
   page?: number;
   pageSize?: number;
 }
@@ -110,6 +113,7 @@ export async function getCourses(params: CatalogParams = {}): Promise<Paginated<
     // The shared catalogQuerySchema names the search field `q`; send both until settled.
     q: params.search,
     directionId: params.directionId,
+    language: params.language,
     page: params.page ?? 1,
     pageSize: params.pageSize ?? CATALOG_PAGE_SIZE,
   });

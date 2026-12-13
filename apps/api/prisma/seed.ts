@@ -3,7 +3,7 @@
  * Creates an admin, a content manager, a student and one complete, published demo course
  * (every lesson has 4 practices × 6 questions across all 5 question types) with a final exam.
  */
-import { EnrollmentSource, Role } from '@onlinedars/shared';
+import { EnrollmentSource, PLATFORM_NAME, Role } from '@onlinedars/shared';
 import { CourseStatus, type Prisma, PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import {
@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   }
 
   const settings: Record<string, Prisma.InputJsonValue> = {
-    'platform.name': 'Sino Education',
+    'platform.name': PLATFORM_NAME,
     'platform.supportPhone': '+998 71 000 00 00',
   };
   for (const [key, value] of Object.entries(settings)) {

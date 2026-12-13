@@ -1,6 +1,8 @@
 {
   "common": {
-    "appName": "Sino Education",
+    "appName": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
+    "brandShort": "SINO",
+    "brandRest": "TA'LIM VA TIBBIYOT AKADEMIYASI",
     "loading": "Загрузка...",
     "save": "Сохранить",
     "cancel": "Отмена",
@@ -8,7 +10,7 @@
     "back": "Назад"
   },
   "meta": {
-    "title": "Sino Education — платформа онлайн-обучения",
+    "title": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI — платформа онлайн-обучения",
     "description": "Изучайте курсы, выполняйте практические задания, сдавайте экзамен и получайте сертификат."
   },
   "nav": {
@@ -23,7 +25,7 @@
     "logout": "Выйти"
   },
   "home": {
-    "heroTitle": "Развивайте свои знания с Sino Education",
+    "heroTitle": "Развивайте свои знания с нашей академией",
     "heroSubtitle": "Уроки, интерактивные практики и подтверждённый сертификат — всё в одном месте.",
     "browseCourses": "Смотреть курсы",
     "startFree": "Войти",
@@ -45,9 +47,7 @@
     "ctaButton": "Смотреть курсы",
     "verifyTitle": "Проверка сертификата",
     "verifyText": "Введите ID сертификата и проверьте его подлинность.",
-    "heroKicker": "Платформа онлайн-обучения",
-    "visualLesson": "Текущий урок",
-    "visualLessonTitle": "Веб-разработка: урок 3",
+    "heroKicker": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
     "visualPractice": "Результат практики",
     "visualPracticeScore": "6/6 верно",
     "visualWeek": "Активность за неделю",
@@ -85,7 +85,7 @@
   "catalog": {
     "title": "Каталог курсов",
     "subtitle": "Отфильтруйте по направлению или найдите по названию",
-    "metaDescription": "Все онлайн-курсы Sino Education: поиск и фильтр по направлениям.",
+    "metaDescription": "Все онлайн-курсы Sino ta'lim va tibbiyot akademiyasi: поиск и фильтр по направлениям и языку.",
     "searchPlaceholder": "Введите название курса",
     "searchLabel": "Поиск",
     "searchButton": "Найти",
@@ -188,12 +188,12 @@
   "teachers": {
     "title": "Преподаватели",
     "subtitle": "Наши курсы подготовили опытные специалисты",
-    "metaDescription": "Преподаватели, которые ведут курсы Sino Education.",
+    "metaDescription": "Преподаватели, которые ведут курсы Sino ta'lim va tibbiyot akademiyasi.",
     "empty": "Список преподавателей скоро появится.",
     "loadError": "Не удалось загрузить данные. Попробуйте позже.",
     "directionsTitle": "Направления",
     "directionsSubtitle": "Выберите интересующую вас область",
-    "directionsMetaDescription": "Направления обучения на Sino Education.",
+    "directionsMetaDescription": "Направления обучения: Sino ta'lim va tibbiyot akademiyasi.",
     "directionsEmpty": "Направления скоро появятся.",
     "directionCourses": "{count, plural, =0 {Курсы скоро} one {# курс} few {# курса} many {# курсов} other {# курса}}",
     "directionOpen": "Смотреть курсы"
@@ -201,14 +201,14 @@
   "faq": {
     "title": "Часто задаваемые вопросы",
     "subtitle": "Не нашли ответ? Свяжитесь с нами.",
-    "metaDescription": "Часто задаваемые вопросы и ответы о Sino Education.",
+    "metaDescription": "Часто задаваемые вопросы и ответы: Sino ta'lim va tibbiyot akademiyasi.",
     "empty": "Вопросы скоро появятся.",
     "loadError": "Не удалось загрузить данные. Попробуйте позже."
   },
   "verify": {
     "title": "Проверка сертификата",
     "subtitle": "Введите ID, указанный в сертификате",
-    "metaDescription": "Проверьте подлинность сертификата Sino Education.",
+    "metaDescription": "Проверьте подлинность сертификата Sino ta'lim va tibbiyot akademiyasi.",
     "codeLabel": "ID сертификата",
     "codePlaceholder": "например: OD-2026-000123",
     "submit": "Проверить",
@@ -225,7 +225,6 @@
     "checkAnother": "Проверить другой сертификат"
   },
   "publicLayout": {
-    "brand": "Sino Education",
     "home": "Главная",
     "courses": "Курсы",
     "directions": "Направления",
@@ -247,7 +246,7 @@
     "footerLearn": "Обучение",
     "footerHelp": "Помощь",
     "footerAccount": "Учётная запись",
-    "copyright": "© {year} Sino Education. Все права защищены.",
+    "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. Все права защищены.",
     "notFoundTitle": "Страница не найдена",
     "notFoundText": "Страница, которую вы ищете, не существует или была перемещена.",
     "goHome": "На главную"
@@ -504,7 +503,9 @@
         "updatedAt": "Обновлён",
         "introVideo": "Вводное видео",
         "introVideoHint": "Ссылка на YouTube или Vimeo. Видна всем на странице курса — знакомит с курсом до записи.",
-        "introVideoUploadHint": "MP4 или WebM, до {max}. Видно всем на странице курса — знакомит с курсом до записи."
+        "introVideoUploadHint": "MP4 или WebM, до {max}. Видно всем на странице курса — знакомит с курсом до записи.",
+        "language": "Язык курса",
+        "languageHint": "На этом языке ведутся уроки. Показывается меткой на карточке курса."
       },
       "levels": {
         "BEGINNER": "Начальный",
@@ -551,7 +552,7 @@
       },
       "empty": "Модулей пока нет. Добавьте первый модуль.",
       "lessonsCount": "Уроков: {count}",
-      "deleteConfirm": "Модуль и все его уроки будут удалены. Продолжить?",
+      "deleteConfirm": "Модуль будет удалён.",
       "quickAdd": "Название нового модуля, затем Enter",
       "moveTo": "Перенести в другой модуль",
       "moveToShort": "Перенести…",
@@ -624,7 +625,12 @@
           "wrongType": "Можно загрузить только видео MP4 или WebM",
           "tooLarge": "Видео слишком большое (максимум {max})",
           "required": "Загрузите видеофайл"
-        }
+        },
+        "edit": "Изменить материал",
+        "replace": "Заменить файл",
+        "replaced": "Файл заменён",
+        "replaceWrongType": "Выберите файл того же типа (видео вместо видео, изображение вместо изображения)",
+        "deleteConfirm": "«{name}» будет удалён. Это действие нельзя отменить."
       },
       "previewBadge": "Бесплатный просмотр",
       "quickAdd": "Название нового урока, затем Enter",
@@ -633,7 +639,28 @@
       "upload": "Загрузить файлы",
       "uploadHint": "Или перетащите файлы сюда: каждый станет уроком. Видео (MP4, WebM) до 2 ГБ; PDF, PowerPoint, Word, Excel, ZIP, TXT и CSV до 50 МБ; изображения до 5 МБ.",
       "dropHere": "Отпустите, чтобы добавить файлы в этот модуль",
-      "counters": "Практики {practices}/4 · вопросы {questions}/24"
+      "counters": "Практики {practices}/4 · вопросы {questions}/24",
+      "files": "Файлы: {count}",
+      "deleteConfirm": "Урок «{title}», его материалы ({files}) и все практики будут удалены.",
+      "deleteProgress": "Также удалятся результаты студентов в этом уроке: {count}.",
+      "deleteForever": "Это действие нельзя отменить.",
+      "bulk": {
+        "title": "Выбранные уроки",
+        "select": "Выбрать урок",
+        "selectAll": "Выбрать все уроки модуля",
+        "selected": "Выбрано уроков: {count}",
+        "move": "Переместить выбранные уроки",
+        "moved": "Уроков в модуле «{module}»: {count}",
+        "publish": "Опубликовать",
+        "published": "Опубликовано уроков: {count}",
+        "unpublish": "Снять с публикации",
+        "unpublished": "Снято с публикации уроков: {count}",
+        "deleted": "Удалено уроков: {count}",
+        "clear": "Снять выделение",
+        "failed": "Не выполнено: {names}.",
+        "deleteConfirm": "Будут удалены уроки ({count}), их материалы ({files}) и все практики.",
+        "deleteProgress": "Также удалятся результаты студентов в этих уроках."
+      }
     },
     "richText": {
       "toolbar": "Форматирование текста",
@@ -1235,7 +1262,9 @@
     "label": "Язык",
     "uz": "O'zbekcha",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "course": "Язык курса",
+    "any": "Все языки"
   },
   "errorPage": {
     "title": "Что-то пошло не так",

@@ -6,6 +6,7 @@
  * Kept field-for-field identical to that contract.
  */
 import type {
+  CourseLanguage,
   ExamAttemptStatus,
   PublicQuestion,
   QuestionAnswer,
@@ -62,6 +63,7 @@ export interface StudentCourseTree {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   sequentialUnlock: boolean;
   progress: CourseProgress;
   modules: ModuleNode[];
@@ -260,6 +262,7 @@ export interface StudentCourseItem {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   enrolledAt: string;
   progress: CourseProgress;
   lastActivityAt: string | null;

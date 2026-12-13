@@ -4,6 +4,7 @@
  */
 import { vi } from 'vitest';
 import type { PrismaService } from '../../../prisma/prisma.service';
+import type { MaterialFilesService } from '../../files/material-files.service';
 
 const METHODS = [
   'findUnique',
@@ -28,6 +29,8 @@ const MODELS = [
   'practice',
   'question',
   'questionOption',
+  'examQuestion',
+  'certificateTemplate',
   'direction',
   'teacher',
   'faq',
@@ -59,6 +62,13 @@ export function createPrismaMock(): PrismaMock {
   });
   return mock;
 }
+
+/** MaterialFilesService for services whose test is not about stored files. */
+export const noFiles = () =>
+  ({
+    keysOf: vi.fn(async () => []),
+    removeUnused: vi.fn(async () => undefined),
+  }) as unknown as MaterialFilesService;
 
 export const asPrisma = (m: PrismaMock) => m as unknown as PrismaService;
 

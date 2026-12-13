@@ -1,5 +1,5 @@
 /**
- * The Sino Education certificate, used by the API (built-in default and seed) and as the starting
+ * The academy's certificate, used by the API (built-in default and seed) and as the starting
  * HTML in the admin template editor. It is printed over the academy's certificate image (frame,
  * logo, title, director's signature, stamp), passed in as {{backgroundImageUrl}}; templates with
  * no background of their own get that image.

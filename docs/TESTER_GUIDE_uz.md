@@ -1,4 +1,4 @@
-# Sino Education — tester uchun qisqa qo'llanma
+# SINO TA'LIM VA TIBBIYOT AKADEMIYASI — tester uchun qisqa qo'llanma
 
 **Sayt manzili:** https://pills-tab-des-defensive.trycloudflare.com
 (Manzil vaqtinchalik. Ochilmasa, dasturchidan yangi havolani so'rang.)

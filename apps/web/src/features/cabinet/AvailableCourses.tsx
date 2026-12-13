@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { CourseLanguageTag } from '@/features/catalog/course-language';
 import { RemoteImage } from '@/components/ui/remote-image';
 import { courseAccessKey } from '@/features/course/course-access-keys';
 import { listMyAccessRequests, requestCourseAccess } from '@/lib/api/access';
@@ -99,7 +100,7 @@ function AvailableCourse({
 
   return (
     <li
-      className="bg-card shadow-soft hover:shadow-lift flex flex-col overflow-hidden rounded-2xl border transition-shadow"
+      className="bg-card shadow-soft card-link group relative flex flex-col overflow-hidden rounded-2xl border"
       data-testid={`available-course-${c.id}`}
     >
       <div className="relative m-2 mb-0 aspect-video overflow-hidden rounded-xl">
@@ -113,6 +114,7 @@ function AvailableCourse({
             <BookOpen className="size-12 opacity-90" aria-hidden="true" />
           </div>
         )}
+        <CourseLanguageTag language={c.language} className="absolute left-2 top-2" />
         <span className="bg-background/90 absolute right-2 top-2 flex size-8 items-center justify-center rounded-full shadow-sm">
           <Lock className="text-muted-foreground size-4" aria-hidden="true" />
           <span className="sr-only">{t('locked')}</span>
@@ -120,7 +122,10 @@ function AvailableCourse({
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <h3 className="text-lg font-bold leading-snug">
-          <Link href={href} className="hover:underline">
+          <Link
+            href={href}
+            className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
+          >
             {c.title}
           </Link>
         </h3>
@@ -134,7 +139,7 @@ function AvailableCourse({
             {t('lessons', { count: c.lessonCount })}
           </span>
         </p>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 [&>a]:relative [&>a]:z-10 [&>button]:relative [&>button]:z-10">
           <Button asChild size="sm" variant="outline">
             <Link href={href}>{t('program')}</Link>
           </Button>

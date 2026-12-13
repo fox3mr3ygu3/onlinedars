@@ -17,6 +17,7 @@ const course: CourseCardData = {
   shortDescription: "Noldan boshlab JS o'rganing",
   coverImageUrl: null,
   level: 'BEGINNER',
+  language: 'RU',
   lessonCount: 12,
   moduleCount: 3,
   direction: { id: 'd1', slug: 'dasturlash', name: 'Dasturlash' },
@@ -33,6 +34,7 @@ describe('CourseCard', () => {
     expect(screen.getByTestId('lesson-count')).toHaveTextContent('12 ta dars');
     expect(screen.getByTestId('module-count')).toHaveTextContent('3 ta modul');
     expect(screen.getByText('Dasturlash')).toBeInTheDocument();
+    expect(screen.getByTestId('course-language')).toHaveTextContent('Kurs tili: Русский');
     expect(screen.queryByText(/so'm|Bepul/)).toBeNull();
   });
 });
@@ -40,15 +42,23 @@ describe('CourseCard', () => {
 describe('catalog URL state', () => {
   it('parses and sanitises search params', () => {
     expect(
-      parseCatalogParams({ search: ' js ', price: 'free', page: '3', directionId: 'd1' }),
+      parseCatalogParams({
+        search: ' js ',
+        price: 'free',
+        page: '3',
+        directionId: 'd1',
+        language: 'RU',
+      }),
     ).toEqual({
       search: 'js',
       directionId: 'd1',
+      language: 'RU',
       page: 3,
     });
-    expect(parseCatalogParams({ page: '-2' })).toEqual({
+    expect(parseCatalogParams({ page: '-2', language: 'xx' })).toEqual({
       search: '',
       directionId: '',
+      language: '',
       page: 1,
     });
   });
@@ -58,6 +68,7 @@ describe('catalog URL state', () => {
     expect(toApiParams(s, 12)).toEqual({
       search: undefined,
       directionId: undefined,
+      language: undefined,
       page: 2,
       pageSize: 12,
     });
@@ -66,6 +77,7 @@ describe('catalog URL state', () => {
   it('builds hrefs without empty values or page 1', () => {
     expect(catalogHref({ search: '', page: 1 })).toBe('/courses');
     expect(catalogHref({ search: 'react', page: 2 })).toBe('/courses?search=react&page=2');
+    expect(catalogHref({ language: 'EN', page: 1 })).toBe('/courses?language=EN');
     expect(pageCount(25, 12)).toBe(3);
     expect(pageCount(0, 12)).toBe(1);
   });
@@ -73,7 +85,7 @@ describe('catalog URL state', () => {
   it('pagination keeps filters', () => {
     renderWithIntl(
       <CatalogPagination
-        state={{ search: 'js', directionId: '', page: 2 }}
+        state={{ search: 'js', directionId: '', language: '', page: 2 }}
         total={30}
         pageSize={12}
       />,

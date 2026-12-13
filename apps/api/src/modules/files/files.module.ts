@@ -11,6 +11,7 @@ import {
 import { DocumentPreviewService } from './document-preview.service';
 import { AdminFilesController, PublicFilesController } from './files.controller';
 import { FilesService } from './files.service';
+import { MaterialFilesService } from './material-files.service';
 import { LocalDiskStorageService } from './storage/local-disk-storage.service';
 import { MemoryStorageService } from './storage/memory-storage.service';
 import { S3StorageService } from './storage/s3-storage.service';
@@ -81,8 +82,9 @@ export function createStorage(
       },
     },
     FilesService,
+    MaterialFilesService,
   ],
-  exports: [StorageService, FilesService, DocumentPreviewQueue],
+  exports: [StorageService, FilesService, MaterialFilesService, DocumentPreviewQueue],
 })
 export class FilesModule {}
 

@@ -9,6 +9,7 @@ import {
   Circle,
   CircleDot,
   GraduationCap,
+  Languages,
   ListOrdered,
   Lock,
   Play,
@@ -16,6 +17,7 @@ import {
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { useCourseLanguageName } from '@/features/catalog/course-language';
 import { learningApi } from '@/lib/api/learning';
 import type { LessonNode, ModuleNode, StudentCourseTree } from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
@@ -40,6 +42,7 @@ export function CourseTreeScreen({ courseId }: { courseId: string }) {
 export function CourseTree({ tree }: { tree: StudentCourseTree }) {
   const t = useTranslations('cabinet.tree');
   const { progress } = tree;
+  const languageName = useCourseLanguageName();
 
   return (
     <div className="space-y-6">
@@ -63,6 +66,7 @@ export function CourseTree({ tree }: { tree: StudentCourseTree }) {
                   total: progress.totalLessons,
                 })}
               </Pill>
+              {tree.language ? <Pill icon={Languages}>{languageName(tree.language)}</Pill> : null}
               {tree.sequentialUnlock ? <Pill icon={ListOrdered}>{t('sequential')}</Pill> : null}
             </div>
           </div>

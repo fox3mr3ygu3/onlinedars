@@ -23,7 +23,7 @@ import { AccountBar } from '@/components/layout/account-bar';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { meApi } from '@/lib/api/me';
 import { cn } from '@/lib/utils';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 type NavKey =
   'dashboard' | 'courses' | 'results' | 'certificates' | 'requests' | 'notifications' | 'profile';
@@ -118,7 +118,6 @@ export function mustCompleteProfile(
 export function CabinetShell({ children }: { children: ReactNode }) {
   const t = useTranslations('cabinet');
   const tn = useTranslations('notifications');
-  const tc = useTranslations('common');
   const pathname = usePathname() ?? cabinetRoutes.dashboard;
   const [open, setOpen] = useState(false);
   const unread = useUnreadCount();
@@ -143,7 +142,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-tint min-h-dvh">
-      <header className="bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-4 backdrop-blur">
+      <header className="bg-background/90 sticky top-0 z-30 flex h-[72px] items-center gap-2 border-b px-4 backdrop-blur">
         <button
           type="button"
           className="hover:bg-accent -ml-2 rounded-md p-2 lg:hidden"
@@ -154,15 +153,11 @@ export function CabinetShell({ children }: { children: ReactNode }) {
         >
           <Menu className="size-5" />
         </button>
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-lg font-extrabold tracking-tight"
-        >
-          <BrandLogo size={36} />
-          <span className="hidden sm:inline">{tc('appName')}</span>
+        <Link href="/" className="text-primary min-w-0 rounded-xl">
+          <Brand size="sm" nameClassName="max-w-36" restClassName="max-sm:sr-only" />
         </Link>
-        <span className="text-muted-foreground hidden text-sm font-medium md:inline">
-          / {t('title')}
+        <span className="text-muted-foreground hidden border-l pl-3 text-sm font-medium md:inline">
+          {t('title')}
         </span>
         <div className="ml-auto flex items-center gap-1">
           <LanguageSwitcher />
@@ -223,7 +218,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
 
       <div className="mx-auto flex w-full max-w-7xl gap-6 px-4 py-6">
         <aside className="hidden w-60 shrink-0 lg:block">
-          <nav aria-label={t('nav.mainNav')} className="sticky top-20">
+          <nav aria-label={t('nav.mainNav')} className="sticky top-24">
             <NavLinks pathname={pathname} unread={unread} />
           </nav>
         </aside>

@@ -1,11 +1,11 @@
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
-/** Round Sino Education emblem used next to the platform name in every panel. */
+/** The academy's round emblem. Use `Brand` for the emblem with the name. */
 export function BrandLogo({ size = 36, className }: { size?: number; className?: string }) {
   return (
     <Image
-      src="/brand/sino-logo-256.png"
+      src="/brand/sino-logo.png"
       alt=""
       aria-hidden
       width={size}

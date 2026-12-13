@@ -3,6 +3,7 @@ import type { AdminModule, ModuleInput, ModuleUpdateInput, Paginated } from '@on
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MaterialFilesService } from '../files/material-files.service';
 import {
   assertSamePermutation,
   listOf,
@@ -35,7 +36,10 @@ export function toAdminModule(m: ModuleRow): AdminModule {
 
 @Injectable()
 export class ModulesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: MaterialFilesService,
+  ) {}
 
   private async assertCourse(courseId: string): Promise<void> {
     const c = await this.prisma.course.findUnique({
@@ -78,9 +82,11 @@ export class ModulesService {
     );
   }
 
-  /** Deletes the module with its lessons (cascade). */
+  /** Deletes the module with its lessons (cascade) and their files. */
   async remove(id: string): Promise<void> {
+    const keys = await this.files.keysOf({ lesson: { moduleId: id } });
     await withContentErrors(() => this.prisma.module.delete({ where: { id } }));
+    await this.files.removeUnused(keys);
   }
 
   /** `ids` must be every module of the course, in the new order; positions become 1..n. */

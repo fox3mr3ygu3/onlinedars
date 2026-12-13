@@ -1,6 +1,8 @@
 {
   "common": {
-    "appName": "Sino Education",
+    "appName": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
+    "brandShort": "SINO",
+    "brandRest": "TA'LIM VA TIBBIYOT AKADEMIYASI",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -8,7 +10,7 @@
     "back": "Back"
   },
   "meta": {
-    "title": "Sino Education — online learning platform",
+    "title": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI — online learning platform",
     "description": "Study courses, complete practice tasks, pass the exam and get a certificate."
   },
   "nav": {
@@ -23,7 +25,7 @@
     "logout": "Sign out"
   },
   "home": {
-    "heroTitle": "Grow your knowledge with Sino Education",
+    "heroTitle": "Grow your knowledge with our academy",
     "heroSubtitle": "Lessons, interactive practice and a verified certificate — all in one place.",
     "browseCourses": "Browse courses",
     "startFree": "Sign in",
@@ -45,9 +47,7 @@
     "ctaButton": "Browse courses",
     "verifyTitle": "Verify a certificate",
     "verifyText": "Enter a certificate ID to check that it is genuine.",
-    "heroKicker": "Online learning platform",
-    "visualLesson": "Current lesson",
-    "visualLessonTitle": "Web development: lesson 3",
+    "heroKicker": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
     "visualPractice": "Practice result",
     "visualPracticeScore": "6/6 correct",
     "visualWeek": "Weekly activity",
@@ -85,7 +85,7 @@
   "catalog": {
     "title": "Course catalog",
     "subtitle": "Filter by direction or search by name",
-    "metaDescription": "All Sino Education online courses: search and filter by direction.",
+    "metaDescription": "All online courses of Sino ta'lim va tibbiyot akademiyasi: search and filter by direction and language.",
     "searchPlaceholder": "Enter a course name",
     "searchLabel": "Search",
     "searchButton": "Search",
@@ -188,12 +188,12 @@
   "teachers": {
     "title": "Teachers",
     "subtitle": "Our courses are prepared by experienced professionals",
-    "metaDescription": "Teachers who lead Sino Education courses.",
+    "metaDescription": "Teachers who lead Sino ta'lim va tibbiyot akademiyasi courses.",
     "empty": "The list of teachers is coming soon.",
     "loadError": "Could not load data. Please try again later.",
     "directionsTitle": "Directions",
     "directionsSubtitle": "Choose the field that interests you",
-    "directionsMetaDescription": "Learning directions on Sino Education.",
+    "directionsMetaDescription": "Learning directions: Sino ta'lim va tibbiyot akademiyasi.",
     "directionsEmpty": "Directions are coming soon.",
     "directionCourses": "{count, plural, =0 {Courses coming soon} one {# course} other {# courses}}",
     "directionOpen": "Browse courses"
@@ -201,14 +201,14 @@
   "faq": {
     "title": "Frequently asked questions",
     "subtitle": "Couldn’t find an answer? Get in touch with us.",
-    "metaDescription": "Frequently asked questions and answers about Sino Education.",
+    "metaDescription": "Frequently asked questions and answers about Sino ta'lim va tibbiyot akademiyasi.",
     "empty": "Questions are coming soon.",
     "loadError": "Could not load data. Please try again later."
   },
   "verify": {
     "title": "Verify a certificate",
     "subtitle": "Enter the ID shown on the certificate",
-    "metaDescription": "Check that a Sino Education certificate is genuine.",
+    "metaDescription": "Check that a Sino ta'lim va tibbiyot akademiyasi certificate is genuine.",
     "codeLabel": "Certificate ID",
     "codePlaceholder": "e.g. OD-2026-000123",
     "submit": "Verify",
@@ -225,7 +225,6 @@
     "checkAnother": "Verify another certificate"
   },
   "publicLayout": {
-    "brand": "Sino Education",
     "home": "Home",
     "courses": "Courses",
     "directions": "Directions",
@@ -247,7 +246,7 @@
     "footerLearn": "Learn",
     "footerHelp": "Help",
     "footerAccount": "Account",
-    "copyright": "© {year} Sino Education. All rights reserved.",
+    "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. All rights reserved.",
     "notFoundTitle": "Page not found",
     "notFoundText": "The page you are looking for does not exist or has been moved.",
     "goHome": "Go to home page"
@@ -504,7 +503,9 @@
         "updatedAt": "Updated",
         "introVideo": "Intro video",
         "introVideoHint": "A YouTube or Vimeo link. Shown to everyone on the course page — introduces the course before enrolment.",
-        "introVideoUploadHint": "MP4 or WebM, up to {max}. Shown to everyone on the course page — introduces the course before enrolment."
+        "introVideoUploadHint": "MP4 or WebM, up to {max}. Shown to everyone on the course page — introduces the course before enrolment.",
+        "language": "Course language",
+        "languageHint": "The lessons are taught in this language. Shown as a tag on the course card."
       },
       "levels": {
         "BEGINNER": "Beginner",
@@ -551,7 +552,7 @@
       },
       "empty": "No modules yet. Add the first module.",
       "lessonsCount": "{count} lessons",
-      "deleteConfirm": "The module and all its lessons will be deleted. Continue?",
+      "deleteConfirm": "The module will be deleted.",
       "quickAdd": "New module name, then Enter",
       "moveTo": "Move to another module",
       "moveToShort": "Move to…",
@@ -624,7 +625,12 @@
           "wrongType": "Only MP4 or WebM videos can be uploaded",
           "tooLarge": "The video is too large (max {max})",
           "required": "Upload the video file"
-        }
+        },
+        "edit": "Edit material",
+        "replace": "Replace file",
+        "replaced": "File replaced",
+        "replaceWrongType": "Choose a file of the same kind (a video for a video, an image for an image)",
+        "deleteConfirm": "“{name}” will be deleted. This cannot be undone."
       },
       "previewBadge": "Free preview",
       "quickAdd": "New lesson name, then Enter",
@@ -633,7 +639,28 @@
       "upload": "Upload files",
       "uploadHint": "Or drop files here: each one becomes a lesson. Video (MP4, WebM) up to 2 GB; PDF, PowerPoint, Word, Excel, ZIP, TXT and CSV up to 50 MB; images up to 5 MB.",
       "dropHere": "Drop to add the files to this module",
-      "counters": "{practices}/4 practice sets · {questions}/24 questions"
+      "counters": "{practices}/4 practice sets · {questions}/24 questions",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "deleteConfirm": "The lesson “{title}”, its {files, plural, one {# material} other {# materials}} and all its practices will be deleted.",
+      "deleteProgress": "The results of {count, plural, one {# student} other {# students}} in this lesson will be deleted too.",
+      "deleteForever": "This cannot be undone.",
+      "bulk": {
+        "title": "Selected lessons",
+        "select": "Select lesson",
+        "selectAll": "Select every lesson of the module",
+        "selected": "{count, plural, one {# lesson selected} other {# lessons selected}}",
+        "move": "Move selected lessons",
+        "moved": "{count, plural, one {# lesson is} other {# lessons are}} in “{module}”",
+        "publish": "Publish",
+        "published": "{count, plural, one {# lesson} other {# lessons}} published",
+        "unpublish": "Unpublish",
+        "unpublished": "{count, plural, one {# lesson} other {# lessons}} unpublished",
+        "deleted": "{count, plural, one {# lesson} other {# lessons}} deleted",
+        "clear": "Clear selection",
+        "failed": "Not done: {names}.",
+        "deleteConfirm": "{count} lessons, their {files, plural, one {# material} other {# materials}} and all their practices will be deleted.",
+        "deleteProgress": "Students' results in these lessons will be deleted too."
+      }
     },
     "richText": {
       "toolbar": "Text formatting",
@@ -1235,7 +1262,9 @@
     "label": "Language",
     "uz": "O'zbekcha",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "course": "Course language",
+    "any": "All languages"
   },
   "errorPage": {
     "title": "Something went wrong",

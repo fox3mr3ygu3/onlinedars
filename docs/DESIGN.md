@@ -1,8 +1,8 @@
-# Sino Education design guide
+# Design guide (Sino ta'lim va tibbiyot akademiyasi)
 
 The visual rules for all three panels (public site, student cabinet, admin panel). Introduced
 2026-12-10; ideas taken from the GlobalGo landing mock-up the user shared. Colours come from the
-Sino Education logo (navy, azure, gold; switched 2026-12-10). Follow this when adding or changing UI. Decision log: `docs/DECISIONS.md`.
+academy logo (navy, azure, gold; switched 2026-12-10). Follow this when adding or changing UI. Decision log: `docs/DECISIONS.md`.
 
 ## Principles
 
@@ -38,7 +38,14 @@ info `primary`.
 ## Shapes and components
 
 - **Cards:** `bg-card shadow-soft rounded-2xl border` (big feature cards `rounded-3xl`).
-  Clickable cards add `hover:shadow-lift hover:-translate-y-1 motion-reduce:hover:translate-y-0`.
+- **Clickable or not:** a card that opens something gets `card-link` (`globals.css`): hand cursor,
+  lift + `shadow-lift` + blue border on hover, a slight press on tap, no movement with
+  `prefers-reduced-motion`. The whole card is the target: the title link stretches over it
+  (`after:absolute after:inset-0` on the link, `relative` on the card) and other buttons get
+  `relative z-10`. Add an arrow/chevron, since phones have no hover. A card that opens nothing
+  (stats, home steps, forms) has **no hover effect**.
+- **Hand cursor:** set once in `globals.css` for enabled buttons, selects, checkboxes, summaries;
+  don't repeat `cursor-pointer`.
 - **Buttons** (`components/ui/button.tsx`): `rounded-xl`, `font-semibold`; heights sm 36 / default
   40 / lg 48 px. Primary has `shadow-soft`.
 - **Inputs / selects / textareas:** `h-11 rounded-xl`, 16px text (no zoom on iOS).
@@ -51,7 +58,11 @@ info `primary`.
   (respects `prefers-reduced-motion`).
 - **Tables (admin):** `DataTable` in `features/admin/common/ui.tsx` — tinted header with small
   uppercase labels, row hover.
-- **Brand mark:** the round Sino Education logo (`BrandLogo`, `components/layout/brand-logo.tsx`) + name. On the public header between `md` and `xl` only the logo shows (the name stays for screen readers).
+- **Brand mark:** `Brand` (`components/layout/brand.tsx`) = round emblem + the academy's full name,
+  "SINO" large and "TA'LIM VA TIBBIYOT AKADEMIYASI" below it; the same in every language. Sizes:
+  `sm` (panel bars, 48px), `md` (public header, footer, 60px), `lg stacked` (sign-in, 112px). The
+  emblem is also the centre of the home page hero. On phones the panel bars show "SINO" only (the
+  rest stays for screen readers). The public nav collapses to the burger menu below `lg`.
 
 ## Account controls (all panels)
 

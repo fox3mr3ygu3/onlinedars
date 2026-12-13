@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 export async function PublicFooter() {
   const t = await getTranslations('publicLayout');
@@ -33,9 +33,8 @@ export async function PublicFooter() {
     <footer className="bg-brand-navy border-brand-gold mt-auto border-t-4 text-[oklch(0.8_0.03_255)]">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
-          <Link href="/" className="flex items-center gap-2.5 text-lg font-extrabold text-white">
-            <BrandLogo size={36} />
-            {t('brand')}
+          <Link href="/" className="block w-fit rounded-xl text-white">
+            <Brand nameClassName="max-w-44" />
           </Link>
           <p className="max-w-xs text-sm leading-relaxed">{t('footerTagline')}</p>
         </div>

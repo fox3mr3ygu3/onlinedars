@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { PRACTICES_PER_LESSON, QUESTIONS_PER_PRACTICE } from '../constants';
 import {
+  CourseLanguage,
   CourseLevel,
   CourseStatus,
   CourseVisibility,
@@ -49,6 +50,7 @@ export const adminCourseListQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(100).optional(),
   status: z.enum(CourseStatus).optional(),
   visibility: z.enum(CourseVisibility).optional(),
+  language: z.enum(CourseLanguage).optional(),
   directionId: idSchema.optional(),
   level: z.enum(CourseLevel).optional(),
 });
@@ -164,6 +166,7 @@ export interface AdminCourseListItem {
   status: CourseStatus;
   visibility: CourseVisibility;
   level: CourseLevel;
+  language: CourseLanguage;
   sequentialUnlock: boolean;
   coverImageUrl: string | null;
   direction: { id: string; slug: string; name: string } | null;
@@ -189,6 +192,10 @@ export interface AdminLessonSummary {
   publishedAt: string | null;
   practiceCount: number;
   questionCount: number;
+  /** Kinds of the lesson's materials in order (one entry per material). */
+  materialTypes: LessonMaterialType[];
+  /** Students with saved progress in the lesson; deleting the lesson deletes it. */
+  progressCount: number;
   /** 4×6 complete */
   ready: boolean;
 }
@@ -227,6 +234,8 @@ export interface AdminLessonMaterial {
   /** Uploaded private video (`videos/...`); `videoStreamUrl` plays it for staff. */
   videoKey: string | null;
   videoStreamUrl: string | null;
+  /** Opens an uploaded file inside the platform; null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 

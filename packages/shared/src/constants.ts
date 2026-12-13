@@ -1,3 +1,9 @@
+/**
+ * The academy's official name. Uzbek in every interface language. The web shows it from
+ * `common.appName` in messages/*.json (a spec keeps them equal).
+ */
+export const PLATFORM_NAME = "SINO TA'LIM VA TIBBIYOT AKADEMIYASI";
+
 /** Hard business rule: every lesson has exactly 4 practices. */
 export const PRACTICES_PER_LESSON = 4;
 /** Hard business rule: every practice has exactly 6 questions. */

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type CourseProgress, ErrorCode } from '@onlinedars/shared';
+import { type CourseLanguage, type CourseProgress, ErrorCode } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { OwnershipService } from '../../common/ownership/ownership.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -40,6 +40,7 @@ export interface CourseState {
     slug: string;
     title: string;
     coverImageUrl: string | null;
+    language: CourseLanguage;
     sequentialUnlock: boolean;
   };
   modules: StateModule[];
@@ -77,6 +78,7 @@ export class CourseStateService {
         slug: true,
         title: true,
         coverImageUrl: true,
+        language: true,
         sequentialUnlock: true,
         modules: {
           orderBy: { position: 'asc' },
@@ -161,6 +163,7 @@ export class CourseStateService {
         slug: course.slug,
         title: course.title,
         coverImageUrl: course.coverImageUrl,
+        language: course.language,
         sequentialUnlock: course.sequentialUnlock,
       },
       modules,

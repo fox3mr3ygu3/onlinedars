@@ -45,6 +45,7 @@ export class DashboardService {
         slug: s.course.slug,
         title: s.course.title,
         coverImageUrl: s.course.coverImageUrl,
+        language: s.course.language,
         enrolledAt: e.enrolledAt.toISOString(),
         progress: s.progress,
         lastActivityAt: s.lastActivityAt?.toISOString() ?? null,

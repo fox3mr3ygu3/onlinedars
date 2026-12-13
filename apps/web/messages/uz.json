@@ -1,6 +1,8 @@
 {
   "common": {
-    "appName": "Sino Education",
+    "appName": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
+    "brandShort": "SINO",
+    "brandRest": "TA'LIM VA TIBBIYOT AKADEMIYASI",
     "loading": "Yuklanmoqda...",
     "save": "Saqlash",
     "cancel": "Bekor qilish",
@@ -8,7 +10,7 @@
     "back": "Orqaga"
   },
   "meta": {
-    "title": "Sino Education — onlayn ta'lim platformasi",
+    "title": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI — onlayn ta'lim platformasi",
     "description": "Kurslarni o'rganing, amaliyot bajaring, imtihon topshiring va sertifikat oling."
   },
   "nav": {
@@ -23,7 +25,7 @@
     "logout": "Chiqish"
   },
   "home": {
-    "heroTitle": "Bilimingizni Sino Education bilan oshiring",
+    "heroTitle": "Bilimingizni akademiyamiz bilan oshiring",
     "heroSubtitle": "Darslar, interaktiv amaliyotlar va tasdiqlangan sertifikat — barchasi bir joyda.",
     "browseCourses": "Kurslarni ko'rish",
     "startFree": "Kirish",
@@ -45,9 +47,7 @@
     "ctaButton": "Kurslarni ko'rish",
     "verifyTitle": "Sertifikatni tekshirish",
     "verifyText": "Sertifikat ID raqamini kiriting va uning haqiqiyligini tekshiring.",
-    "heroKicker": "Onlayn ta'lim platformasi",
-    "visualLesson": "Joriy dars",
-    "visualLessonTitle": "Veb-dasturlash: 3-dars",
+    "heroKicker": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
     "visualPractice": "Amaliyot natijasi",
     "visualPracticeScore": "6/6 to'g'ri",
     "visualWeek": "Haftalik faollik",
@@ -85,7 +85,7 @@
   "catalog": {
     "title": "Kurslar katalogi",
     "subtitle": "Yo'nalish bo'yicha saralang yoki nom bo'yicha qidiring",
-    "metaDescription": "Sino Education'dagi barcha onlayn kurslar: qidiruv va yo'nalish bo'yicha saralash.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasining barcha onlayn kurslari: qidiruv, yo'nalish va til bo'yicha saralash.",
     "searchPlaceholder": "Kurs nomini kiriting",
     "searchLabel": "Qidiruv",
     "searchButton": "Qidirish",
@@ -188,12 +188,12 @@
   "teachers": {
     "title": "O'qituvchilar",
     "subtitle": "Kurslarimizni tajribali mutaxassislar tayyorlagan",
-    "metaDescription": "Sino Education kurslarini olib boruvchi o'qituvchilar.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi kurslarini olib boruvchi o'qituvchilar.",
     "empty": "O'qituvchilar ro'yxati tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.",
     "directionsTitle": "Yo'nalishlar",
     "directionsSubtitle": "O'zingizni qiziqtirgan sohani tanlang",
-    "directionsMetaDescription": "Sino Education'dagi ta'lim yo'nalishlari.",
+    "directionsMetaDescription": "Sino ta'lim va tibbiyot akademiyasidagi ta'lim yo'nalishlari.",
     "directionsEmpty": "Yo'nalishlar tez orada qo'shiladi.",
     "directionCourses": "{count, plural, =0 {Kurslar tez orada} other {# ta kurs}}",
     "directionOpen": "Kurslarni ko'rish"
@@ -201,14 +201,14 @@
   "faq": {
     "title": "Ko'p beriladigan savollar",
     "subtitle": "Javob topa olmadingizmi? Biz bilan bog'laning.",
-    "metaDescription": "Sino Education haqida ko'p beriladigan savollar va javoblar.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi haqida ko'p beriladigan savollar va javoblar.",
     "empty": "Savollar tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."
   },
   "verify": {
     "title": "Sertifikatni tekshirish",
     "subtitle": "Sertifikatdagi ID raqamni kiriting",
-    "metaDescription": "Sino Education sertifikatining haqiqiyligini tekshiring.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi sertifikatining haqiqiyligini tekshiring.",
     "codeLabel": "Sertifikat ID",
     "codePlaceholder": "masalan: OD-2026-000123",
     "submit": "Tekshirish",
@@ -225,7 +225,6 @@
     "checkAnother": "Boshqa sertifikatni tekshirish"
   },
   "publicLayout": {
-    "brand": "Sino Education",
     "home": "Bosh sahifa",
     "courses": "Kurslar",
     "directions": "Yo'nalishlar",
@@ -247,7 +246,7 @@
     "footerLearn": "O'qish",
     "footerHelp": "Yordam",
     "footerAccount": "Hisob",
-    "copyright": "© {year} Sino Education. Barcha huquqlar himoyalangan.",
+    "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. Barcha huquqlar himoyalangan.",
     "notFoundTitle": "Sahifa topilmadi",
     "notFoundText": "Siz qidirgan sahifa mavjud emas yoki ko'chirilgan.",
     "goHome": "Bosh sahifaga"
@@ -504,7 +503,9 @@
         "updatedAt": "Yangilangan",
         "introVideo": "Tanishtiruv videosi",
         "introVideoHint": "YouTube yoki Vimeo havolasi. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi.",
-        "introVideoUploadHint": "MP4 yoki WebM, {max} gacha. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi."
+        "introVideoUploadHint": "MP4 yoki WebM, {max} gacha. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi.",
+        "language": "Kurs tili",
+        "languageHint": "Darslar shu tilda o'tiladi. Kurs kartasida belgi bo'lib ko'rinadi."
       },
       "levels": {
         "BEGINNER": "Boshlang'ich",
@@ -551,7 +552,7 @@
       },
       "empty": "Hali modullar yo'q. Birinchi modulni qo'shing.",
       "lessonsCount": "{count} ta dars",
-      "deleteConfirm": "Modul va undagi barcha darslar o'chiriladi. Davom etasizmi?",
+      "deleteConfirm": "Modul o'chiriladi.",
       "quickAdd": "Yangi modul nomi, so'ng Enter",
       "moveTo": "Boshqa modulga ko'chirish",
       "moveToShort": "Ko'chirish…",
@@ -624,7 +625,12 @@
           "wrongType": "Faqat MP4 yoki WebM video yuklash mumkin",
           "tooLarge": "Video juda katta (eng ko'pi {max})",
           "required": "Video faylni yuklang"
-        }
+        },
+        "edit": "Materialni tahrirlash",
+        "replace": "Faylni almashtirish",
+        "replaced": "Fayl almashtirildi",
+        "replaceWrongType": "Bir xil turdagi faylni tanlang (video o'rniga video, rasm o'rniga rasm)",
+        "deleteConfirm": "«{name}» o'chiriladi. Buni qaytarib bo'lmaydi."
       },
       "previewBadge": "Bepul ko'rish",
       "quickAdd": "Yangi dars nomi, so'ng Enter",
@@ -633,7 +639,28 @@
       "upload": "Fayllarni yuklash",
       "uploadHint": "Yoki fayllarni shu yerga tashlang: har biri alohida dars bo'ladi. Video (MP4, WebM) 2 GB gacha; PDF, PowerPoint, Word, Excel, ZIP, TXT va CSV 50 MB gacha; rasmlar 5 MB gacha.",
       "dropHere": "Fayllarni shu modulga qo'shish uchun qo'yib yuboring",
-      "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24"
+      "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24",
+      "files": "{count} ta fayl",
+      "deleteConfirm": "«{title}» darsi, undagi {files} ta material va barcha amaliyotlar o'chiriladi.",
+      "deleteProgress": "{count} ta talabaning shu darsdagi natijalari ham o'chadi.",
+      "deleteForever": "Buni qaytarib bo'lmaydi.",
+      "bulk": {
+        "title": "Tanlangan darslar",
+        "select": "Darsni tanlash",
+        "selectAll": "Moduldagi barcha darslarni tanlash",
+        "selected": "{count} ta dars tanlandi",
+        "move": "Tanlangan darslarni ko'chirish",
+        "moved": "{count} ta dars «{module}» modulida",
+        "publish": "Nashr qilish",
+        "published": "{count} ta dars nashr qilindi",
+        "unpublish": "Nashrdan olish",
+        "unpublished": "{count} ta dars nashrdan olindi",
+        "deleted": "{count} ta dars o'chirildi",
+        "clear": "Tanlovni bekor qilish",
+        "failed": "Bajarilmadi: {names}.",
+        "deleteConfirm": "{count} ta dars, ulardagi {files} ta material va barcha amaliyotlar o'chiriladi.",
+        "deleteProgress": "Talabalarning shu darslardagi natijalari ham o'chadi."
+      }
     },
     "richText": {
       "toolbar": "Matn formatlash",
@@ -1235,7 +1262,9 @@
     "label": "Til",
     "uz": "O'zbekcha",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "course": "Kurs tili",
+    "any": "Barcha tillar"
   },
   "errorPage": {
     "title": "Nimadir noto'g'ri ketdi",

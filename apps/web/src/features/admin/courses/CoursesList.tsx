@@ -1,6 +1,6 @@
 'use client';
 
-import { CourseStatus, CourseVisibility } from '@onlinedars/shared';
+import { CourseLanguage, CourseStatus, CourseVisibility } from '@onlinedars/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Lock, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { CourseLanguageTag, useCourseLanguageName } from '@/features/catalog/course-language';
 import { listCourses } from '@/lib/api/admin/content';
 import { Pagination } from '../common/controls';
 import { formatDate } from '../common/format';
@@ -29,10 +30,13 @@ export function CoursesList() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<CourseStatus | ''>('');
   const [visibility, setVisibility] = useState<CourseVisibility | ''>('');
+  const [language, setLanguage] = useState<CourseLanguage | ''>('');
+  const tl = useTranslations('language');
+  const languageName = useCourseLanguageName();
   const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: ['admin', 'courses', { search, status, visibility, page }],
-    queryFn: () => listCourses({ search, status, visibility, page, pageSize: PAGE_SIZE }),
+    queryKey: ['admin', 'courses', { search, status, visibility, language, page }],
+    queryFn: () => listCourses({ search, status, visibility, language, page, pageSize: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 
@@ -93,6 +97,22 @@ export function CoursesList() {
             </option>
           ))}
         </NativeSelect>
+        <NativeSelect
+          aria-label={tl('course')}
+          value={language}
+          onChange={(e) => {
+            setLanguage(e.target.value as CourseLanguage | '');
+            setPage(1);
+          }}
+          className="sm:w-44"
+        >
+          <option value="">{tl('any')}</option>
+          {Object.values(CourseLanguage).map((l) => (
+            <option key={l} value={l}>
+              {languageName(l)}
+            </option>
+          ))}
+        </NativeSelect>
       </div>
       {q.isPending ? (
         <LoadingState />
@@ -106,6 +126,7 @@ export function CoursesList() {
             <thead>
               <tr>
                 <th>{t('courses.fields.title')}</th>
+                <th>{tl('course')}</th>
                 <th>{t('courses.fields.status')}</th>
                 <th>{t('courses.fields.lessons')}</th>
                 <th>{t('courses.fields.students')}</th>
@@ -123,6 +144,9 @@ export function CoursesList() {
                       {c.title}
                     </Link>
                     <div className="text-muted-foreground text-xs">{c.direction?.name}</div>
+                  </td>
+                  <td>
+                    <CourseLanguageTag language={c.language} className="bg-muted shadow-none" />
                   </td>
                   <td>
                     <span className="flex flex-wrap items-center gap-1.5">
