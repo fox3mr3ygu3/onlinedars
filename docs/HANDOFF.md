@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — frontend-admin — fix/admin-exam-config
+
+- Done: the exam page read the API's `{ courseId, exam, … }` reply as the exam itself. A new exam
+  showed "no exam for this course" after saving, and a reload showed the default settings instead of
+  the saved ones (saving again overwrote them). `getExam`/`saveExam` now return `exam`.
+- Tests: `exam-editor.spec.tsx` (fails on the old code), an acceptance test in `admin.spec.ts`.
+- Deploy: web only. No migration, no new env.
+- Next: PR, then a patch release. Check the exam settings of live courses once: they may have been
+  overwritten with the defaults (20 questions, 30 minutes, 70%, unlimited tries).
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — chore/release-v1.5.0
 
 - Done: changelog for v1.5.0 (optional and module tests, free test size, 3 tries with a rewatch,

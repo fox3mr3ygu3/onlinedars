@@ -18,7 +18,7 @@ import type {
   AdminCertificateTemplate,
   AdminDashboardStats,
   AdminDirection,
-  AdminExam,
+  AdminExamConfig,
   AdminFaq,
   AdminMe,
   AdminQuestion,
@@ -56,16 +56,12 @@ export const updateSettings = (body: AdminSettings) =>
 
 // ---------- exams ----------
 /** Returns null when the course has no exam yet (404). */
-export async function getExam(courseId: string): Promise<AdminExam | null> {
-  try {
-    return await adminFetch<AdminExam>(`/admin/courses/${courseId}/exam`);
-  } catch (e) {
-    if ((e as { status?: number }).status === 404) return null;
-    throw e;
-  }
-}
-export const saveExam = (courseId: string, body: ExamConfigInput) =>
-  adminFetch<AdminExam>(`/admin/courses/${courseId}/exam`, { method: 'PUT', body });
+/** Both answer `{ courseId, exam, poolSize, … }`; `exam` is null until it is configured. */
+export const getExam = async (courseId: string) =>
+  (await adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`)).exam;
+export const saveExam = async (courseId: string, body: ExamConfigInput) =>
+  (await adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`, { method: 'PUT', body }))
+    .exam;
 export const listExamQuestions = async (courseId: string) =>
   itemsOf(
     await adminFetch<AdminQuestion[] | Paginated<AdminQuestion>>(

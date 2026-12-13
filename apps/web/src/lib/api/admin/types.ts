@@ -203,7 +203,6 @@ export interface AdminFaq {
 
 export interface AdminExam {
   id: string;
-  courseId: string;
   title: string;
   questionCount: number;
   timeLimitMinutes: number;
@@ -211,7 +210,17 @@ export interface AdminExam {
   maxAttempts: number | null;
   shuffleQuestions: boolean;
   isActive: boolean;
-  questionsCount?: number;
+  updatedAt: string;
+}
+
+/** GET and PUT /admin/courses/:id/exam. */
+export interface AdminExamConfig {
+  courseId: string;
+  /** Null until the exam is configured. */
+  exam: AdminExam | null;
+  poolSize: number;
+  poolTooSmall: boolean;
+  attempts: number;
 }
 
 export interface AdminCertificateTemplate {

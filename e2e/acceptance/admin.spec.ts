@@ -54,6 +54,32 @@ test.describe('admin content @fullstack', () => {
     await expect(page.getByText(`${title} (tahrir)`).first()).toBeVisible();
   });
 
+  test('a new exam: questions can be added at once, settings survive a reload', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const token = await loginApi(request, CONTENT_MANAGER);
+    const course = await call(request, 'POST', '/admin/courses', {
+      token,
+      data: { slug: uid('kurs'), title: 'E2E imtihon kursi' },
+      expect: 201,
+    });
+    await signInBrowser(context, baseURL!, CONTENT_MANAGER);
+    await gotoReady(page, `/admin/courses/${course.id}/exam`);
+    const count = page.getByLabel('Savollar soni (har bir urinishda)');
+    const tries = page.getByLabel("Urinishlar soni (bo'sh — cheklanmagan)");
+    await count.fill('2');
+    await tries.fill('3');
+    await page.getByRole('button', { name: 'Saqlash' }).click();
+    await expect(page.getByRole('button', { name: "Savol qo'shish" })).toBeVisible();
+
+    await page.reload();
+    await expect(count).toHaveValue('2');
+    await expect(tries).toHaveValue('3');
+  });
+
   test('a test of any size: counters and the test switch', async ({
     page,
     context,
