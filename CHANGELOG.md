@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-13
+
 ### Fixed
 
 - Admin exam page: it shows the saved settings again instead of the defaults, and questions can be added right after a new exam is saved.
