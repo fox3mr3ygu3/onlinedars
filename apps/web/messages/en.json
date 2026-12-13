@@ -534,14 +534,14 @@
       "moveTo": "Move to another module",
       "moveToShort": "Move to…",
       "uploads": {
-        "title": "Uploading videos: {done} of {total} done",
+        "title": "Uploading files: {done} of {total} done",
         "waiting": "Waiting",
         "done": "Lesson created",
         "failed": "Failed",
         "retry": "Try again",
         "dismiss": "Hide the list",
         "keepOpen": "Keep this browser tab open until the uploads finish.",
-        "wrongType": "{name}: only MP4 and WebM videos can be uploaded",
+        "wrongType": "{name}: this file type can't be uploaded. Use MP4, WebM, PDF, PowerPoint, Word, Excel, images, ZIP, TXT or CSV",
         "tooLarge": "{name}: too large (max {max})",
         "fallback": "New lesson"
       }
@@ -608,9 +608,9 @@
       "quickAdd": "New lesson name, then Enter",
       "rename": "Rename lesson",
       "moved": "Lesson moved to “{module}”",
-      "upload": "Upload videos",
-      "uploadHint": "Or drop MP4 / WebM files here: each video becomes a lesson.",
-      "dropHere": "Drop to add the videos to this module",
+      "upload": "Upload files",
+      "uploadHint": "Or drop files here: each one becomes a lesson. Video (MP4, WebM) up to 2 GB; PDF, PowerPoint, Word, Excel, ZIP, TXT and CSV up to 50 MB; images up to 5 MB.",
+      "dropHere": "Drop to add the files to this module",
       "counters": "{practices}/4 practice sets · {questions}/24 questions"
     },
     "richText": {

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { LessonUpload } from './useLessonUploads';
 
-/** Progress of the videos being turned into lessons. */
+/** Progress of the files being turned into lessons. */
 export function UploadList({
   uploads,
   active,

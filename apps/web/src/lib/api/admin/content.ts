@@ -11,9 +11,10 @@ import {
   type QuestionInput,
   type UploadedFile as UploadedPublicVideo,
   type UploadedVideo,
+  uploadMimeType,
   type UploadPurpose,
 } from '@onlinedars/shared';
-import { adminFetch, adminUpload, adminUploadWithProgress, qs } from './http';
+import { adminFetch, adminUploadWithProgress, qs } from './http';
 import type {
   AdminCourse,
   AdminLesson,
@@ -185,13 +186,20 @@ export const deleteQuestion = (id: string) =>
   adminFetch<void>(`/admin/questions/${id}`, { method: 'DELETE' });
 
 // ---------- files ----------
+/** Form with the file typed by its extension: the API checks the declared type. */
+function fileForm(file: File): FormData {
+  const type = uploadMimeType(file);
+  const form = new FormData();
+  form.append('file', type === file.type ? file : new File([file], file.name, { type }));
+  return form;
+}
+
 /** Uploads a lesson video to private storage; `onProgress` gets 0..1. */
 export function uploadVideo(
   file: File,
   onProgress?: (fraction: number) => void,
 ): Promise<UploadedVideo> {
-  const form = new FormData();
-  form.append('file', file);
+  const form = fileForm(file);
   return adminUploadWithProgress<UploadedVideo>('/admin/files/video', form, onProgress);
 }
 
@@ -209,9 +217,13 @@ export function uploadIntroVideo(
   );
 }
 
-export function uploadFile(file: File, purpose: UploadPurpose): Promise<UploadedFile> {
-  const form = new FormData();
-  form.append('file', file);
+/** Uploads an image or a downloadable file; `onProgress` gets 0..1. */
+export function uploadFile(
+  file: File,
+  purpose: UploadPurpose,
+  onProgress?: (fraction: number) => void,
+): Promise<UploadedFile> {
+  const form = fileForm(file);
   form.append('purpose', purpose);
-  return adminUpload<UploadedFile>('/admin/files', form);
+  return adminUploadWithProgress<UploadedFile>('/admin/files', form, onProgress);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { moduleInputSchema, PRACTICES_PER_LESSON, VIDEO_MIME_TYPES } from '@onlinedars/shared';
+import { moduleInputSchema, PRACTICES_PER_LESSON } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
@@ -39,7 +39,7 @@ import {
   Textarea,
 } from '../common/ui';
 import { CourseTabs, useCourse } from './CourseEditor';
-import { LESSON_DRAG_TYPE, moveLessonInModules } from './program/programModel';
+import { LESSON_DRAG_TYPE, LESSON_FILE_ACCEPT, moveLessonInModules } from './program/programModel';
 import { QuickAdd } from './program/QuickAdd';
 import { UploadList } from './program/UploadList';
 import { useLessonUploads } from './program/useLessonUploads';
@@ -394,11 +394,11 @@ function ModuleRow({
               ref={picker}
               type="file"
               multiple
-              accept={VIDEO_MIME_TYPES.join(',')}
+              accept={LESSON_FILE_ACCEPT}
               className="sr-only"
               tabIndex={-1}
               aria-label={`${t('lessons.upload')}: ${m.title}`}
-              data-testid="lesson-videos-input"
+              data-testid="lesson-files-input"
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = '';

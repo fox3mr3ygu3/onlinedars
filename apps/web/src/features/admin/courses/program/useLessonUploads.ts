@@ -1,29 +1,65 @@
 'use client';
 
-import { LessonMaterialType, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
+import { type LessonMaterialInput, LessonMaterialType, UploadPurpose } from '@onlinedars/shared';
 import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatBytes } from '@/features/lesson/content';
-import { createLesson, createMaterial, deleteLesson, uploadVideo } from '@/lib/api/admin/content';
+import {
+  createLesson,
+  createMaterial,
+  deleteLesson,
+  uploadFile,
+  uploadVideo,
+} from '@/lib/api/admin/content';
 import { useApiErrorMessage } from '../../common/useApiErrorMessage';
-import { sortByName, titleFromFileName, videoProblem } from './programModel';
+import {
+  MAX_BYTES_BY_KIND,
+  sortByName,
+  titleFromFileName,
+  type UploadKind,
+  uploadKind,
+} from './programModel';
 
 export interface LessonUpload {
   id: number;
   moduleId: string;
   file: File;
+  kind: UploadKind;
   status: 'waiting' | 'uploading' | 'done' | 'failed';
   /** 0..1 while uploading. */
   progress: number;
   error?: string;
 }
 
+/** Stores the file (videos privately) and returns the lesson material that points to it. */
+async function uploadMaterial(
+  file: File,
+  kind: UploadKind,
+  onProgress: (fraction: number) => void,
+): Promise<LessonMaterialInput> {
+  if (kind === LessonMaterialType.VIDEO) {
+    const v = await uploadVideo(file, onProgress);
+    return { type: kind, videoKey: v.key, mimeType: v.mimeType, sizeBytes: v.sizeBytes };
+  }
+  const isImage = kind === LessonMaterialType.IMAGE;
+  const f = await uploadFile(file, isImage ? UploadPurpose.IMAGE : UploadPurpose.FILE, onProgress);
+  return {
+    type: kind,
+    // Students see a download by its file name.
+    title: isImage ? null : file.name.slice(0, 200),
+    fileUrl: f.url,
+    fileKey: f.key,
+    mimeType: f.mimeType,
+    sizeBytes: f.sizeBytes,
+  };
+}
+
 const keepTabOpen = (e: BeforeUnloadEvent) => e.preventDefault();
 
 /**
- * Turns dropped videos into lessons: one file at a time is uploaded to private storage, then its
- * lesson (with `practiceTitles`) and video material are created. A file that fails leaves no
+ * Turns dropped files (video, PDF, slides, images…) into lessons: one file at a time is uploaded,
+ * then its lesson (with `practiceTitles`) and material are created. A file that fails leaves no
  * half-made lesson and can be retried. The queue keeps running if the admin opens another admin
  * page; closing the tab meanwhile asks for confirmation.
  */
@@ -44,10 +80,10 @@ export function useLessonUploads({
   const patch = (id: number, p: Partial<LessonUpload>) =>
     setUploads((list) => list.map((u) => (u.id === id ? { ...u, ...p } : u)));
 
-  const process = async ({ id, file, moduleId }: LessonUpload) => {
+  const process = async ({ id, file, kind, moduleId }: LessonUpload) => {
     patch(id, { status: 'uploading', progress: 0, error: undefined });
     try {
-      const video = await uploadVideo(file, (progress) => patch(id, { progress }));
+      const material = await uploadMaterial(file, kind, (progress) => patch(id, { progress }));
       const lesson = await createLesson(moduleId, {
         title: titleFromFileName(file.name, t('fallback')),
         isRequired: true,
@@ -55,12 +91,7 @@ export function useLessonUploads({
         practiceTitles,
       });
       try {
-        await createMaterial(lesson.id, {
-          type: LessonMaterialType.VIDEO,
-          videoKey: video.key,
-          mimeType: video.mimeType,
-          sizeBytes: video.sizeBytes,
-        });
+        await createMaterial(lesson.id, material);
       } catch (e) {
         await deleteLesson(lesson.id).catch(() => undefined);
         throw e;
@@ -89,12 +120,17 @@ export function useLessonUploads({
   const add = (moduleId: string, files: File[]) => {
     const accepted: LessonUpload[] = [];
     for (const file of sortByName(files)) {
-      const problem = videoProblem(file);
-      if (problem) {
-        toast.error(t(problem, { name: file.name, max: formatBytes(VIDEO_UPLOAD_MAX_BYTES) }));
+      const kind = uploadKind(file);
+      if (!kind) {
+        toast.error(t('wrongType', { name: file.name }));
         continue;
       }
-      accepted.push({ id: nextId.current++, moduleId, file, status: 'waiting', progress: 0 });
+      const max = MAX_BYTES_BY_KIND[kind];
+      if (file.size > max) {
+        toast.error(t('tooLarge', { name: file.name, max: formatBytes(max) }));
+        continue;
+      }
+      accepted.push({ id: nextId.current++, moduleId, file, kind, status: 'waiting', progress: 0 });
     }
     if (accepted.length === 0) return;
     queue.current.push(...accepted);

@@ -155,13 +155,50 @@ describe('ProgramEditor', () => {
     expect(api.uploadVideo).toHaveBeenCalledTimes(2);
   });
 
+  it('turns PDFs, slides and images into lessons and refuses files that are too large', async () => {
+    api.uploadFile.mockImplementation(async (f: File) => ({
+      key: `key/${f.name}`,
+      url: `http://files/${f.name}`,
+      mimeType: 'x/y',
+      sizeBytes: 8,
+    }));
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    const rows = await moduleRows();
+    const huge = video('4. Katta.png', 'image/png');
+    Object.defineProperty(huge, 'size', { value: 6 * 1024 * 1024 });
+    const files = [
+      video('1. Konspekt.pdf', 'application/pdf'),
+      video('2. Slaydlar.pptx', ''),
+      video('3. Sxema.png', 'image/png'),
+      huge,
+    ];
+    fireEvent.drop(rows[1]!, { dataTransfer: dataTransfer(files) });
+    await waitFor(() => expect(api.createMaterial).toHaveBeenCalledTimes(3));
+    expect(api.createLesson.mock.calls.map(([, b]) => b.title)).toEqual([
+      'Konspekt',
+      'Slaydlar',
+      'Sxema',
+    ]);
+    expect(api.uploadFile.mock.calls.map(([f, purpose]) => [f.name, purpose])).toEqual([
+      ['1. Konspekt.pdf', 'FILE'],
+      ['2. Slaydlar.pptx', 'FILE'],
+      ['3. Sxema.png', 'IMAGE'],
+    ]);
+    expect(api.createMaterial.mock.calls.map(([, m]) => [m.type, m.title, m.fileUrl])).toEqual([
+      ['FILE', '1. Konspekt.pdf', 'http://files/1. Konspekt.pdf'],
+      ['FILE', '2. Slaydlar.pptx', 'http://files/2. Slaydlar.pptx'],
+      ['IMAGE', null, 'http://files/3. Sxema.png'],
+    ]);
+    expect(api.uploadVideo).not.toHaveBeenCalled();
+  });
+
   it('a failed video leaves no half-made lesson and can be retried', async () => {
     const user = userEvent.setup();
     api.createMaterial.mockRejectedValueOnce(new Error('x'));
     api.deleteLesson.mockResolvedValue(undefined);
     renderAdmin(<ProgramEditor courseId="c1" />);
     await moduleRows();
-    fireEvent.change(screen.getAllByTestId('lesson-videos-input')[0]!, {
+    fireEvent.change(screen.getAllByTestId('lesson-files-input')[0]!, {
       target: { files: [video('Kirish.mp4')] },
     });
     await user.click(await screen.findByRole('button', { name: 'Qayta urinish' }));

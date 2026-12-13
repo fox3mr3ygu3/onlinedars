@@ -9,7 +9,6 @@ import { FileUploadField } from './controls';
 // Mock only the HTTP layer, so the form that would really be sent is checked.
 const http = vi.hoisted(() => ({
   adminFetch: vi.fn(),
-  adminUpload: vi.fn(),
   adminUploadWithProgress: vi.fn(),
   qs: vi.fn(),
 }));
@@ -19,7 +18,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const URL_ = 'http://localhost:4000/api/v1/files/2026/12/0123456789abcdef0123456789abcdef.png';
 
 beforeEach(() => {
-  http.adminUpload.mockReset().mockResolvedValue({ url: URL_ });
+  http.adminUploadWithProgress.mockReset().mockResolvedValue({ url: URL_ });
 });
 
 describe('FileUploadField', () => {
@@ -36,7 +35,7 @@ describe('FileUploadField', () => {
     await userEvent.upload(screen.getByLabelText('Muqova'), file);
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(URL_));
-    const [path, form] = http.adminUpload.mock.calls[0] as [string, FormData];
+    const [path, form] = http.adminUploadWithProgress.mock.calls[0] as [string, FormData];
     expect(path).toBe('/admin/files');
     expect((form.get('file') as File).name).toBe(file.name);
     expect(uploadFieldsSchema.parse({ purpose: form.get('purpose') })).toEqual({ purpose });

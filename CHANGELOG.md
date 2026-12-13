@@ -10,6 +10,14 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Course program: PDF, PowerPoint, Word, Excel, ZIP, text files and images dropped on a module become lessons, like videos.
+
+### Fixed
+
+- Admin: uploading a course cover, teacher photo, certificate background, question image or lesson file no longer fails with "invalid data".
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
