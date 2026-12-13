@@ -1,8 +1,8 @@
 'use client';
 
-import { CourseLevel, courseInputSchema } from '@onlinedars/shared';
+import { CourseLevel, CourseVisibility, courseInputSchema } from '@onlinedars/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Globe, Loader2, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -161,6 +161,41 @@ export function CourseForm({
             )}
           </Field>
         </div>
+      </Section>
+
+      <Section title={t('courses.visibility.title')}>
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="sr-only">{t('courses.visibility.title')}</legend>
+          {Object.values(CourseVisibility).map((v) => {
+            const Icon = v === CourseVisibility.PUBLIC ? Globe : Lock;
+            return (
+              <label
+                key={v}
+                className="hover:bg-accent has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-xl border p-4"
+              >
+                <input
+                  type="radio"
+                  value={v}
+                  className="accent-primary mt-1 size-4 shrink-0"
+                  aria-describedby={`visibility-${v}`}
+                  {...register('visibility')}
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 font-medium">
+                    <Icon className="text-primary size-4" aria-hidden />
+                    {t(`courses.visibility.${v}`)}
+                  </span>
+                  <span
+                    id={`visibility-${v}`}
+                    className="text-muted-foreground mt-0.5 block text-sm"
+                  >
+                    {t(`courses.visibility.${v}_hint`)}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
       </Section>
 
       <Section>

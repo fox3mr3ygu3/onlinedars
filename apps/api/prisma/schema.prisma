@@ -21,6 +21,14 @@ enum Role {
   STUDENT
 }
 
+/// Who can find a course that is PUBLISHED.
+enum CourseVisibility {
+  /// In the catalog for everyone; students may request access.
+  PUBLIC
+  /// Only students an admin gave access to know it exists; nobody can request it.
+  PRIVATE
+}
+
 enum CourseStatus {
   DRAFT
   PUBLISHED
@@ -214,6 +222,7 @@ model Course {
   introVideoUrl         String?
   level                 CourseLevel  @default(BEGINNER)
   status                CourseStatus @default(DRAFT)
+  visibility            CourseVisibility @default(PUBLIC)
   /// Per-course admin setting: lessons/modules unlock one after another.
   sequentialUnlock      Boolean      @default(true)
   directionId           String?

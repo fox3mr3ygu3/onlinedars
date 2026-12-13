@@ -12,6 +12,8 @@
 .pnpm-store
 docs
 infra/data
+# Files uploaded while testing on a dev PC (STORAGE_DRIVER=local).
+**/.uploads
 infra/loadtest
 backups
 *.log

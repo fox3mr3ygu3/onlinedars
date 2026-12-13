@@ -9,6 +9,20 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — feat/course-visibility-and-viewer
+
+- Done: (1) courses are PUBLIC or PRIVATE (admin form, list filter); students see public courses they
+  do not have on the dashboard with module/lesson counts and a request button; a private course is
+  404 without access and cannot be requested. (2) PDF, Word, PowerPoint, Excel and text files open in
+  the lesson page (`DocumentViewer`, pdf.js); Office files become PDF in the worker (LibreOffice).
+- Tests: unit, API e2e and Playwright specs for both. Tried in a browser with a .pptx at desktop and
+  375 px. LibreOffice in the built worker image converted .pptx, .docx and .xlsx with 768 MB of memory.
+- Not tried: the whole chain upload -> Redis queue -> worker -> viewer in one run (parts tested apart).
+- Next: PR -> CI -> merge (user's yes), check an uploaded .pptx on staging, then release. Needs
+  migration `0007_course_visibility` and the new worker image (about 360 MB larger).
+- Blockers / questions: none. On a PC without LibreOffice (`SOFFICE_PATH`) Office files show the
+  download link instead. Do not run Docker builds and Playwright together on a 16 GB PC.
+
 ## 2026-12-13 — coordinator — chore/release-v1.2.0
 
 - Done: PR #45 (module file uploads, progress inside the module, cover upload fix) is merged;

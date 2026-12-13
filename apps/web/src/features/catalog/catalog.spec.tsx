@@ -18,6 +18,7 @@ const course: CourseCardData = {
   coverImageUrl: null,
   level: 'BEGINNER',
   lessonCount: 12,
+  moduleCount: 3,
   direction: { id: 'd1', slug: 'dasturlash', name: 'Dasturlash' },
 };
 
@@ -30,6 +31,7 @@ describe('CourseCard', () => {
     );
     expect(screen.getByText("Noldan boshlab JS o'rganing")).toBeInTheDocument();
     expect(screen.getByTestId('lesson-count')).toHaveTextContent('12 ta dars');
+    expect(screen.getByTestId('module-count')).toHaveTextContent('3 ta modul');
     expect(screen.getByText('Dasturlash')).toBeInTheDocument();
     expect(screen.queryByText(/so'm|Bepul/)).toBeNull();
   });

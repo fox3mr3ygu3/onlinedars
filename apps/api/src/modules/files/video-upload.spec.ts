@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { ErrorCode, VIDEO_KEY_RE, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
 import { errorOf } from '../courses/testing/prisma-mock';
 import { FilesService, newStorageKey, videoMatchesMime } from './files.service';
 import { LocalDiskStorageService } from './storage/local-disk-storage.service';
@@ -70,7 +71,7 @@ describe('FilesService.uploadVideo', () => {
   let service: FilesService;
   beforeEach(() => {
     storage = new MemoryStorageService();
-    service = new FilesService(storage);
+    service = new FilesService(storage, {} as DocumentPreviewQueue);
   });
 
   it('stores an mp4 under videos/ and removes the temp file', async () => {

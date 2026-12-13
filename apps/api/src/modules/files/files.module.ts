@@ -1,6 +1,14 @@
 import { resolve } from 'node:path';
 import { Logger, Module } from '@nestjs/common';
 import { AppConfig } from '../../config/app-config';
+import { redisUrlFromEnv } from '../../jobs/certificate-pdf.queue';
+import { DocumentPreviewProcessor } from '../../jobs/document-preview.processor';
+import {
+  BullmqDocumentPreviewQueue,
+  DocumentPreviewQueue,
+  InlineDocumentPreviewQueue,
+} from '../../jobs/document-preview.queue';
+import { DocumentPreviewService } from './document-preview.service';
 import { AdminFilesController, PublicFilesController } from './files.controller';
 import { FilesService } from './files.service';
 import { LocalDiskStorageService } from './storage/local-disk-storage.service';
@@ -62,8 +70,31 @@ export function createStorage(
         return storage;
       },
     },
+    {
+      provide: DocumentPreviewQueue,
+      inject: [StorageService],
+      useFactory: (storage: StorageService) => {
+        const url = redisUrlFromEnv();
+        return url
+          ? new BullmqDocumentPreviewQueue(url)
+          : new InlineDocumentPreviewQueue(new DocumentPreviewService(storage));
+      },
+    },
     FilesService,
   ],
-  exports: [StorageService, FilesService],
+  exports: [StorageService, FilesService, DocumentPreviewQueue],
 })
 export class FilesModule {}
+
+/** Worker side: consumes the `document-preview` queue. Registered in WorkerModule. */
+@Module({
+  providers: [
+    {
+      provide: DocumentPreviewService,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) => new DocumentPreviewService(createStorage(config)),
+    },
+    DocumentPreviewProcessor,
+  ],
+})
+export class DocumentPreviewWorkerModule {}

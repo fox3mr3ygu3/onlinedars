@@ -153,6 +153,8 @@ export interface LessonMaterialView {
    * (POST /media/session), checked on every request; the storage key is never sent.
    */
   videoStreamUrl: string | null;
+  /** FILE: opens it inside the platform (media cookie); null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 

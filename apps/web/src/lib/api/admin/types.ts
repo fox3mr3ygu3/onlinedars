@@ -2,6 +2,7 @@ import type {
   AdminStudentProfile,
   CourseLevel,
   CourseStatus,
+  CourseVisibility,
   LessonMaterialType,
   QuestionType,
   Role,
@@ -43,6 +44,7 @@ export interface AdminCourse {
   introVideoUrl?: string | null;
   level: CourseLevel;
   status: CourseStatus;
+  visibility: CourseVisibility;
   sequentialUnlock: boolean;
   directionId: string | null;
   direction?: { id: string; name: string } | null;

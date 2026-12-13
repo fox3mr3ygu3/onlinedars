@@ -63,6 +63,47 @@ export const uploadedFileSchema = z.object({
 });
 export type UploadedFile = z.infer<typeof uploadedFileSchema>;
 
+// ───────────── viewing lesson files inside the platform ─────────────
+
+/** How the browser shows a lesson file. Office files are converted, so they are `PDF` too. */
+export const DocumentKind = { PDF: 'PDF', IMAGE: 'IMAGE', TEXT: 'TEXT' } as const;
+export type DocumentKind = (typeof DocumentKind)[keyof typeof DocumentKind];
+
+/** Converted to PDF on the server before they can be shown. */
+export const OFFICE_EXTENSIONS = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'] as const;
+
+const DOCUMENT_KIND_BY_EXTENSION: Record<string, DocumentKind> = {
+  pdf: DocumentKind.PDF,
+  ...Object.fromEntries(OFFICE_EXTENSIONS.map((e) => [e, DocumentKind.PDF])),
+  jpg: DocumentKind.IMAGE,
+  png: DocumentKind.IMAGE,
+  webp: DocumentKind.IMAGE,
+  gif: DocumentKind.IMAGE,
+  txt: DocumentKind.TEXT,
+  csv: DocumentKind.TEXT,
+};
+
+const fileExtension = (key: string) => /\.([a-z0-9]+)$/.exec(key)?.[1] ?? '';
+
+/** Null when the file can only be downloaded (.zip). */
+export function documentKind(key: string): DocumentKind | null {
+  return DOCUMENT_KIND_BY_EXTENSION[fileExtension(key)] ?? null;
+}
+
+export function isOfficeFile(key: string): boolean {
+  return (OFFICE_EXTENSIONS as readonly string[]).includes(fileExtension(key));
+}
+
+/** READY: load it now. PREPARING: being converted, ask again. FAILED: offer the download. */
+export const DocumentState = { READY: 'READY', PREPARING: 'PREPARING', FAILED: 'FAILED' } as const;
+export type DocumentState = (typeof DocumentState)[keyof typeof DocumentState];
+
+/** GET /media/materials/:id/document/status */
+export interface DocumentStatus {
+  state: DocumentState;
+  kind: DocumentKind;
+}
+
 // ───────────── private lesson videos ─────────────
 
 /** Uploaded lesson videos (POST /admin/files/video). Browsers play mp4 (H.264/AAC) and webm. */

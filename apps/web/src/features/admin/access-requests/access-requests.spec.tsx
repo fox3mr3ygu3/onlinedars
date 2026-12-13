@@ -23,6 +23,7 @@ const row = (over: Partial<AdminAccessRequest> = {}): AdminAccessRequest => ({
   courseId: 'c1',
   courseTitle: 'Python',
   courseSlug: 'python',
+  courseListed: true,
   status: 'PENDING',
   hasAccess: false,
   message: 'Iltimos',

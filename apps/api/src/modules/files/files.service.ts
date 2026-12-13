@@ -3,6 +3,7 @@ import { open, rm } from 'node:fs/promises';
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
+  isOfficeFile,
   UPLOAD_ALLOWED_MIME,
   UPLOAD_MAX_BYTES,
   type UploadedFile,
@@ -12,6 +13,7 @@ import {
   VIDEO_UPLOAD_MAX_BYTES,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
+import { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
 import { type ByteRange, StorageService } from './storage/storage.service';
 
 /** The subset of a multer file we use (avoids depending on @types/multer). */
@@ -132,7 +134,10 @@ export function newStorageKey(ext: string, now = new Date(), prefix = 'uploads')
 
 @Injectable()
 export class FilesService {
-  constructor(private readonly storage: StorageService) {}
+  constructor(
+    private readonly storage: StorageService,
+    private readonly previews: DocumentPreviewQueue,
+  ) {}
 
   /** Validates type (declared MIME + magic bytes) and size per purpose, then stores the file. */
   async upload(file: IncomingFile | undefined, purpose: UploadPurpose): Promise<UploadedFile> {
@@ -152,6 +157,8 @@ export class FilesService {
     }
     const key = newStorageKey(EXTENSION_BY_MIME[mime] ?? 'bin');
     await this.storage.put(key, file.buffer, mime);
+    // Start converting now, so the first student to open the lesson does not have to wait.
+    if (isOfficeFile(key)) void this.previews.request(key);
     return {
       id: key,
       key,

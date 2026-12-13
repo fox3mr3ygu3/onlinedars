@@ -103,7 +103,8 @@
     "pagination": "Pages",
     "level_BEGINNER": "Beginner",
     "level_INTERMEDIATE": "Intermediate",
-    "level_ADVANCED": "Advanced"
+    "level_ADVANCED": "Advanced",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   },
   "course": {
     "notFound": "Course not found",
@@ -181,7 +182,8 @@
     "certificateHint": "After passing the exam you receive a PDF certificate with your full name, the date, a unique ID and a verification link.",
     "certificateName": "First Last",
     "heroIllustration": "Course cover",
-    "modulesCount": "{count, plural, one {# module} other {# modules}}"
+    "modulesCount": "{count, plural, one {# module} other {# modules}}",
+    "lessonNeedsAccess": "Access required"
   },
   "teachers": {
     "title": "Teachers",
@@ -351,6 +353,18 @@
         "REVOKED": "Access revoked"
       },
       "revokedNote": "An administrator has revoked your access to this course. You can request it again if you wish."
+    },
+    "available": {
+      "title": "Other courses",
+      "hint": "Anyone can see the list of modules. Lessons open once an administrator approves your request.",
+      "all": "All",
+      "locked": "No access",
+      "modules": "{count, plural, one {# module} other {# modules}}",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+      "program": "View program",
+      "request": "Send request",
+      "pending": "Request sent",
+      "sent": "Request sent. Please wait for an administrator to reply."
     }
   },
   "admin": {
@@ -517,7 +531,15 @@
         "program": "Program (modules and lessons)",
         "exam": "Final exam"
       },
-      "deleteCourse": "Delete course"
+      "deleteCourse": "Delete course",
+      "visibility": {
+        "title": "Who can see this course",
+        "any": "Public and private",
+        "PUBLIC": "Public course",
+        "PUBLIC_hint": "Everyone sees it in the catalog: name, modules and the list of lessons. Students can request access.",
+        "PRIVATE": "Private course",
+        "PRIVATE_hint": "Only students you give access to can see it. It is not in the catalog and can't be requested."
+      }
     },
     "modules": {
       "title": "Modules and lessons",
@@ -1033,7 +1055,25 @@
     "videoTitle": "Lesson video",
     "noPractices": "This lesson has no practice sets",
     "videoLoading": "Loading video",
-    "videoForbidden": "You need access to watch this video. Reload the page or sign in again."
+    "videoForbidden": "You need access to watch this video. Reload the page or sign in again.",
+    "viewer": {
+      "open": "Open",
+      "close": "Close",
+      "download": "Download",
+      "loading": "Opening the file...",
+      "preparing": "Preparing the file for viewing. This can take up to a minute.",
+      "failed": "This file can't be opened here.",
+      "retry": "Try again",
+      "forbidden": "You need access to open this file. Reload the page or sign in again.",
+      "pageOf": "{page} / {pages}",
+      "page": "Page {page}",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "expand": "Full screen",
+      "collapse": "Exit full screen"
+    }
   },
   "practice": {
     "back": "Back to lesson",

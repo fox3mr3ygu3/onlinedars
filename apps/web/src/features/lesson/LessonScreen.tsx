@@ -103,6 +103,8 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
 
   const { progress } = lesson;
   const practices = [...lesson.practices].sort((a, b) => a.position - b.position);
+  // A lesson made from one file opens on it; with several, the student picks.
+  const documents = lesson.materials.filter((m) => m.documentUrl).length;
   const practicePercent = progress.requiredPractices
     ? (progress.passedRequiredPractices / progress.requiredPractices) * 100
     : 0;
@@ -158,7 +160,7 @@ export function LessonView({ lesson }: { lesson: StudentLessonView }) {
         ) : (
           [...lesson.materials]
             .sort((a, b) => a.position - b.position)
-            .map((m) => <LessonMaterial key={m.id} material={m} />)
+            .map((m) => <LessonMaterial key={m.id} material={m} openFile={documents === 1} />)
         )}
         <div ref={sentinel} aria-hidden="true" />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">

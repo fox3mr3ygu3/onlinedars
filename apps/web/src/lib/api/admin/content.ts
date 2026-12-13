@@ -1,6 +1,7 @@
 import {
   type CourseInput,
   type CourseStatus,
+  type CourseVisibility,
   type LessonCreateInput,
   type LessonInput,
   type LessonMaterialInput,
@@ -36,6 +37,7 @@ export function itemsOf<T>(r: T[] | Paginated<T>): T[] {
 export interface CourseListQuery {
   search?: string;
   status?: CourseStatus | '';
+  visibility?: CourseVisibility | '';
   page?: number;
   pageSize?: number;
 }

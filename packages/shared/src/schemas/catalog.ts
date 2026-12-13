@@ -148,6 +148,8 @@ export const publicLessonPreviewSchema = z.object({
       videoUrl: z.string().nullable(),
       /** Uploaded video of a free-preview lesson; plays without signing in. */
       videoStreamUrl: z.string().nullable(),
+      /** Opens the file inside the platform; null when it can only be downloaded. */
+      documentUrl: z.string().nullable(),
       position: z.number().int(),
     }),
   ),

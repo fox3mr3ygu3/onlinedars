@@ -122,3 +122,6 @@
 - `POST /admin/users/:id/password` (ADMIN): sets a new password for any other user, revokes their
   sessions and writes `PASSWORD_RESET_BY_ADMIN` to the audit log. An admin changes their own
   password on `/admin/profile` (new staff profile page) with the current one.
+- 2026-12-13 — Course visibility `PUBLIC` | `PRIVATE` (migration `0007_course_visibility`, default PUBLIC, so existing courses do not change). A private course answers 404, not 403, to everyone without access, so its existence is not revealed. Independent of `status`.
+- 2026-12-13 — Lesson files open inside the lesson page. **`pdfjs-dist`** (new web dep) draws PDFs on canvas, because phones do not show a PDF inside a page with the browser's own viewer. Its files are copied to `public/pdfjs` at build time, so nothing comes from a CDN.
+- 2026-12-13 — Word, PowerPoint and Excel files are converted to PDF by **LibreOffice in the worker image** (BullMQ job on upload, or on first open for older files), not by Microsoft's or Google's online viewers: those would need our files to be public and send them to a third party. Cost: a larger worker image. PDFs are stored under the private `previews/` prefix. ZIP files stay downloads.

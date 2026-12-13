@@ -7,7 +7,13 @@
  */
 import { z } from 'zod';
 import { PRACTICES_PER_LESSON, QUESTIONS_PER_PRACTICE } from '../constants';
-import { CourseLevel, CourseStatus, type LessonMaterialType, type QuestionType } from '../enums';
+import {
+  CourseLevel,
+  CourseStatus,
+  CourseVisibility,
+  type LessonMaterialType,
+  type QuestionType,
+} from '../enums';
 import { idSchema, paginationQuerySchema } from './common';
 import {
   courseInputSchema,
@@ -42,6 +48,7 @@ export function toPatchSchema<S extends z.ZodRawShape>(shape: S): z.ZodObject<Pa
 export const adminCourseListQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(100).optional(),
   status: z.enum(CourseStatus).optional(),
+  visibility: z.enum(CourseVisibility).optional(),
   directionId: idSchema.optional(),
   level: z.enum(CourseLevel).optional(),
 });
@@ -155,6 +162,7 @@ export interface AdminCourseListItem {
   slug: string;
   title: string;
   status: CourseStatus;
+  visibility: CourseVisibility;
   level: CourseLevel;
   sequentialUnlock: boolean;
   coverImageUrl: string | null;

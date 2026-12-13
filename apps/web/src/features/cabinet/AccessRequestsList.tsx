@@ -46,7 +46,8 @@ function RequestAction({ r }: { r: MyAccessRequest }) {
       </Button>
     );
   }
-  if (shown === AccessRequestStatus.REJECTED || shown === 'REVOKED') {
+  // A course that became private or unpublished can't be asked for and has no page to link to.
+  if (r.courseListed && (shown === AccessRequestStatus.REJECTED || shown === 'REVOKED')) {
     return (
       <Button asChild size="sm" variant="outline">
         <Link href={`/courses/${r.courseSlug}`}>{t('requestAgain')}</Link>
@@ -84,12 +85,16 @@ export function AccessRequestsList() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/courses/${r.courseSlug}`}
-                        className="font-medium hover:underline"
-                      >
-                        {r.courseTitle}
-                      </Link>
+                      {r.courseListed ? (
+                        <Link
+                          href={`/courses/${r.courseSlug}`}
+                          className="font-medium hover:underline"
+                        >
+                          {r.courseTitle}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{r.courseTitle}</span>
+                      )}
                       <AccessStatusBadge status={shownStatus(r)} />
                     </div>
                     <p className="text-muted-foreground text-xs">

@@ -162,3 +162,11 @@ describe('<CourseProgram />', () => {
     expect(screen.getAllByTestId('program-lesson')[0]).not.toHaveAttribute('data-state');
   });
 });
+
+it('a visitor sees a lock on every lesson except a free preview', () => {
+  renderWithProviders(<CourseProgram modules={modules} courseSlug="smm" courseId="c1" />);
+  const rows = screen.getAllByTestId('program-lesson');
+  const locked = rows.filter((r) => within(r).queryByTestId('lesson-needs-access'));
+  expect(rows.length - locked.length).toBe(1);
+  expect(locked[0]).toHaveTextContent('Kirish ruxsati kerak');
+});

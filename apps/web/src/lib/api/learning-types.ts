@@ -81,6 +81,8 @@ export interface LessonMaterialView {
   videoUrl: string | null;
   /** Uploaded private video: plays only with the media cookie (see useMediaSession). */
   videoStreamUrl: string | null;
+  /** FILE: opens it inside the platform (media cookie); null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 
