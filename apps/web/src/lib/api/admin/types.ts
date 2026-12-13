@@ -1,5 +1,6 @@
 import type {
   AdminStudentProfile,
+  CourseLanguage,
   CourseLevel,
   CourseStatus,
   CourseVisibility,
@@ -43,6 +44,7 @@ export interface AdminCourse {
   coverImageUrl: string | null;
   introVideoUrl?: string | null;
   level: CourseLevel;
+  language: CourseLanguage;
   status: CourseStatus;
   visibility: CourseVisibility;
   sequentialUnlock: boolean;
@@ -84,6 +86,10 @@ export interface AdminLesson {
   /** 4×6 counters, sent with lesson lists. */
   practiceCount?: number;
   questionCount?: number;
+  /** One entry per material, in order. */
+  materialTypes?: LessonMaterialType[];
+  /** Students whose progress in this lesson would be deleted with it. */
+  progressCount?: number;
 }
 
 export interface AdminMaterial {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PRACTICES_PER_LESSON } from '../constants';
 import {
+  CourseLanguage,
   CourseLevel,
   CourseStatus,
   CourseVisibility,
@@ -55,6 +56,7 @@ export const courseInputSchema = z.object({
   /** Promo video for the public course page (YouTube / Vimeo / direct link). */
   introVideoUrl: urlOrNull,
   level: z.enum(CourseLevel).default(CourseLevel.BEGINNER),
+  language: z.enum(CourseLanguage).default(CourseLanguage.UZ),
   visibility: z.enum(CourseVisibility).default(CourseVisibility.PUBLIC),
   sequentialUnlock: z.boolean().default(true),
   directionId: idSchema.nullable().optional(),

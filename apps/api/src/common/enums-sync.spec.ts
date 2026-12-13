@@ -8,6 +8,7 @@ describe('shared enums match Prisma enums', () => {
     'Role',
     'CourseStatus',
     'CourseVisibility',
+    'CourseLanguage',
     'CourseLevel',
     'QuestionType',
     'LessonMaterialType',

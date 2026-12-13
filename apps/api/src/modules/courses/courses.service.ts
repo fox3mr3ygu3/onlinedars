@@ -76,6 +76,7 @@ function card(
     shortDescription: c.shortDescription,
     coverImageUrl: c.coverImageUrl,
     level: c.level,
+    language: c.language,
     direction: c.direction,
     teachers: c.teachers,
     moduleCount: nonEmpty.length,
@@ -133,6 +134,7 @@ export function catalogWhere(q: PublicCourseListQuery): Prisma.CourseWhereInput 
     ...(q.direction ? { direction: { slug: q.direction } } : {}),
     ...(q.teacherId ? { teachers: { some: { id: q.teacherId } } } : {}),
     ...(q.level ? { level: q.level } : {}),
+    ...(q.language ? { language: q.language } : {}),
   };
 }
 

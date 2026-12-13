@@ -22,6 +22,12 @@ enum Role {
 }
 
 /// Who can find a course that is PUBLISHED.
+enum CourseLanguage {
+  UZ
+  RU
+  EN
+}
+
 enum CourseVisibility {
   /// In the catalog for everyone; students may request access.
   PUBLIC
@@ -223,6 +229,8 @@ model Course {
   level                 CourseLevel  @default(BEGINNER)
   status                CourseStatus @default(DRAFT)
   visibility            CourseVisibility @default(PUBLIC)
+  /// The language the course is taught in.
+  language              CourseLanguage @default(UZ)
   /// Per-course admin setting: lessons/modules unlock one after another.
   sequentialUnlock      Boolean      @default(true)
   directionId           String?

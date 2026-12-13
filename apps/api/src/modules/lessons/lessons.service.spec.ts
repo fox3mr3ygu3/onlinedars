@@ -5,6 +5,7 @@ import {
   asPrisma,
   createPrismaMock,
   errorOf,
+  noFiles,
   type PrismaMock,
 } from '../courses/testing/prisma-mock';
 import { LessonsService, materialData } from './lessons.service';
@@ -27,7 +28,7 @@ describe('LessonsService publish rules', () => {
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
+    service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
   it('completeness returns the counters', async () => {
@@ -106,6 +107,8 @@ describe('LessonsService publish rules', () => {
       isPublished: false,
       publishedAt: null,
       practices: [],
+      materials: [],
+      _count: { progress: 0 },
     });
     const l = await service.create('m1', { title: 'Dars', isRequired: true, isPreview: false });
     expect(prisma.lesson.create.mock.calls[0]![0].data).toMatchObject({
@@ -122,13 +125,19 @@ describe('LessonsService.create / move', () => {
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
+    service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
   it('create with practiceTitles also creates the empty practices, in order', async () => {
     prisma.module.findUnique.mockResolvedValue({ id: 'm1' });
     prisma.lesson.aggregate.mockResolvedValue({ _max: { position: null } });
-    prisma.lesson.create.mockResolvedValue({ id: 'l1', moduleId: 'm1', practices: [] });
+    prisma.lesson.create.mockResolvedValue({
+      id: 'l1',
+      moduleId: 'm1',
+      practices: [],
+      materials: [],
+      _count: { progress: 0 },
+    });
     await service.create('m1', {
       title: 'Dars',
       isRequired: true,
@@ -168,7 +177,7 @@ describe('lesson materials', () => {
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
+    service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
   it('materialData keeps only the fields of the type and sanitises TEXT', () => {

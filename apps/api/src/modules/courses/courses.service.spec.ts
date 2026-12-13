@@ -196,7 +196,7 @@ describe('admin course rules', () => {
 
     beforeEach(() => {
       prisma = createPrismaMock();
-      service = new AdminCoursesService(asPrisma(prisma));
+      service = new AdminCoursesService(asPrisma(prisma), noFiles());
     });
 
     it('setStatus(PUBLISHED) is refused while a lesson is unpublished', async () => {
@@ -254,6 +254,7 @@ describe('admin course rules', () => {
           goals: [],
           level: 'BEGINNER',
           visibility: 'PUBLIC',
+          language: 'RU',
           sequentialUnlock: true,
           teacherIds: ['t1'],
         },

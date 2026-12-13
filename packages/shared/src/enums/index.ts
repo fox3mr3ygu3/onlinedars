@@ -33,6 +33,14 @@ export const CourseVisibility = {
 } as const;
 export type CourseVisibility = (typeof CourseVisibility)[keyof typeof CourseVisibility];
 
+/** The language a course is taught in (course content itself is not translated). */
+export const CourseLanguage = {
+  UZ: 'UZ',
+  RU: 'RU',
+  EN: 'EN',
+} as const;
+export type CourseLanguage = (typeof CourseLanguage)[keyof typeof CourseLanguage];
+
 export const CourseLevel = {
   BEGINNER: 'BEGINNER',
   INTERMEDIATE: 'INTERMEDIATE',

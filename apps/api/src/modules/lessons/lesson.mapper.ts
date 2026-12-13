@@ -19,6 +19,8 @@ export const lessonSummarySelect = {
     select: { id: true, title: true, position: true, _count: { select: { questions: true } } },
     orderBy: { position: 'asc' },
   },
+  materials: { select: { type: true }, orderBy: { position: 'asc' } },
+  _count: { select: { progress: true } },
 } satisfies Prisma.LessonSelect;
 
 export type LessonSummaryRow = Pick<
@@ -33,7 +35,11 @@ export type LessonSummaryRow = Pick<
   | 'isPreview'
   | 'isPublished'
   | 'publishedAt'
-> & { practices: PracticeCountRow[] };
+> & {
+  practices: PracticeCountRow[];
+  materials: Pick<LessonMaterial, 'type'>[];
+  _count: { progress: number };
+};
 
 export function toAdminLessonSummary(l: LessonSummaryRow): AdminLessonSummary {
   const completeness = computeCompleteness(l);
@@ -50,6 +56,8 @@ export function toAdminLessonSummary(l: LessonSummaryRow): AdminLessonSummary {
     publishedAt: iso(l.publishedAt),
     practiceCount: completeness.practices,
     questionCount: completeness.totalQuestions,
+    materialTypes: l.materials.map((m) => m.type),
+    progressCount: l._count.progress,
     ready: completeness.ready,
   };
 }

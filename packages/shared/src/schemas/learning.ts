@@ -7,7 +7,7 @@
  * contain correct answers.
  */
 import { z } from 'zod';
-import type { ExamAttemptStatus, QuestionType } from '../enums';
+import type { CourseLanguage, ExamAttemptStatus, QuestionType } from '../enums';
 import { fullNameSchema, passwordSchema } from './auth';
 import { idSchema, paginationQuerySchema } from './common';
 import { emailSchema, phoneSchema, usernameSchema } from './identity';
@@ -131,6 +131,7 @@ export interface StudentCourseTree {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   sequentialUnlock: boolean;
   progress: CourseProgress;
   modules: ModuleNode[];
@@ -351,6 +352,7 @@ export interface StudentCourseItem {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   enrolledAt: string;
   progress: CourseProgress;
   lastActivityAt: string | null;

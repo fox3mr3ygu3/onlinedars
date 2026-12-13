@@ -17,6 +17,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MaterialFilesService } from '../files/material-files.service';
 import {
   assertSamePermutation,
   completenessSelect,
@@ -74,7 +75,10 @@ export function materialData(m: LessonMaterialInput) {
 
 @Injectable()
 export class LessonsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: MaterialFilesService,
+  ) {}
 
   // ---------- lessons ----------
 
@@ -148,8 +152,11 @@ export class LessonsService {
     );
   }
 
+  /** Deletes the lesson with its materials (and their files), practices and student progress. */
   async remove(id: string): Promise<void> {
+    const keys = await this.files.keysOf({ lessonId: id });
     await withContentErrors(() => this.prisma.lesson.delete({ where: { id } }));
+    await this.files.removeUnused(keys);
   }
 
   async reorder(moduleId: string, ids: string[]): Promise<Paginated<AdminLessonSummary>> {
@@ -324,15 +331,22 @@ export class LessonsService {
         merged.error.issues,
       );
     }
-    return withContentErrors(async () =>
-      toAdminMaterial(
-        await this.prisma.lessonMaterial.update({ where: { id }, data: materialData(merged.data) }),
+    const row = await withContentErrors(() =>
+      this.prisma.lessonMaterial.update({ where: { id }, data: materialData(merged.data) }),
+    );
+    // A replaced file; `removeUnused` keeps it when the row still points to it.
+    await this.files.removeUnused(
+      [current.fileKey, current.videoKey].filter(
+        (k): k is string => Boolean(k) && k !== row.fileKey && k !== row.videoKey,
       ),
     );
+    return toAdminMaterial(row);
   }
 
   async removeMaterial(id: string): Promise<void> {
+    const keys = await this.files.keysOf({ id });
     await withContentErrors(() => this.prisma.lessonMaterial.delete({ where: { id } }));
+    await this.files.removeUnused(keys);
   }
 
   async reorderMaterials(lessonId: string, ids: string[]): Promise<Paginated<AdminLessonMaterial>> {

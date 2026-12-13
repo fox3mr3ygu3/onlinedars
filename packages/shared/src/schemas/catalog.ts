@@ -4,7 +4,7 @@
  * These responses never contain practice questions or answers.
  */
 import { z } from 'zod';
-import { CourseLevel, LessonMaterialType } from '../enums';
+import { CourseLanguage, CourseLevel, LessonMaterialType } from '../enums';
 import { idSchema, paginated, paginationQuerySchema } from './common';
 
 /** GET /courses query. `search` is the documented name; `q` is accepted as an alias. */
@@ -16,6 +16,7 @@ export const publicCourseListQuerySchema = paginationQuerySchema.extend({
   direction: z.string().trim().max(120).optional(),
   teacherId: idSchema.optional(),
   level: z.enum(CourseLevel).optional(),
+  language: z.enum(CourseLanguage).optional(),
   sort: z.enum(['newest', 'popular', 'title']).default('newest'),
 });
 export type PublicCourseListQuery = z.infer<typeof publicCourseListQuerySchema>;
@@ -80,6 +81,7 @@ export const publicCourseCardSchema = z.object({
   shortDescription: z.string(),
   coverImageUrl: z.string().nullable(),
   level: z.enum(CourseLevel),
+  language: z.enum(CourseLanguage),
   direction: directionRef.nullable(),
   teachers: z.array(teacherRef),
   moduleCount: z.number().int(),
