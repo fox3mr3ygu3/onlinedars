@@ -72,10 +72,10 @@ export function BulkBar({
         {busy && <Loader2 className="text-primary size-4 animate-spin" aria-hidden />}
         {t('lessons.bulk.selected', { count })}
       </span>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto sm:gap-2">
         {modules.length > 1 && (
           <NativeSelect
-            className="h-9 w-40 text-sm"
+            className="h-9 w-32 text-sm sm:w-40"
             aria-label={t('lessons.bulk.move')}
             disabled={busy}
             value=""
@@ -104,6 +104,7 @@ export function BulkBar({
           size="sm"
           variant="outline"
           disabled={busy}
+          title={t('lessons.bulk.publish')}
           onClick={() =>
             void run(
               (l) => publishLesson(l.id),
@@ -112,13 +113,14 @@ export function BulkBar({
           }
         >
           <Eye aria-hidden />
-          {t('lessons.bulk.publish')}
+          <span className="max-sm:sr-only">{t('lessons.bulk.publish')}</span>
         </Button>
         <Button
           type="button"
           size="sm"
           variant="outline"
           disabled={busy}
+          title={t('lessons.bulk.unpublish')}
           onClick={() =>
             void run(
               (l) => unpublishLesson(l.id),
@@ -127,7 +129,7 @@ export function BulkBar({
           }
         >
           <EyeOff aria-hidden />
-          {t('lessons.bulk.unpublish')}
+          <span className="max-sm:sr-only">{t('lessons.bulk.unpublish')}</span>
         </Button>
         <ConfirmButton
           disabled={busy}

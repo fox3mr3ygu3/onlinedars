@@ -189,7 +189,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
       ) : modules.error ? (
         <ErrorState error={modules.error} onRetry={() => modules.refetch()} />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <BulkBar
             lessons={selectedLessons}
             modules={modules.data}
@@ -375,7 +375,7 @@ function ModuleRow({
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:min-h-16">
         {lessons.length > 0 && (
           <SelectBox
             label={`${t('lessons.bulk.selectAll')}: ${m.title}`}
@@ -428,7 +428,7 @@ function ModuleRow({
       </div>
       {!open && <div className="mt-3 empty:hidden">{progress}</div>}
       {open && (
-        <div className="border-primary/15 mt-3 grid gap-3 border-l-2 pl-3 sm:ml-4 sm:pl-5">
+        <div className="border-primary/15 mt-3 grid grid-cols-1 gap-3 max-sm:-ml-8 max-sm:-mr-9 sm:ml-4 sm:border-l-2 sm:pl-5">
           {lessons.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('lessons.empty')}</p>
           ) : (
@@ -568,7 +568,7 @@ function LessonRow({
           checked={selected}
           onChange={onSelect}
         />
-        <div className="grid min-w-40 flex-1">
+        <div className="grid min-w-0 flex-1 content-start max-sm:min-h-16">
           <Link
             href={`/admin/lessons/${l.id}`}
             draggable={false}
@@ -586,74 +586,77 @@ function LessonRow({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? filesId : undefined}
-          aria-label={`${t('lessons.files', { count: materials.length })}: ${l.title}`}
-          onClick={() => setOpen((o) => !o)}
-          className={cn(
-            'hover:border-primary/40 hover:bg-accent hover:text-foreground text-muted-foreground flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
-            open && 'bg-accent text-foreground border-primary/40',
-          )}
-        >
-          {[...new Set(materials)].map((type) => {
-            const Icon = MATERIAL_ICONS[type];
-            return <Icon key={type} className="text-primary size-4" aria-hidden />;
-          })}
-          {t('lessons.files', { count: materials.length })}
-          <ChevronDown
-            className={cn('size-3.5 transition-transform', open && 'rotate-180')}
-            aria-hidden
-          />
-        </button>
-        {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
-        <Badge tone={l.isPublished ? 'success' : 'neutral'}>
-          {l.isPublished ? t('lessons.published') : t('lessons.draft')}
-        </Badge>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label={`${t('lessons.rename')}: ${l.title}`}
-          onClick={() => setTitle(l.title)}
-        >
-          <Pencil aria-hidden />
-        </Button>
-        {modules.length > 0 && (
-          // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
-          <NativeSelect
-            className="h-9 w-32 text-xs"
-            aria-label={`${t('modules.moveTo')}: ${l.title}`}
-            value=""
-            onChange={(e) => onMove(e.target.value)}
+        {/* Own line under the title until there is room for both. */}
+        <div className="flex flex-wrap items-center gap-2 max-2xl:w-full max-sm:-ml-8 max-sm:-mr-9 max-sm:w-[calc(100%+4.25rem)] sm:max-2xl:pl-11">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? filesId : undefined}
+            aria-label={`${t('lessons.files', { count: materials.length })}: ${l.title}`}
+            onClick={() => setOpen((o) => !o)}
+            className={cn(
+              'hover:border-primary/40 hover:bg-accent hover:text-foreground text-muted-foreground flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
+              open && 'bg-accent text-foreground border-primary/40',
+            )}
           >
-            <option value="" disabled>
-              {t('modules.moveToShort')}
-            </option>
-            {modules.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title}
+            {[...new Set(materials)].map((type) => {
+              const Icon = MATERIAL_ICONS[type];
+              return <Icon key={type} className="text-primary size-4" aria-hidden />;
+            })}
+            {t('lessons.files', { count: materials.length })}
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', open && 'rotate-180')}
+              aria-hidden
+            />
+          </button>
+          {l.isPreview && <Badge tone="info">{t('lessons.previewBadge')}</Badge>}
+          <Badge tone={l.isPublished ? 'success' : 'neutral'}>
+            {l.isPublished ? t('lessons.published') : t('lessons.draft')}
+          </Badge>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={`${t('lessons.rename')}: ${l.title}`}
+            onClick={() => setTitle(l.title)}
+          >
+            <Pencil aria-hidden />
+          </Button>
+          {modules.length > 0 && (
+            // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
+            <NativeSelect
+              className="h-9 w-32 text-xs"
+              aria-label={`${t('modules.moveTo')}: ${l.title}`}
+              value=""
+              onChange={(e) => onMove(e.target.value)}
+            >
+              <option value="" disabled>
+                {t('modules.moveToShort')}
               </option>
-            ))}
-          </NativeSelect>
-        )}
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
-            {t('lessons.practicesLink')}
-          </Link>
-        </Button>
-        <DeleteIconButton
-          label={`${t('common.delete')}: ${l.title}`}
-          message={deleteMessage(t, [l])}
-          onConfirm={onDelete}
-        />
+              {modules.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/admin/lessons/${l.id}/practices`} draggable={false}>
+              {t('lessons.practicesLink')}
+            </Link>
+          </Button>
+          <DeleteIconButton
+            label={`${t('common.delete')}: ${l.title}`}
+            message={deleteMessage(t, [l])}
+            onConfirm={onDelete}
+          />
+        </div>
       </div>
       {open && (
         <div
           id={filesId}
           data-testid="lesson-files"
-          className="border-primary/15 bg-tint mt-3 rounded-xl border p-2 sm:p-3"
+          className="border-primary/15 bg-tint mt-3 rounded-xl border p-2 max-sm:-ml-8 max-sm:-mr-9 sm:p-3"
         >
           <MaterialsPanel lessonId={l.id} onChanged={onChanged} />
         </div>

@@ -66,11 +66,11 @@ export function MaterialsPanel({
   if (q.isPending) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {q.data.length === 0 ? (
         <EmptyState>{t('lessons.materials.empty')}</EmptyState>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {q.data.map((m) => (
             <MaterialRow
               key={m.id}

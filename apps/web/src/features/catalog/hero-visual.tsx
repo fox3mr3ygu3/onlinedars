@@ -22,7 +22,7 @@ export function HeroVisual() {
       />
 
       {/* Practice result */}
-      <div className="bg-card shadow-lift absolute bottom-[8%] left-0 flex items-center gap-3 rounded-2xl border py-3 pl-3 pr-5 motion-safe:animate-[float_8s_ease-in-out_-2s_infinite]">
+      <div className="bg-card shadow-lift absolute left-0 top-[8%] flex items-center gap-3 rounded-2xl border py-3 pl-3 pr-5 motion-safe:animate-[float_8s_ease-in-out_-2s_infinite]">
         <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
           <CheckCircle2 className="size-6" />
         </span>

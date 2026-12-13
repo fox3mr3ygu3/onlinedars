@@ -1,8 +1,8 @@
-# Sino Education design guide
+# Design guide (Sino ta'lim va tibbiyot akademiyasi)
 
 The visual rules for all three panels (public site, student cabinet, admin panel). Introduced
 2026-12-10; ideas taken from the GlobalGo landing mock-up the user shared. Colours come from the
-Sino Education logo (navy, azure, gold; switched 2026-12-10). Follow this when adding or changing UI. Decision log: `docs/DECISIONS.md`.
+academy logo (navy, azure, gold; switched 2026-12-10). Follow this when adding or changing UI. Decision log: `docs/DECISIONS.md`.
 
 ## Principles
 

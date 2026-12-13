@@ -50,6 +50,7 @@ export function PublicHeader() {
     </>
   );
 
+  // The account controls need the room, so signed-in users get the nav in the menu until xl.
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
       <a
@@ -67,7 +68,10 @@ export function PublicHeader() {
           <Brand nameClassName="max-w-40" />
         </Link>
 
-        <nav aria-label={t('mainNav')} className="hidden flex-1 lg:block">
+        <nav
+          aria-label={t('mainNav')}
+          className={cn('hidden flex-1', user ? 'xl:block' : 'lg:block')}
+        >
           <ul className="flex items-center gap-1">
             {NAV.map((item) => (
               <li key={item.href}>
@@ -75,7 +79,7 @@ export function PublicHeader() {
                   href={item.href}
                   aria-current={isActive(pathname, item.href) ? 'page' : undefined}
                   className={cn(
-                    'whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors xl:px-4',
+                    'whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors 2xl:px-4',
                     isActive(pathname, item.href)
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -101,7 +105,7 @@ export function PublicHeader() {
         <Button
           variant="ghost"
           size="icon"
-          className="ml-auto shrink-0 lg:hidden"
+          className={cn('shrink-0 max-lg:ml-auto', user ? 'xl:hidden' : 'lg:hidden')}
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? t('closeMenu') : t('openMenu')}
@@ -112,7 +116,7 @@ export function PublicHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="border-t lg:hidden">
+        <div id="mobile-nav" className={cn('border-t', user ? 'xl:hidden' : 'lg:hidden')}>
           <nav aria-label={t('mainNav')} className="mx-auto max-w-6xl px-4 py-3">
             <ul className="grid gap-1">
               {NAV.map((item) => (
@@ -127,7 +131,7 @@ export function PublicHeader() {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3 lg:hidden">
               <LanguageSwitcher />
               {accountLinks}
             </div>
