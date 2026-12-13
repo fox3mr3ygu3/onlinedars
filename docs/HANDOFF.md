@@ -9,10 +9,20 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — chore/release-v1.5.0
+
+- Done: changelog for v1.5.0 (optional and module tests, free test size, 3 tries with a rewatch,
+  minimum watch time, answers hidden until done; PRs #51–#53). The user asked for the release.
+- Deploy: migrations up to `0011_test_tries_watch_time` run by themselves after the backup. No new env.
+  There is no staging server: merging to `main` only builds the images.
+- Next: tag `v1.5.0` on `main`; the user approves the `production` deployment. After it: set pass
+  scores on older tests and lengths on lessons.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — feat/hide-answers-until-done
 
 - Done: after a failed try with tries left, the API sends no correct answers or explanations
-  (`answersHidden`); they appear on a pass or after the last try. PR #52 is merged and on staging.
+  (`answersHidden`); they appear on a pass or after the last try. PR #52 is merged.
 - Tests: unit, API e2e, all Playwright specs; result screen checked at 375 px.
 - Deploy: no migration, no new env.
 - Next: set pass scores on older tests and lengths on lessons (admin), then a release PR.
