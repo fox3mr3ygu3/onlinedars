@@ -9,6 +9,14 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — chore/release-v1.5.1
+
+- Done: changelog for v1.5.1 (admin exam page fix, PR #55). The user asked for the release.
+- Deploy: web change only. No migration, no new env.
+- Next: the user approves the `production` deployment of tag `v1.5.1`. After it: check the exam
+  settings of live courses (GPN), and re-record the exam part of the admin video.
+- Blockers / questions: none.
+
 ## 2026-12-13 — frontend-admin — fix/admin-exam-config
 
 - Done: the exam page read the API's `{ courseId, exam, … }` reply as the exam itself. A new exam
