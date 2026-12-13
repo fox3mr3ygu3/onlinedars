@@ -7,6 +7,7 @@ describe('shared enums match Prisma enums', () => {
   const pairs = [
     'Role',
     'CourseStatus',
+    'CourseVisibility',
     'CourseLevel',
     'QuestionType',
     'LessonMaterialType',

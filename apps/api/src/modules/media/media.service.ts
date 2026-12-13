@@ -1,17 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import {
-  type AuthPrincipal,
-  CourseStatus,
-  ErrorCode,
-  type Role,
-  STAFF_ROLES,
-} from '@onlinedars/shared';
+import { type AuthPrincipal, ErrorCode, type Role, STAFF_ROLES } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { hmacSha256 } from '../auth/crypto';
 import { type ObjectInfo, StorageService } from '../files/storage/storage.service';
+import { isCatalogCourse } from '../courses/catalog-course';
 import { CourseStateService } from '../progress/course-state.service';
 import { MEDIA_COOKIE_TTL_SECONDS } from './media-url';
 
@@ -82,7 +77,9 @@ export class MediaService {
             id: true,
             isPublished: true,
             isPreview: true,
-            module: { select: { courseId: true, course: { select: { status: true } } } },
+            module: {
+              select: { courseId: true, course: { select: { status: true, visibility: true } } },
+            },
           },
         },
       },
@@ -92,9 +89,7 @@ export class MediaService {
     const video = { key: material.videoKey };
 
     const isPublicPreview =
-      lesson.isPreview &&
-      lesson.isPublished &&
-      lesson.module.course.status === CourseStatus.PUBLISHED;
+      lesson.isPreview && lesson.isPublished && isCatalogCourse(lesson.module.course);
     if (isPublicPreview) return this.withInfo(video);
 
     const claims = await this.verify(token);

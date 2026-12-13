@@ -29,6 +29,7 @@ const request = (over: Partial<MyAccessRequest> = {}): MyAccessRequest => ({
   courseId: 'c1',
   courseTitle: 'Python',
   courseSlug: 'python',
+  courseListed: true,
   status: 'PENDING',
   hasAccess: false,
   message: null,

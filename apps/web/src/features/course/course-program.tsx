@@ -293,6 +293,12 @@ function LessonRow({
         </span>
       )}
       {state && state !== 'open' && <span className="sr-only">{t(`lessonState.${state}`)}</span>}
+      {!state && !l.isPreview && (
+        <span className="text-muted-foreground shrink-0" data-testid="lesson-needs-access">
+          <Lock className="size-4" aria-hidden />
+          <span className="sr-only">{t('lessonNeedsAccess')}</span>
+        </span>
+      )}
       {l.durationMinutes ? (
         <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
           {t('minutes', { count: l.durationMinutes })}

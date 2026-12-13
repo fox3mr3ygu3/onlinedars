@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CourseStatus,
   type Paginated,
   type PublicCourseCard,
   type PublicCourseDetail,
@@ -11,10 +10,12 @@ import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { iso, paged } from './content.utils';
+import { CATALOG_COURSE } from './catalog-course';
 import { withVideoStream } from '../media/media-url';
 
 /**
- * Public catalog. Only PUBLISHED courses are visible; inside a course only published lessons
+ * Public catalog. Only PUBLISHED courses with PUBLIC visibility exist here (a private course is a
+ * 404, like one that doesn't exist); inside a course only published lessons
  * (and modules that contain at least one) are listed. Practices/questions are never loaded here,
  * so no answer data can leak through these responses.
  */
@@ -119,7 +120,7 @@ export function toPublicCourseDetail(c: DetailRow): PublicCourseDetail {
 export function catalogWhere(q: PublicCourseListQuery): Prisma.CourseWhereInput {
   const search = q.search || q.q;
   return {
-    status: CourseStatus.PUBLISHED,
+    ...CATALOG_COURSE,
     ...(search
       ? {
           OR: [
@@ -170,11 +171,12 @@ export class CoursesService {
 
   /**
    * Course page by slug; also resolves by id (links may carry the course id, see
-   * docs/api/ROUTES.md `GET /courses/:slugOrId`). Only PUBLISHED courses are visible.
+   * docs/api/ROUTES.md `GET /courses/:slugOrId`). Private courses are 404 here for everyone;
+   * students with access open them in the cabinet.
    */
   async getPublicBySlug(slugOrId: string): Promise<PublicCourseDetail> {
     const row = await this.prisma.course.findFirst({
-      where: { OR: [{ slug: slugOrId }, { id: slugOrId }], status: CourseStatus.PUBLISHED },
+      where: { OR: [{ slug: slugOrId }, { id: slugOrId }], ...CATALOG_COURSE },
       include: detailInclude,
     });
     if (!row) throw AppException.notFound();
@@ -183,7 +185,7 @@ export class CoursesService {
 
   /**
    * Free preview: the materials of one lesson, for anyone (no sign-in). Only a published lesson
-   * marked `isPreview` in a PUBLISHED course; anything else is 404 (no hint that it exists).
+   * marked `isPreview` in a catalog course; anything else is 404 (no hint that it exists).
    * Never returns practices, questions or answers, and records no progress.
    */
   async getLessonPreview(slugOrId: string, lessonId: string): Promise<PublicLessonPreview> {
@@ -195,7 +197,7 @@ export class CoursesService {
         module: {
           course: {
             OR: [{ slug: slugOrId }, { id: slugOrId }],
-            status: CourseStatus.PUBLISHED,
+            ...CATALOG_COURSE,
           },
         },
       },

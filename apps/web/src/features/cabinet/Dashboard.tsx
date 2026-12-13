@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { learningApi } from '@/lib/api/learning';
 import { useMe } from '../profile/useMe';
+import { AvailableCourses } from './AvailableCourses';
 import { CourseCard } from './CourseCard';
 import { cabinetRoutes, qk } from './routes';
 import { EmptyState, formatDate, PageHeader, ProgressBar, QueryBoundary } from './ui';
@@ -107,6 +108,8 @@ export function Dashboard() {
                 </div>
               )}
             </section>
+
+            <AvailableCourses ownedIds={d.courses.map((c) => c.id)} />
           </div>
         )}
       </QueryBoundary>

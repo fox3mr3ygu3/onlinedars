@@ -1,4 +1,4 @@
-import { CourseStatus, ErrorCode } from '@onlinedars/shared';
+import { CourseStatus, CourseVisibility, ErrorCode } from '@onlinedars/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AdminCoursesService, assertCoursePublishable } from './admin-courses.service';
 import { catalogOrder, catalogWhere, CoursesService } from './courses.service';
@@ -78,9 +78,10 @@ describe('public catalog', () => {
     service = new CoursesService(asPrisma(prisma));
   });
 
-  it('only ever queries PUBLISHED courses, whatever the filters', () => {
+  it('only ever queries PUBLISHED, PUBLIC courses, whatever the filters', () => {
     for (const q of [query(), query({ search: 'py', directionId: 'd1' })]) {
       expect(catalogWhere(q).status).toBe(CourseStatus.PUBLISHED);
+      expect(catalogWhere(q).visibility).toBe(CourseVisibility.PUBLIC);
     }
   });
 
@@ -127,6 +128,7 @@ describe('public catalog', () => {
     expect(prisma.course.findFirst.mock.calls[0]![0].where).toEqual({
       OR: [{ slug: 'python' }, { id: 'python' }],
       status: CourseStatus.PUBLISHED,
+      visibility: CourseVisibility.PUBLIC,
     });
     expect(d.modules.map((m) => m.id)).toEqual(['m1']);
     expect(d.hasExam).toBe(true);
@@ -157,6 +159,7 @@ describe('public catalog', () => {
     expect(prisma.course.findFirst.mock.calls[0]![0].where).toEqual({
       OR: [{ slug: 'c1' }, { id: 'c1' }],
       status: CourseStatus.PUBLISHED,
+      visibility: CourseVisibility.PUBLIC,
     });
   });
 
@@ -250,6 +253,7 @@ describe('admin course rules', () => {
           description: '',
           goals: [],
           level: 'BEGINNER',
+          visibility: 'PUBLIC',
           sequentialUnlock: true,
           teacherIds: ['t1'],
         },

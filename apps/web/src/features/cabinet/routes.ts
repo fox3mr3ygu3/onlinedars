@@ -24,6 +24,8 @@ export const qk = {
   exam: (courseId: string) => ['me', 'exam', courseId] as const,
   results: (page: number) => ['me', 'results', page] as const,
   certificates: ['me', 'certificates'] as const,
+  /** Public courses (the dashboard's "other courses"). */
+  catalog: ['catalog', 'available'] as const,
   accessRequests: ['me', 'access-requests'] as const,
   notifications: (unreadOnly: boolean) => ['me', 'notifications', unreadOnly] as const,
   me: ['me', 'user'] as const,

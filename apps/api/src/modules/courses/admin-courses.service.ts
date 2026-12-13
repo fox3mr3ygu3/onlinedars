@@ -51,6 +51,7 @@ function baseItem(
     slug: c.slug,
     title: c.title,
     status: c.status,
+    visibility: c.visibility,
     level: c.level,
     sequentialUnlock: c.sequentialUnlock,
     coverImageUrl: c.coverImageUrl,
@@ -125,6 +126,7 @@ export class AdminCoursesService {
           }
         : {}),
       ...(q.status ? { status: q.status } : {}),
+      ...(q.visibility ? { visibility: q.visibility } : {}),
       ...(q.directionId ? { directionId: q.directionId } : {}),
       ...(q.level ? { level: q.level } : {}),
     };

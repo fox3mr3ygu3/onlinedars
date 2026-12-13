@@ -1,5 +1,11 @@
 import { JwtService } from '@nestjs/jwt';
-import { type AuthPrincipal, CourseStatus, ErrorCode, Role } from '@onlinedars/shared';
+import {
+  type AuthPrincipal,
+  CourseStatus,
+  CourseVisibility,
+  ErrorCode,
+  Role,
+} from '@onlinedars/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_PREFIX } from '../../bootstrap';
 import { AppException } from '../../common/errors/app.exception';
@@ -89,7 +95,10 @@ describe('MediaService (access check on every request)', () => {
       id: 'l1',
       isPublished: over.isPublished ?? true,
       isPreview: over.isPreview ?? false,
-      module: { courseId: 'c1', course: { status: CourseStatus.PUBLISHED } },
+      module: {
+        courseId: 'c1',
+        course: { status: CourseStatus.PUBLISHED, visibility: CourseVisibility.PUBLIC },
+      },
     },
   });
   const session = (over: Record<string, unknown> = {}) => ({

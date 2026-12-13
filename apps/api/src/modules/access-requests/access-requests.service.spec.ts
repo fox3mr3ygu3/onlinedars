@@ -71,6 +71,18 @@ describe('student requests access', () => {
     await expectCode(svc.request(student, { courseId }), ErrorCode.ALREADY_ENROLLED, 409);
   });
 
+  it('a private course answers 404, like one that does not exist, and stores nothing', async () => {
+    await db.course.update({ where: { id: courseId }, data: { visibility: 'PRIVATE' } });
+    await expectCode(svc.request(student, { courseId }), ErrorCode.NOT_FOUND, 404);
+    expect(db.accessRequest.rows).toHaveLength(0);
+  });
+
+  it('courseListed turns false when a requested course becomes private', async () => {
+    expect((await svc.request(student, { courseId })).courseListed).toBe(true);
+    await db.course.update({ where: { id: courseId }, data: { visibility: 'PRIVATE' } });
+    expect((await svc.listOwn(student))[0]?.courseListed).toBe(false);
+  });
+
   it('only published courses can be requested; unknown course → 404', async () => {
     const draft = (await db.course.create({
       data: { title: 'Draft', slug: 'draft', status: 'DRAFT' },

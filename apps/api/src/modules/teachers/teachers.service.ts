@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   type AdminListQuery,
   type AdminTeacher,
-  CourseStatus,
   type Paginated,
   type PublicListQuery,
   type PublicTeacher,
@@ -12,12 +11,13 @@ import {
 import type { Prisma, Teacher } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CATALOG_COURSE } from '../courses/catalog-course';
 import { paged, withContentErrors } from '../courses/content.utils';
 
 type TeacherRow = Teacher & { _count: { courses: number } };
 
 const publishedCourses = {
-  _count: { select: { courses: { where: { status: CourseStatus.PUBLISHED } } } },
+  _count: { select: { courses: { where: CATALOG_COURSE } } },
 } satisfies Prisma.TeacherInclude;
 const allCourses = { _count: { select: { courses: true } } } satisfies Prisma.TeacherInclude;
 

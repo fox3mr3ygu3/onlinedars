@@ -19,6 +19,8 @@ export const myAccessRequestSchema = z.object({
   courseId: z.string(),
   courseTitle: z.string(),
   courseSlug: z.string(),
+  /** The course has a public page now; false once it is private or unpublished. */
+  courseListed: z.boolean(),
   status: z.enum(AccessRequestStatus),
   /**
    * The student has the course right now. Can be false for an APPROVED request when an admin

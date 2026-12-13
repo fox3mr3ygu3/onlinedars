@@ -8,6 +8,7 @@ import {
   type AuthPrincipal,
   type CourseAccessState,
   CourseStatus,
+  CourseVisibility,
   type CreateAccessRequestInput,
   EnrollmentSource,
   ErrorCode,
@@ -17,6 +18,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { isCatalogCourse } from '../courses/catalog-course';
 import {
   accessGrantedNotification,
   accessRejectedNotification,
@@ -40,13 +42,13 @@ interface RequestRow {
   decidedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  course?: { title: string; slug: string } | null;
+  course?: { title: string; slug: string; status: string; visibility: string } | null;
   user?: { id: string; fullName: string; email: string | null; phone: string | null } | null;
   decidedBy?: { id: string; fullName: string } | null;
 }
 
 const include = {
-  course: { select: { title: true, slug: true } },
+  course: { select: { title: true, slug: true, status: true, visibility: true } },
   user: { select: { id: true, fullName: true, email: true, phone: true } },
   decidedBy: { select: { id: true, fullName: true } },
 } satisfies Prisma.AccessRequestInclude;
@@ -59,6 +61,7 @@ export function toMyAccessRequest(r: RequestRow, hasAccess: boolean): MyAccessRe
     courseId: r.courseId,
     courseTitle: r.course?.title ?? '',
     courseSlug: r.course?.slug ?? '',
+    courseListed: r.course ? isCatalogCourse(r.course) : false,
     status: r.status,
     hasAccess,
     message: r.message,
@@ -120,9 +123,12 @@ export class AccessRequestsService {
   ): Promise<MyAccessRequest> {
     const course = await this.prisma.course.findUnique({
       where: { id: input.courseId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, visibility: true },
     });
-    if (!course) throw AppException.notFound(ErrorCode.NOT_FOUND, 'Course not found');
+    // A private course answers like one that doesn't exist: only an admin can give access to it.
+    if (!course || course.visibility === CourseVisibility.PRIVATE) {
+      throw AppException.notFound(ErrorCode.NOT_FOUND, 'Course not found');
+    }
     if (course.status !== CourseStatus.PUBLISHED) {
       throw AppException.badRequest(ErrorCode.COURSE_NOT_AVAILABLE);
     }

@@ -23,6 +23,16 @@ export const CourseStatus = {
 } as const;
 export type CourseStatus = (typeof CourseStatus)[keyof typeof CourseStatus];
 
+/**
+ * Who can find a published course. PUBLIC: everyone sees it in the catalog and students may
+ * request access. PRIVATE: only students an admin gave access to; it can't be requested.
+ */
+export const CourseVisibility = {
+  PUBLIC: 'PUBLIC',
+  PRIVATE: 'PRIVATE',
+} as const;
+export type CourseVisibility = (typeof CourseVisibility)[keyof typeof CourseVisibility];
+
 export const CourseLevel = {
   BEGINNER: 'BEGINNER',
   INTERMEDIATE: 'INTERMEDIATE',

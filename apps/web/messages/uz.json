@@ -103,7 +103,8 @@
     "pagination": "Sahifalar",
     "level_BEGINNER": "Boshlang'ich",
     "level_INTERMEDIATE": "O'rta",
-    "level_ADVANCED": "Yuqori"
+    "level_ADVANCED": "Yuqori",
+    "modules": "{count} ta modul"
   },
   "course": {
     "notFound": "Kurs topilmadi",
@@ -181,7 +182,8 @@
     "certificateHint": "Imtihondan o'tgach PDF sertifikat beriladi: ism-familiya, sana, noyob ID va tekshirish havolasi bilan.",
     "certificateName": "Ism Familiya",
     "heroIllustration": "Kurs muqovasi",
-    "modulesCount": "{count, plural, other {# ta modul}}"
+    "modulesCount": "{count, plural, other {# ta modul}}",
+    "lessonNeedsAccess": "Kirish ruxsati kerak"
   },
   "teachers": {
     "title": "O'qituvchilar",
@@ -351,6 +353,18 @@
         "REVOKED": "Kirish bekor qilingan"
       },
       "revokedNote": "Administrator bu kursga kirishni bekor qilgan. Xohlasangiz, qayta so'rashingiz mumkin."
+    },
+    "available": {
+      "title": "Boshqa kurslar",
+      "hint": "Modullar ro'yxatini hamma ko'radi. Darslar administrator ruxsat bergandan keyin ochiladi.",
+      "all": "Barchasi",
+      "locked": "Kirish yopiq",
+      "modules": "{count} ta modul",
+      "lessons": "{count} ta dars",
+      "program": "Dasturni ko'rish",
+      "request": "So'rov yuborish",
+      "pending": "So'rov yuborilgan",
+      "sent": "So'rov yuborildi. Administrator javobini kuting."
     }
   },
   "admin": {
@@ -517,7 +531,15 @@
         "program": "Dastur (modullar va darslar)",
         "exam": "Yakuniy imtihon"
       },
-      "deleteCourse": "Kursni o'chirish"
+      "deleteCourse": "Kursni o'chirish",
+      "visibility": {
+        "title": "Kursni kim ko'radi",
+        "any": "Ochiq va yopiq",
+        "PUBLIC": "Ochiq kurs",
+        "PUBLIC_hint": "Hamma katalogda ko'radi: nomi, modullari va darslar ro'yxati. Talabalar kirish so'rovini yuborishi mumkin.",
+        "PRIVATE": "Yopiq kurs",
+        "PRIVATE_hint": "Faqat siz kirish bergan talabalar ko'radi. Katalogda chiqmaydi va so'rov yuborib bo'lmaydi."
+      }
     },
     "modules": {
       "title": "Modullar va darslar",
