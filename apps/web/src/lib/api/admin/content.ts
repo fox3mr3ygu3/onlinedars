@@ -3,13 +3,10 @@ import {
   type CourseLanguage,
   type CourseStatus,
   type CourseVisibility,
-  type LessonCreateInput,
   type LessonInput,
   type LessonMaterialInput,
   type ModuleInput,
-  PRACTICES_PER_LESSON,
   type PracticeInput,
-  QUESTIONS_PER_PRACTICE,
   type QuestionInput,
   type UploadedFile as UploadedPublicVideo,
   type UploadedVideo,
@@ -25,6 +22,7 @@ import type {
   AdminPractice,
   AdminQuestion,
   Completeness,
+  ContentDeleteResult,
   Paginated,
   UploadedFile,
 } from './types';
@@ -61,6 +59,7 @@ export const listModules = async (courseId: string) =>
   itemsOf(
     await adminFetch<AdminModule[] | Paginated<AdminModule>>(`/admin/courses/${courseId}/modules`),
   );
+export const getModule = (id: string) => adminFetch<AdminModule>(`/admin/modules/${id}`);
 export const createModule = (courseId: string, body: ModuleInput) =>
   adminFetch<AdminModule>(`/admin/courses/${courseId}/modules`, { method: 'POST', body });
 export const reorderModules = (courseId: string, ids: string[]) =>
@@ -78,7 +77,7 @@ export const listLessons = async (moduleId: string) =>
   itemsOf(
     await adminFetch<AdminLesson[] | Paginated<AdminLesson>>(`/admin/modules/${moduleId}/lessons`),
   );
-export const createLesson = (moduleId: string, body: LessonCreateInput) =>
+export const createLesson = (moduleId: string, body: LessonInput) =>
   adminFetch<AdminLesson>(`/admin/modules/${moduleId}/lessons`, { method: 'POST', body });
 export const reorderLessons = (moduleId: string, ids: string[]) =>
   adminFetch<void>(`/admin/modules/${moduleId}/lessons/reorder`, {
@@ -115,66 +114,32 @@ export const updateMaterial = (id: string, body: Partial<LessonMaterialInput>) =
 export const deleteMaterial = (id: string) =>
   adminFetch<void>(`/admin/materials/${id}`, { method: 'DELETE' });
 
-// ---------- completeness (4 × 6) ----------
-interface RawCompleteness {
-  practices?: number;
-  required?: number;
-  practicesRequired?: number;
-  questionsPerPractice?: (number | { practiceId?: string; questions: number; required?: number })[];
-  ready?: boolean;
-  isComplete?: boolean;
+// ---------- tests (4 practices × 6 questions) ----------
+/** What a test belongs to: it comes after a lesson or at the end of a module. */
+export interface TestOwner {
+  kind: 'lessons' | 'modules';
+  id: string;
 }
+const ownerPath = (o: TestOwner) => `/admin/${o.kind}/${o.id}`;
 
-/**
- * Accepts both the contract shape `{practices, required, questionsPerPractice[], ready}` and the
- * shared schema shape `{practices, practicesRequired, questionsPerPractice[{practiceId,questions}], isComplete}`.
- */
-export function normalizeCompleteness(raw: RawCompleteness): Completeness {
-  const required = raw.required ?? raw.practicesRequired ?? PRACTICES_PER_LESSON;
-  const qpp = (raw.questionsPerPractice ?? []).map((q, i) =>
-    typeof q === 'number'
-      ? { practiceId: String(i), questions: q }
-      : { practiceId: q.practiceId ?? String(i), questions: q.questions },
-  );
-  const questionsRequired =
-    (raw.questionsPerPractice ?? []).find(
-      (q): q is { questions: number; required: number } =>
-        typeof q === 'object' && typeof q.required === 'number',
-    )?.required ?? QUESTIONS_PER_PRACTICE;
-  const practices = raw.practices ?? qpp.length;
-  const computed =
-    practices === required &&
-    qpp.length === required &&
-    qpp.every((q) => q.questions === questionsRequired);
-  return {
-    practices,
-    required,
-    questionsRequired,
-    questionsPerPractice: qpp,
-    // The server decides; fall back to computing it if the flag is missing.
-    ready: raw.ready ?? raw.isComplete ?? computed,
-  };
-}
-
-export const getCompleteness = async (lessonId: string) =>
-  normalizeCompleteness(
-    await adminFetch<RawCompleteness>(`/admin/lessons/${lessonId}/completeness`),
-  );
+export const getCompleteness = (owner: TestOwner) =>
+  adminFetch<Completeness>(`${ownerPath(owner)}/completeness`);
+/** Switches the test on or off for students; on needs all its questions. */
+export const setTestEnabled = (owner: TestOwner, enabled: boolean) =>
+  adminFetch<Completeness>(`${ownerPath(owner)}/test`, { method: 'POST', body: { enabled } });
 
 // ---------- practices & questions ----------
-export const listPractices = async (lessonId: string) =>
+export const listPractices = async (owner: TestOwner) =>
   itemsOf(
-    await adminFetch<AdminPractice[] | Paginated<AdminPractice>>(
-      `/admin/lessons/${lessonId}/practices`,
-    ),
+    await adminFetch<AdminPractice[] | Paginated<AdminPractice>>(`${ownerPath(owner)}/practices`),
   );
-export const createPractice = (lessonId: string, body: PracticeInput) =>
-  adminFetch<AdminPractice>(`/admin/lessons/${lessonId}/practices`, { method: 'POST', body });
+export const createPractice = (owner: TestOwner, body: PracticeInput) =>
+  adminFetch<AdminPractice>(`${ownerPath(owner)}/practices`, { method: 'POST', body });
 export const getPractice = (id: string) => adminFetch<AdminPractice>(`/admin/practices/${id}`);
 export const updatePractice = (id: string, body: Partial<PracticeInput>) =>
   adminFetch<AdminPractice>(`/admin/practices/${id}`, { method: 'PATCH', body });
 export const deletePractice = (id: string) =>
-  adminFetch<void>(`/admin/practices/${id}`, { method: 'DELETE' });
+  adminFetch<ContentDeleteResult>(`/admin/practices/${id}`, { method: 'DELETE' });
 
 export const listQuestions = async (practiceId: string) =>
   itemsOf(
@@ -187,7 +152,7 @@ export const createQuestion = (practiceId: string, body: QuestionInput) =>
 export const updateQuestion = (id: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/questions/${id}`, { method: 'PATCH', body });
 export const deleteQuestion = (id: string) =>
-  adminFetch<void>(`/admin/questions/${id}`, { method: 'DELETE' });
+  adminFetch<ContentDeleteResult>(`/admin/questions/${id}`, { method: 'DELETE' });
 
 // ---------- files ----------
 /** Form with the file typed by its extension: the API checks the declared type. */

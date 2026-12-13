@@ -73,4 +73,30 @@ describe('practice flow', () => {
     await waitFor(() => expect(api.submitPractice).toHaveBeenCalled());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('a practice of a module test leads back to that test', async () => {
+    api.practice.mockResolvedValue({
+      ...practiceView,
+      lessonId: null,
+      moduleId: 'm1',
+      questions: practiceView.questions.slice(0, 1),
+    });
+    api.submitPractice.mockResolvedValue({
+      ...practiceResult,
+      lesson: null,
+      moduleTest: {
+        moduleId: 'm1',
+        isCompleted: true,
+        requiredPractices: 4,
+        passedRequiredPractices: 4,
+      },
+    });
+    renderWithProviders(<PracticeScreen courseId="c1" moduleId="m1" practiceId="p1" />);
+    await userEvent.click(await screen.findByLabelText('Belgilash tili'));
+    await userEvent.click(screen.getByRole('button', { name: 'Javoblarni topshirish' }));
+    expect(await screen.findByText('Modul testi tugatildi!')).toBeInTheDocument();
+    for (const link of screen.getAllByRole('link', { name: 'Modul testiga qaytish' })) {
+      expect(link).toHaveAttribute('href', '/cabinet/courses/c1/modules/m1/test');
+    }
+  });
 });

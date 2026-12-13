@@ -40,9 +40,13 @@ export function PracticeResultView({
         <p className="font-medium">
           {t('score', { correct: attempt.correctCount, total: attempt.totalCount })}
         </p>
-        {result.lesson.isCompleted ? (
+        {result.lesson?.isCompleted ? (
           <Pill tone="success" icon={Trophy}>
             {t('lessonCompleted')}
+          </Pill>
+        ) : result.moduleTest?.isCompleted ? (
+          <Pill tone="success" icon={Trophy}>
+            {t('moduleTestCompleted')}
           </Pill>
         ) : null}
       </ScoreCard>

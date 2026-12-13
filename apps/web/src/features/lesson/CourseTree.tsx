@@ -10,18 +10,26 @@ import {
   CircleDot,
   GraduationCap,
   Languages,
+  ListChecks,
   ListOrdered,
   Lock,
+  type LucideIcon,
   Play,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCourseLanguageName } from '@/features/catalog/course-language';
 import { learningApi } from '@/lib/api/learning';
-import type { LessonNode, ModuleNode, StudentCourseTree } from '@/lib/api/learning-types';
+import type {
+  LessonNode,
+  ModuleNode,
+  ModuleTestNode,
+  StudentCourseTree,
+} from '@/lib/api/learning-types';
 import { cn } from '@/lib/utils';
-import { cabinetRoutes, qk } from '../cabinet/routes';
+import { cabinetRoutes, nextStepHref, qk } from '../cabinet/routes';
 import { BackLink, IconTile, Pill, ProgressBar, QueryBoundary } from '../cabinet/ui';
 
 export function CourseTreeScreen({ courseId }: { courseId: string }) {
@@ -42,6 +50,7 @@ export function CourseTreeScreen({ courseId }: { courseId: string }) {
 export function CourseTree({ tree }: { tree: StudentCourseTree }) {
   const t = useTranslations('cabinet.tree');
   const { progress } = tree;
+  const next = nextStepHref(tree.id, tree);
   const languageName = useCourseLanguageName();
 
   return (
@@ -80,9 +89,9 @@ export function CourseTree({ tree }: { tree: StudentCourseTree }) {
           </div>
           <ProgressBar value={progress.percent} label={t('progress')} className="h-2.5" />
         </div>
-        {tree.nextLessonId ? (
+        {next ? (
           <Button asChild size="lg" className="relative mt-5 w-full sm:w-auto">
-            <Link href={cabinetRoutes.lesson(tree.id, tree.nextLessonId)}>
+            <Link href={next}>
               <Play aria-hidden="true" />
               {t('continue')}
             </Link>
@@ -103,7 +112,8 @@ export function CourseTree({ tree }: { tree: StudentCourseTree }) {
 
 function ModuleItem({ courseId, module: m }: { courseId: string; module: ModuleNode }) {
   const t = useTranslations('cabinet.tree');
-  const done = m.totalLessons > 0 && m.completedLessons === m.totalLessons;
+  const done =
+    m.totalLessons > 0 && m.completedLessons === m.totalLessons && (m.test?.isCompleted ?? true);
   return (
     <li
       className={cn(
@@ -154,6 +164,7 @@ function ModuleItem({ courseId, module: m }: { courseId: string; module: ModuleN
         {m.lessons.map((l) => (
           <LessonRow key={l.id} courseId={courseId} lesson={l} moduleLocked={m.isLocked} />
         ))}
+        {m.test ? <ModuleTestRow courseId={courseId} moduleId={m.id} test={m.test} /> : null}
       </ol>
     </li>
   );
@@ -177,9 +188,83 @@ function LessonRow({
       : l.materialViewed || l.practicesPassed > 0
         ? 'inProgress'
         : 'notStarted';
-  const Icon = { locked: Lock, completed: CheckCircle2, inProgress: CircleDot, notStarted: Circle }[
-    status
-  ];
+  return (
+    <ProgramRow
+      testId={`lesson-${l.id}`}
+      title={l.title}
+      status={status}
+      href={cabinetRoutes.lesson(courseId, l.id)}
+      lockedHint={t('lockedHint')}
+    >
+      {l.practicesTotal > 0 ? (
+        <span>{t('practices', { passed: l.practicesPassed, total: l.practicesTotal })}</span>
+      ) : null}
+      {l.durationMinutes ? <span>{t('duration', { minutes: l.durationMinutes })}</span> : null}
+      {!l.isRequired ? <span>{t('optional')}</span> : null}
+    </ProgramRow>
+  );
+}
+
+/** The test at the end of a module, shown after its lessons. */
+function ModuleTestRow({
+  courseId,
+  moduleId,
+  test,
+}: {
+  courseId: string;
+  moduleId: string;
+  test: ModuleTestNode;
+}) {
+  const t = useTranslations('cabinet.tree');
+  const status = test.isLocked
+    ? 'locked'
+    : test.isCompleted
+      ? 'completed'
+      : test.practicesPassed > 0
+        ? 'inProgress'
+        : 'notStarted';
+  return (
+    <ProgramRow
+      testId={`module-test-${moduleId}`}
+      title={t('moduleTest')}
+      status={status}
+      notStartedIcon={ListChecks}
+      href={cabinetRoutes.moduleTest(courseId, moduleId)}
+      lockedHint={t('moduleTestLockedHint')}
+    >
+      <span>{t('practices', { passed: test.practicesPassed, total: test.practicesTotal })}</span>
+    </ProgramRow>
+  );
+}
+
+type RowStatus = 'locked' | 'completed' | 'inProgress' | 'notStarted';
+
+/** One line of a module: a link while it is open, plain text with a hint while it is locked. */
+function ProgramRow({
+  testId,
+  title,
+  status,
+  notStartedIcon = Circle,
+  href,
+  lockedHint,
+  children,
+}: {
+  testId: string;
+  title: string;
+  status: RowStatus;
+  notStartedIcon?: LucideIcon;
+  href: string;
+  lockedHint: string;
+  children: ReactNode;
+}) {
+  const t = useTranslations('cabinet.tree');
+  const locked = status === 'locked';
+  const Icon = {
+    locked: Lock,
+    completed: CheckCircle2,
+    inProgress: CircleDot,
+    notStarted: notStartedIcon,
+  }[status];
 
   const content = (
     <>
@@ -197,7 +282,7 @@ function LessonRow({
         <Icon className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{l.title}</span>
+        <span className="block font-semibold">{title}</span>
         <span className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
           <span
             className={cn(
@@ -208,28 +293,26 @@ function LessonRow({
           >
             {t(status)}
           </span>
-          <span>{t('practices', { passed: l.practicesPassed, total: l.practicesTotal })}</span>
-          {l.durationMinutes ? <span>{t('duration', { minutes: l.durationMinutes })}</span> : null}
-          {!l.isRequired ? <span>{t('optional')}</span> : null}
+          {children}
         </span>
       </span>
     </>
   );
 
   return (
-    <li data-testid={`lesson-${l.id}`} data-locked={locked} data-status={status}>
+    <li data-testid={testId} data-locked={locked} data-status={status}>
       {locked ? (
         <div
           className="text-muted-foreground flex cursor-not-allowed items-center gap-3 px-4 py-3.5 sm:px-5"
           aria-disabled="true"
-          title={t('lockedHint')}
+          title={lockedHint}
         >
           {content}
-          <span className="sr-only">{t('lockedHint')}</span>
+          <span className="sr-only">{lockedHint}</span>
         </div>
       ) : (
         <Link
-          href={cabinetRoutes.lesson(courseId, l.id)}
+          href={href}
           className="hover:bg-tint group flex items-center gap-3 px-4 py-3.5 transition-colors sm:px-5"
         >
           {content}

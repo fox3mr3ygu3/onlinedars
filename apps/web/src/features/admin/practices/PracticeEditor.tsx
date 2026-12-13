@@ -30,8 +30,8 @@ import {
   Textarea,
 } from '../common/ui';
 import { mappedZodResolver } from '../common/zodResolver';
-import { lessonKeys } from '../lessons/LessonEditor';
 import { QuestionsPanel } from '../questions/QuestionsPanel';
+import { ownerOf, testHref, testKeys } from './testOwner';
 
 interface PracticeForm {
   title: string;
@@ -117,7 +117,7 @@ export function PracticeEditor({ practiceId }: { practiceId: string }) {
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: qKey });
     if (practice.data)
-      await qc.invalidateQueries({ queryKey: lessonKeys.completeness(practice.data.lessonId) });
+      await qc.invalidateQueries({ queryKey: testKeys.all(ownerOf(practice.data)) });
   };
 
   if (practice.isPending) return <LoadingState />;
@@ -130,9 +130,9 @@ export function PracticeEditor({ practiceId }: { practiceId: string }) {
         title={practice.data.title}
         back={
           <Button asChild variant="ghost" size="sm" className="-ml-2">
-            <Link href={`/admin/lessons/${practice.data.lessonId}/practices`}>
+            <Link href={testHref(ownerOf(practice.data))}>
               <ArrowLeft aria-hidden />
-              {t('questions.backToLesson')}
+              {t('questions.backToTest')}
             </Link>
           </Button>
         }
@@ -160,8 +160,9 @@ export function PracticeEditor({ practiceId }: { practiceId: string }) {
             }}
             onDelete={async (id) => {
               try {
-                await deleteQuestion(id);
+                const { testDisabled } = await deleteQuestion(id);
                 await refresh();
+                if (testDisabled) toast.warning(t('tests.autoDisabled'));
               } catch (e) {
                 toast.error(errMsg(e));
                 throw e;

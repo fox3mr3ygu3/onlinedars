@@ -224,6 +224,12 @@ export function ExamStatusView({
                   done: s.progress.completedRequired,
                   total: s.progress.totalRequired,
                 })}
+                {s.progress.totalTests > 0
+                  ? ` · ${t('testsProgress', {
+                      done: s.progress.completedTests,
+                      total: s.progress.totalTests,
+                    })}`
+                  : ''}
               </p>
             </>
           ) : null}

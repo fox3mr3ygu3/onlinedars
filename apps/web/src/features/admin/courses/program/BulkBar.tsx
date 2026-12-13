@@ -13,7 +13,7 @@ import { NativeSelect } from '../../common/ui';
 
 /**
  * Actions for the ticked lessons. Lessons are changed one by one, in course order: one that can't
- * be changed (e.g. published without its 4×6 questions) is reported and stays ticked, the others
+ * be changed is reported and stays ticked, the others
  * still go through.
  */
 export function BulkBar({

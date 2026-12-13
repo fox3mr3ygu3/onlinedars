@@ -14,6 +14,7 @@ import type {
   StudentDashboard,
   StudentExamStatus,
   StudentLessonView,
+  StudentModuleTestView,
   StudentPracticeView,
   StudentResultItem,
 } from './learning-types';
@@ -40,6 +41,9 @@ export const learningApi = {
 
   markViewed: (lessonId: string) =>
     studentFetch<LessonViewedResult>(`/me/lessons/${enc(lessonId)}/viewed`, { method: 'POST' }),
+
+  moduleTest: (moduleId: string) =>
+    studentFetch<StudentModuleTestView>(`/me/modules/${enc(moduleId)}/test`),
 
   practice: (practiceId: string) =>
     studentFetch<StudentPracticeView>(`/me/practices/${enc(practiceId)}`),

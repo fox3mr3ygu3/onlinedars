@@ -17,11 +17,6 @@ export function questionsFor(c: Completeness | undefined, practiceId: string): n
   return c?.questionsPerPractice.find((q) => q.practiceId === practiceId)?.questions ?? 0;
 }
 
-/** Publish is allowed only when the server says the lesson is complete. */
-export function canPublish(c: Completeness | undefined): boolean {
-  return !!c?.ready;
-}
-
 export type CounterState = 'complete' | 'incomplete' | 'over';
 
 export function counterState(count: number, required: number): CounterState {
@@ -29,8 +24,8 @@ export function counterState(count: number, required: number): CounterState {
   return count > required ? 'over' : 'incomplete';
 }
 
-/** Total questions in a lesson vs the 24 required. */
-export function lessonQuestionTotals(c: Completeness | undefined): { have: number; need: number } {
+/** Total questions in a test vs the 24 required. */
+export function testQuestionTotals(c: Completeness | undefined): { have: number; need: number } {
   const need =
     (c?.required ?? PRACTICES_PER_LESSON) * (c?.questionsRequired ?? QUESTIONS_PER_PRACTICE);
   const have = (c?.questionsPerPractice ?? []).reduce(

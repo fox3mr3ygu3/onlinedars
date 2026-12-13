@@ -94,6 +94,7 @@ const lesson: StudentLessonView = {
   },
   prevLessonId: null,
   nextLessonId: 'les2',
+  nextTestModuleId: null,
 };
 
 describe('LessonView', () => {
@@ -105,6 +106,8 @@ describe('LessonView', () => {
         totalLessons: 2,
         completedRequired: 0,
         totalRequired: 2,
+        completedTests: 0,
+        totalTests: 0,
         percent: 0,
       },
     });
@@ -148,5 +151,34 @@ describe('LessonView', () => {
     );
     expect(screen.getByTestId('material-viewed')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: "Materialni ko'rdim" })).not.toBeInTheDocument();
+  });
+
+  it('without a test there is no practice section; the hint asks only to view the material', () => {
+    renderWithProviders(<LessonView lesson={{ ...lesson, practices: [] }} />);
+    expect(screen.queryByRole('heading', { name: 'Amaliyotlar' })).not.toBeInTheDocument();
+    expect(screen.getByText("Darsni tugatish uchun materialni ko'ring")).toBeInTheDocument();
+  });
+
+  it('loads the lesson again when viewing it completed it, so the next step appears', async () => {
+    api.markViewed.mockResolvedValue({
+      lesson: { ...lesson.progress, materialViewed: true, isCompleted: true },
+      course: (await api.markViewed('x')).course,
+    });
+    const { client } = renderWithProviders(<LessonView lesson={{ ...lesson, practices: [] }} />);
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    await userEvent.click(screen.getByRole('button', { name: "Materialni ko'rdim" }));
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me', 'lesson', 'les1'] }),
+    );
+  });
+
+  it('the last lesson of a module leads to the module test', () => {
+    renderWithProviders(
+      <LessonView lesson={{ ...lesson, nextLessonId: null, nextTestModuleId: 'm1' }} />,
+    );
+    expect(screen.getByRole('link', { name: 'Modul testi' })).toHaveAttribute(
+      'href',
+      '/cabinet/courses/c1/modules/m1/test',
+    );
   });
 });

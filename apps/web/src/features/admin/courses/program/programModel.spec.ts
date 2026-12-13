@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminModule } from '@/lib/api/admin/types';
-import { moveLessonInModules, sortByName, titleFromFileName, uploadKind } from './programModel';
+import {
+  moveLessonInModules,
+  patchLessons,
+  sortByName,
+  titleFromFileName,
+  uploadKind,
+} from './programModel';
 
 const lesson = (id: string, moduleId: string, position: number) => ({ id, moduleId, position });
 const modules = [
@@ -58,5 +64,23 @@ describe('moveLessonInModules', () => {
   it('keeps the list for an unknown lesson or module', () => {
     expect(moveLessonInModules(modules, 'x', 'm2')).toBe(modules);
     expect(moveLessonInModules(modules, 'a', 'x')).toBe(modules);
+  });
+});
+
+describe('patchLessons', () => {
+  it('changes only the given lessons, in any module', () => {
+    const modules = [
+      {
+        id: 'm1',
+        lessons: [
+          { id: 'a', isPublished: false },
+          { id: 'b', isPublished: false },
+        ],
+      },
+      { id: 'm2', lessons: [{ id: 'c', isPublished: false }] },
+    ] as AdminModule[];
+    const next = patchLessons(modules, ['b', 'c'], { isPublished: true });
+    expect(next.flatMap((m) => m.lessons!.map((l) => l.isPublished))).toEqual([false, true, true]);
+    expect(modules[0]!.lessons![1]!.isPublished).toBe(false);
   });
 });

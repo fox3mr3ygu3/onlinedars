@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { cabinetRoutes } from '@/features/cabinet/routes';
 import { ProgressBar } from '@/features/cabinet/ui';
-import type { LessonNode, StudentCourseTree } from '@/lib/api/learning-types';
+import type { LessonNode, ModuleTestNode, StudentCourseTree } from '@/lib/api/learning-types';
 import type { CourseLessonOutline, CourseModuleOutline } from '@/lib/api/public';
 import { cn } from '@/lib/utils';
 import { useDuration } from './duration';
@@ -82,17 +82,19 @@ export function CourseProgram({
           courseId={courseId}
           nodes={nodes}
           nextLessonId={live?.nextLessonId ?? null}
+          test={live?.modules.find((x) => x.id === m.id)?.test ?? null}
         />
       ))}
     </ol>
   );
 }
 
-/** First module for visitors; the module with the current lesson for students. */
+/** First module for visitors; the module with the current lesson or test for students. */
 function openModuleIndex(modules: CourseModuleOutline[], tree: StudentCourseTree | null) {
-  const next = tree?.nextLessonId;
-  if (!next) return 0;
-  const i = modules.findIndex((m) => m.lessons.some((l) => l.id === next));
+  if (!tree) return 0;
+  const i = modules.findIndex(
+    (m) => m.id === tree.nextTestModuleId || m.lessons.some((l) => l.id === tree.nextLessonId),
+  );
   return i < 0 ? 0 : i;
 }
 
@@ -104,6 +106,7 @@ function ModuleItem({
   courseId,
   nodes,
   nextLessonId,
+  test,
 }: {
   index: number;
   module: CourseModuleOutline;
@@ -112,13 +115,15 @@ function ModuleItem({
   courseId?: string;
   nodes: Map<string, LessonNode>;
   nextLessonId: string | null;
+  /** The student's progress in the module's test; null for visitors. */
+  test: ModuleTestNode | null;
 }) {
   const t = useTranslations('course');
   const minutes = m.lessons.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
   const duration = useDuration(minutes);
   const enrolled = nodes.size > 0;
   const done = m.lessons.filter((l) => nodes.get(l.id)?.isCompleted).length;
-  const complete = enrolled && done === m.lessons.length;
+  const complete = enrolled && done === m.lessons.length && (test?.isCompleted ?? true);
   const percent = m.lessons.length ? (done / m.lessons.length) * 100 : 0;
 
   return (
@@ -180,9 +185,60 @@ function ModuleItem({
                 courseId={courseId}
               />
             ))}
+            {m.hasTest && <ModuleTestRow moduleId={m.id} test={test} courseId={courseId} />}
           </ul>
         </div>
       </details>
+    </li>
+  );
+}
+
+/** The test at the end of a module; a link once it is open for the student. */
+function ModuleTestRow({
+  moduleId,
+  test,
+  courseId,
+}: {
+  moduleId: string;
+  test: ModuleTestNode | null;
+  courseId?: string;
+}) {
+  const t = useTranslations('course');
+  const state: LessonState | null = !test
+    ? null
+    : test.isCompleted
+      ? 'completed'
+      : test.isLocked
+        ? 'locked'
+        : 'open';
+  const Icon = state === 'completed' ? CheckCircle2 : state === 'locked' ? Lock : ListChecks;
+  const style = stateStyles[state ?? 'open'];
+  return (
+    <li
+      className={cn(
+        'hover:bg-tint relative flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors sm:px-3',
+        style.row,
+      )}
+      data-testid="program-module-test"
+      data-state={state ?? undefined}
+    >
+      <span
+        className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', style.icon)}
+        aria-hidden
+      >
+        <Icon className="size-[18px]" />
+      </span>
+      {test && !test.isLocked && courseId ? (
+        <Link
+          href={cabinetRoutes.moduleTest(courseId, moduleId)}
+          className="flex-1 font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none"
+        >
+          {t('moduleTest')}
+        </Link>
+      ) : (
+        <span className="flex-1 font-medium">{t('moduleTest')}</span>
+      )}
+      {state && state !== 'open' && <span className="sr-only">{t(`lessonState.${state}`)}</span>}
     </li>
   );
 }
@@ -265,10 +321,12 @@ function LessonRow({
               </span>
             );
           })}
-          <span className="inline-flex items-center gap-1">
-            <ListChecks className="size-3.5" aria-hidden />
-            {t('lessonPractices')}
-          </span>
+          {l.hasTest && (
+            <span className="inline-flex items-center gap-1">
+              <ListChecks className="size-3.5" aria-hidden />
+              {t('lessonTest')}
+            </span>
+          )}
         </span>
       </span>
       {l.isPreview && courseSlug && !state ? (
