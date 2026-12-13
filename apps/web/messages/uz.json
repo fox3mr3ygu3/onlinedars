@@ -1055,7 +1055,25 @@
     "videoTitle": "Dars videosi",
     "noPractices": "Bu darsda amaliyotlar yo'q",
     "videoLoading": "Video yuklanmoqda",
-    "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring."
+    "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring.",
+    "viewer": {
+      "open": "Ochish",
+      "close": "Yopish",
+      "download": "Yuklab olish",
+      "loading": "Fayl ochilmoqda...",
+      "preparing": "Fayl ko'rish uchun tayyorlanmoqda. Bu bir daqiqagacha vaqt olishi mumkin.",
+      "failed": "Bu faylni shu yerda ochib bo'lmadi.",
+      "retry": "Qayta urinish",
+      "forbidden": "Bu faylni ochish uchun ruxsat kerak. Sahifani yangilang yoki qayta kiring.",
+      "pageOf": "{page} / {pages}",
+      "page": "{page}-sahifa",
+      "prevPage": "Oldingi sahifa",
+      "nextPage": "Keyingi sahifa",
+      "zoomIn": "Kattalashtirish",
+      "zoomOut": "Kichiklashtirish",
+      "expand": "To'liq ekran",
+      "collapse": "To'liq ekrandan chiqish"
+    }
   },
   "practice": {
     "back": "Darsga qaytish",

@@ -45,3 +45,6 @@ desktop.ini
 
 # Generated
 *.tsbuildinfo
+
+# pdf.js files copied from node_modules by next.config.ts
+apps/web/public/pdfjs/

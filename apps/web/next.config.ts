@@ -1,3 +1,5 @@
+import { cpSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
@@ -11,6 +13,26 @@ const apiUrl = (process.env.API_URL ?? 'http://localhost:4000/api/v1').replace(/
 
 // Hosts whose uploads go through the image optimiser (resized + WebP). See src/lib/image-hosts.ts.
 const optimisedImageOrigins = imageOrigins();
+
+/**
+ * The lesson file viewer loads pdf.js from /pdfjs/ at runtime: its worker, fonts and decoders are
+ * separate files anyway, and webpack breaks the library in dev. Copied here so every way of
+ * starting the app (dev, build, start) has the files of the installed version.
+ */
+function copyPdfjs(): void {
+  const from = path.dirname(
+    createRequire(path.join(__dirname, 'package.json')).resolve('pdfjs-dist/package.json'),
+  );
+  const to = path.join(__dirname, 'public/pdfjs');
+  // The legacy build also runs in the older browsers students have on their phones.
+  for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
+    cpSync(path.join(from, 'legacy/build', f), path.join(to, f));
+  }
+  for (const dir of ['cmaps', 'standard_fonts', 'wasm']) {
+    cpSync(path.join(from, dir), path.join(to, dir), { recursive: true });
+  }
+}
+copyPdfjs();
 
 const nextConfig: NextConfig = {
   // Standalone output (used by the Docker image) copies pnpm symlinks, which Windows only allows

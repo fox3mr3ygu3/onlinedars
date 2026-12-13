@@ -11,7 +11,7 @@ import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { iso, paged } from './content.utils';
 import { CATALOG_COURSE } from './catalog-course';
-import { withVideoStream } from '../media/media-url';
+import { toMaterialView } from '../media/media-url';
 
 /**
  * Public catalog. Only PUBLISHED courses with PUBLIC visibility exist here (a private course is a
@@ -230,6 +230,6 @@ export class CoursesService {
     });
     if (!row) throw AppException.notFound();
     const { module, materials, ...lesson } = row;
-    return { course: module.course, lesson, materials: materials.map(withVideoStream) };
+    return { course: module.course, lesson, materials: materials.map(toMaterialView) };
   }
 }

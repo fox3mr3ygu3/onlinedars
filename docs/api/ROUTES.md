@@ -50,20 +50,22 @@ and the code disagree, the code wins — fix this file.
 
 ## Public (no sign-in)
 
-| Method | Path                                           | Notes                                                                                                                                                                |
-| ------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/courses`                                     | published catalog. Query: `search` (or `q`), `directionId` or `direction` (slug), `teacherId`, `level`, `sort` (`newest\|popular\|title`), `page`, `pageSize`        |
-| GET    | `/courses/:slugOrId`                           | course page by slug **or** id (no price). Each outline lesson has `materialTypes` (VIDEO/TEXT/IMAGE/FILE, types only)                                                |
-| GET    | `/courses/:slugOrId/lessons/:lessonId/preview` | free preview lesson: materials only, for anyone. Only a published `isPreview` lesson of a PUBLISHED course; else 404. No practices or answers                        |
-| GET    | `/directions`                                  | active directions                                                                                                                                                    |
-| GET    | `/teachers`                                    | active teachers                                                                                                                                                      |
-| GET    | `/faq`                                         | active FAQ items                                                                                                                                                     |
-| GET    | `/settings/public`                             | footer / contacts                                                                                                                                                    |
-| GET    | `/files/:year/:month/:name`                    | uploads when the local-disk (dev) or memory (test) storage driver is active; S3 serves its own                                                                       |
-| POST   | `/media/session`                               | (Bearer) sets the httpOnly `od_media` cookie (15 min, path `/api/v1/media`) → `{ expiresAt, renewAfterSeconds }`; the lesson page renews it every 10 min             |
-| DELETE | `/media/session`                               | clears the media cookie                                                                                                                                              |
-| GET    | `/media/materials/:id`                         | streams an uploaded lesson video (Range → 206/416). Checked every request: cookie + active session + lesson access now (staff any; free preview anyone). 401/403/404 |
-| GET    | `/certificates/verify/:certificateCode`        | rate-limited 60/min/IP; input normalised (case, dashes, O→0, I/L→1) → `{ certificateId, fullName, courseTitle, issuedAt, isValid }`; 404 `CERTIFICATE_NOT_FOUND`     |
+| Method | Path                                           | Notes                                                                                                                                                                              |
+| ------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/courses`                                     | published catalog. Query: `search` (or `q`), `directionId` or `direction` (slug), `teacherId`, `level`, `sort` (`newest\|popular\|title`), `page`, `pageSize`. PUBLIC courses only |
+| GET    | `/courses/:slugOrId`                           | course page by slug **or** id (no price). Each outline lesson has `materialTypes` (VIDEO/TEXT/IMAGE/FILE, types only). PRIVATE course → 404                                        |
+| GET    | `/courses/:slugOrId/lessons/:lessonId/preview` | free preview lesson: materials only, for anyone. Only a published `isPreview` lesson of a PUBLISHED course; else 404. No practices or answers                                      |
+| GET    | `/directions`                                  | active directions                                                                                                                                                                  |
+| GET    | `/teachers`                                    | active teachers                                                                                                                                                                    |
+| GET    | `/faq`                                         | active FAQ items                                                                                                                                                                   |
+| GET    | `/settings/public`                             | footer / contacts                                                                                                                                                                  |
+| GET    | `/files/:year/:month/:name`                    | uploads when the local-disk (dev) or memory (test) storage driver is active; S3 serves its own                                                                                     |
+| POST   | `/media/session`                               | (Bearer) sets the httpOnly `od_media` cookie (15 min, path `/api/v1/media`) → `{ expiresAt, renewAfterSeconds }`; the lesson page renews it every 10 min                           |
+| DELETE | `/media/session`                               | clears the media cookie                                                                                                                                                            |
+| GET    | `/media/materials/:id`                         | streams an uploaded lesson video (Range → 206/416). Checked every request: cookie + active session + lesson access now (staff any; free preview anyone). 401/403/404               |
+| GET    | `/media/materials/:id/document/status`         | state of an uploaded lesson file for the in-page viewer (`DocumentStatus`). An Office file without a PDF yet is queued for conversion. Same access check as the video route        |
+| GET    | `/media/materials/:id/document`                | the file itself (PDF, text) or the PDF made from an Office file, `inline`, with Range. Same access check                                                                           |
+| GET    | `/certificates/verify/:certificateCode`        | rate-limited 60/min/IP; input normalised (case, dashes, O→0, I/L→1) → `{ certificateId, fullName, courseTitle, issuedAt, isValid }`; 404 `CERTIFICATE_NOT_FOUND`                   |
 
 ## Student learning (STUDENT, own data only)
 
@@ -95,11 +97,11 @@ Answer shape (`QuestionAnswer`):
 Courses are never bought or self-enrolled. A student asks; an ADMIN approves (grants the course) or
 rejects (with a reason the student sees). Staff get 403 on these routes.
 
-| Method | Path                          | Notes                                                                                                                                             |
-| ------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/access-requests`            | `{ courseId, message? }` → `MyAccessRequest` (201). 409 `ALREADY_ENROLLED` / `ACCESS_REQUEST_PENDING`; 400 `COURSE_NOT_AVAILABLE` (not published) |
-| GET    | `/me/access-requests`         | own requests, newest first (`MyAccessRequest[]`)                                                                                                  |
-| GET    | `/me/course-access/:courseId` | `{ enrolled, request \| null }` for the course page                                                                                               |
+| Method | Path                          | Notes                                                                                                                                                                                       |
+| ------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/access-requests`            | `{ courseId, message? }` → `MyAccessRequest` (201). 409 `ALREADY_ENROLLED` / `ACCESS_REQUEST_PENDING`; 400 `COURSE_NOT_AVAILABLE` (not published); a PRIVATE course answers 404 `NOT_FOUND` |
+| GET    | `/me/access-requests`         | own requests, newest first (`MyAccessRequest[]`); `courseListed: false` = no public page to link to                                                                                         |
+| GET    | `/me/course-access/:courseId` | `{ enrolled, request \| null }` for the course page                                                                                                                                         |
 
 `MyAccessRequest`: `id, courseId, courseTitle, courseSlug, status (PENDING|APPROVED|REJECTED), message,
 decisionReason, decidedAt, createdAt, updatedAt`. One row per student + course: asking again after a
@@ -117,7 +119,7 @@ rejection or a revoked enrolment reopens it as `PENDING`.
 
 | Method                        | Path                                         | Notes                                                                                                                                                                                                                                        |
 | ----------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET, POST                     | `/admin/courses`                             | list items carry `moduleCount`, `lessonCount`, `publishedLessonCount`, `enrollmentCount`                                                                                                                                                     |
+| GET, POST                     | `/admin/courses`                             | list items carry `moduleCount`, `lessonCount`, `publishedLessonCount`, `enrollmentCount`; `visibility` (`PUBLIC` default / `PRIVATE`) in the body, the rows and as a filter                                                                  |
 | GET, PATCH, DELETE            | `/admin/courses/:id`                         | `introVideoUrl` (YouTube / Vimeo / direct link); delete is refused when enrolments or certificates exist (`COURSE_NOT_DELETABLE`)                                                                                                            |
 | POST                          | `/admin/courses/:id/status`                  | `{ status }` (DRAFT / PUBLISHED / HIDDEN / ARCHIVED)                                                                                                                                                                                         |
 | GET, POST                     | `/admin/courses/:id/modules`                 | modules include their `lessons`                                                                                                                                                                                                              |

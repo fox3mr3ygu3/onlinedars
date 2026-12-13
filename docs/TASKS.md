@@ -41,6 +41,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] **4×6 invariant**: max 4 practices per lesson, max 6 questions per practice; lesson/course publish blocked until complete; endpoint returns completeness counters
 - [x] File upload to S3/MinIO with type/size limits
 - [x] Settings (platform name, general params); roles: ADMIN + CONTENT_MANAGER for content, ADMIN only for settings
+- [x] Course visibility; document viewing endpoints and Office → PDF conversion (2026-12-13)
 
 ## 3. `backend-learning` — progress, exams, certificates
 
@@ -92,6 +93,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] Practice player for all 5 question types (incl. drag/match, fill blank, image-based), results with explanations
 - [x] Exam: start, countdown timer, autosave, submit, result
 - [x] Results page, Certificates (list + PDF download), Payment history, Profile edit
+- [x] "Other courses" with a request button on the dashboard; PDF, Office and text files open in the lesson page (2026-12-13)
 
 ## 7. `frontend-admin` — admin panel
 
@@ -104,6 +106,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] Exam config, certificate template editor + preview
 - [x] Students (profile, access, progress, results), Payments (list, filters, restricted status edit with reason), Reports, Settings, Audit log
 - [x] Hide menu items by role (CONTENT_MANAGER sees content only)
+- [x] Public / private switch on the course form, filter and badge in the course list (2026-12-13)
 
 ## 8. `qa` — tests & acceptance
 

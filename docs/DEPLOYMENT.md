@@ -50,7 +50,7 @@ push tag v* ──► images built from the tagged commit, tagged :<sha>, :v1.2.
 - The workflow uploads `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile` and `infra/scripts/{deploy,rollback,backup-db}.sh` to `/opt/onlinedars`, writes `/opt/onlinedars/.env` from the `ENV_FILE` secret, logs in to GHCR with the run's own token, and runs `scripts/deploy.sh <tag>` (`.github/actions/ssh-deploy`).
 - **Health check:** api `GET /api/v1/health` and web `/` must be healthy within 90 s (container healthchecks), then the public URL is checked through Caddy. If not healthy, `deploy.sh` starts the previous tag again and the job fails.
 - **Rollback:** Actions → Deploy → _Run workflow_ → environment + `image_tag` (e.g. `v1.1.0` or a commit sha). On the server: `./scripts/rollback.sh [tag]`. Rollbacks never run migrations. Migrations must be **backward-compatible** (expand → migrate data → contract in a later release), so old code still runs on the new schema.
-- **Worker** image = api image + Chromium (Puppeteer certificate PDFs); runs `node dist/worker.js`.
+- **Worker** image = api image + Chromium (Puppeteer certificate PDFs) + LibreOffice (PDF previews of Office files); runs `node dist/worker.js`.
 
 ### Turning on deploys (once a server exists)
 

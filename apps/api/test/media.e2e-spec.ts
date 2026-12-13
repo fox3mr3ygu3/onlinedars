@@ -272,6 +272,49 @@ describe.skipIf(!hasDb)('private lesson video e2e', () => {
     await http.get(streamUrl).expect(401);
   });
 
+  it('a lesson file opens inside the platform for enrolled students only', async () => {
+    const up = await http
+      .post('/api/v1/admin/files')
+      .set(bearer('admin'))
+      .attach('file', Buffer.from('%PDF-1.7 dars'), {
+        filename: 'dars.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(201);
+    const created = await http
+      .post(`/api/v1/admin/lessons/${lessonId}/materials`)
+      .set(bearer('admin'))
+      .send({ type: 'FILE', title: 'Konspekt', fileUrl: up.body.url, mimeType: 'application/pdf' })
+      .expect(201);
+    try {
+      const lesson = await http
+        .get(`/api/v1/me/lessons/${lessonId}`)
+        .set(bearer('student'))
+        .expect(200);
+      const material = (lesson.body.materials as { id: string; documentUrl: string | null }[]).find(
+        (m) => m.id === created.body.id,
+      );
+      const url = `/api/v1/media/materials/${created.body.id}/document`;
+      expect(material?.documentUrl).toBe(url);
+
+      const cookie = await mediaCookie('student');
+      const status = await http.get(`${url}/status`).set('Cookie', cookie).expect(200);
+      expect(status.body).toEqual({ state: 'READY', kind: 'PDF' });
+      const file = await http.get(url).set('Cookie', cookie).expect(200);
+      expect(file.headers['content-type']).toBe('application/pdf');
+      // Shown in the page, not saved to the student's computer.
+      expect(file.headers['content-disposition']).toBe('inline');
+      await http.get(url).set('Cookie', cookie).set('Range', 'bytes=0-3').expect(206);
+
+      await http.get(url).expect(401);
+      const outsider = await mediaCookie('outsider');
+      await http.get(url).set('Cookie', outsider).expect(403);
+      await http.get(`${url}/status`).set('Cookie', outsider).expect(403);
+    } finally {
+      await prisma.lessonMaterial.deleteMany({ where: { id: created.body.id } });
+    }
+  });
+
   it('staff can watch for checking content', async () => {
     await http
       .get(streamUrl)

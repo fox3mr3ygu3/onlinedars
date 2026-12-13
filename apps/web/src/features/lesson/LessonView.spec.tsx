@@ -40,6 +40,7 @@ const lesson: StudentLessonView = {
       sizeBytes: null,
       videoUrl: null,
       videoStreamUrl: null,
+      documentUrl: null,
       position: 1,
     },
     {
@@ -52,6 +53,7 @@ const lesson: StudentLessonView = {
       sizeBytes: null,
       videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
       videoStreamUrl: null,
+      documentUrl: null,
       position: 2,
     },
     {
@@ -64,6 +66,7 @@ const lesson: StudentLessonView = {
       sizeBytes: 2048,
       videoUrl: null,
       videoStreamUrl: null,
+      documentUrl: null,
       position: 3,
     },
     {
@@ -76,6 +79,7 @@ const lesson: StudentLessonView = {
       sizeBytes: 10,
       videoUrl: null,
       videoStreamUrl: null,
+      documentUrl: null,
       position: 4,
     },
   ],

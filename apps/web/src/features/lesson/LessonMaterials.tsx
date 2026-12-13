@@ -5,6 +5,7 @@ import { Download, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LessonMaterialView } from '@/lib/api/learning-types';
 import { formatBytes, toEmbedUrl } from './content';
+import { DocumentViewer } from './DocumentViewer';
 import { ProtectedVideo } from './ProtectedVideo';
 import { RichText } from './RichText';
 
@@ -12,7 +13,14 @@ function isSafeUrl(url: string | null): url is string {
   return !!url && /^https?:\/\//i.test(url);
 }
 
-export function LessonMaterial({ material: m }: { material: LessonMaterialView }) {
+export function LessonMaterial({
+  material: m,
+  openFile = false,
+}: {
+  material: LessonMaterialView;
+  /** Show a file at once instead of behind its "open" button. */
+  openFile?: boolean;
+}) {
   const t = useTranslations('lesson');
   switch (m.type) {
     case LessonMaterialType.TEXT:
@@ -34,6 +42,9 @@ export function LessonMaterial({ material: m }: { material: LessonMaterialView }
         </figure>
       ) : null;
     case LessonMaterialType.FILE:
+      if (m.documentUrl?.startsWith('/')) {
+        return <DocumentViewer material={m} defaultOpen={openFile} />;
+      }
       return isSafeUrl(m.fileUrl) ? (
         <a
           href={m.fileUrl}

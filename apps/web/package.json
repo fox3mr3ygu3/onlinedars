@@ -24,6 +24,7 @@
     "lucide-react": "^0.545.0",
     "next": "15.5.29",
     "next-intl": "^4.3.12",
+    "pdfjs-dist": "^5",
     "react": "~19.2.0",
     "react-dom": "~19.2.0",
     "react-hook-form": "^7.65.0",

@@ -66,6 +66,7 @@ describe('LessonMaterial VIDEO', () => {
     sizeBytes: 100,
     videoUrl: null,
     videoStreamUrl: SRC,
+    documentUrl: null,
     position: 1,
   };
 

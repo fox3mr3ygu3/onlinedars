@@ -10,6 +10,12 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Students see the public courses they do not have yet on their home page, with module and lesson counts and a "send request" button.
+- Courses are public or private. A private course is visible only to students an admin gave access to, and cannot be requested.
+- PDF, Word, PowerPoint, Excel and text files open inside the lesson page, with page buttons, zoom and full screen.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

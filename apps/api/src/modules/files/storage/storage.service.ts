@@ -53,9 +53,17 @@ export const STORAGE_KEY_RE = /^uploads\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.[a-z0-9]
  */
 export const CERTIFICATE_KEY_RE = /^certificates\/OD-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}\.pdf$/;
 
-/** Public uploads (`uploads/…`), private videos (`videos/…`) or certificate PDFs; nothing else. */
+/** PDF made from an uploaded Office file. Private: only read through GET /media/materials/:id/document. */
+export const PREVIEW_KEY_RE = /^previews\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.pdf$/;
+
+/** Where the PDF of an Office upload is kept: `uploads/2026/12/x.pptx` → `previews/2026/12/x.pdf`. */
+export const previewKeyFor = (uploadKey: string): string =>
+  uploadKey.replace(/^uploads\//, 'previews/').replace(/\.[a-z0-9]+$/, '.pdf');
+
+/** Public uploads (`uploads/…`), private videos, previews or certificate PDFs; nothing else. */
 export function assertValidKey(key: string): void {
-  if (!STORAGE_KEY_RE.test(key) && !VIDEO_KEY_RE.test(key) && !CERTIFICATE_KEY_RE.test(key)) {
+  const known = [STORAGE_KEY_RE, VIDEO_KEY_RE, PREVIEW_KEY_RE, CERTIFICATE_KEY_RE];
+  if (!known.some((re) => re.test(key))) {
     throw new Error(`Invalid storage key: ${key}`);
   }
 }
