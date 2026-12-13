@@ -534,14 +534,14 @@
       "moveTo": "Boshqa modulga ko'chirish",
       "moveToShort": "Ko'chirish…",
       "uploads": {
-        "title": "Videolar yuklanmoqda: {total} tadan {done} tasi tayyor",
+        "title": "Fayllar yuklanmoqda: {total} tadan {done} tasi tayyor",
         "waiting": "Navbatda",
         "done": "Dars yaratildi",
         "failed": "Xatolik",
         "retry": "Qayta urinish",
         "dismiss": "Ro'yxatni yashirish",
         "keepOpen": "Yuklash tugaguncha brauzerning shu oynasini yopmang.",
-        "wrongType": "{name}: faqat MP4 yoki WebM video yuklash mumkin",
+        "wrongType": "{name}: bu turdagi faylni yuklab bo'lmaydi. MP4, WebM, PDF, PowerPoint, Word, Excel, rasm, ZIP, TXT yoki CSV yuklang",
         "tooLarge": "{name}: juda katta (eng ko'pi {max})",
         "fallback": "Yangi dars"
       }
@@ -608,9 +608,9 @@
       "quickAdd": "Yangi dars nomi, so'ng Enter",
       "rename": "Dars nomini o'zgartirish",
       "moved": "Dars “{module}” moduliga ko'chirildi",
-      "upload": "Videolarni yuklash",
-      "uploadHint": "Yoki MP4 / WebM fayllarni shu yerga tashlang: har bir video alohida dars bo'ladi.",
-      "dropHere": "Videolarni shu modulga qo'shish uchun qo'yib yuboring",
+      "upload": "Fayllarni yuklash",
+      "uploadHint": "Yoki fayllarni shu yerga tashlang: har biri alohida dars bo'ladi. Video (MP4, WebM) 2 GB gacha; PDF, PowerPoint, Word, Excel, ZIP, TXT va CSV 50 MB gacha; rasmlar 5 MB gacha.",
+      "dropHere": "Fayllarni shu modulga qo'shish uchun qo'yib yuboring",
       "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24"
     },
     "richText": {

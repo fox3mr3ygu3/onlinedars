@@ -132,7 +132,6 @@ export function CourseForm({
               <FileUploadField
                 label={t('courses.fields.coverImage')}
                 image
-                purpose="course-cover"
                 value={field.value}
                 onChange={(u) => field.onChange(u ?? '')}
               />

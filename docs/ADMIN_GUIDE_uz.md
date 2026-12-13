@@ -123,9 +123,9 @@ Kurs sahifasida uchta yorliq bor: **Asosiy**, **Dastur (modullar va darslar)**, 
 2. Sahifa pastidagi maydonga modul nomini yozib **Enter** bosing. Maydon bo'shaydi — keyingi modulni yozavering. Tavsif qo'shish uchun modul yonidagi qalamcha belgisini bosing.
 3. Modul ichiga dars qo'shishning ikki yo'li bor:
    - **Nom yozish:** dars nomini yozib **Enter** bosing;
-   - **Video tashlash:** bir yoki bir nechta MP4/WebM faylni modul ustiga tashlang yoki **Videolarni yuklash** tugmasini bosing. Har bir video alohida dars bo'ladi, dars nomi fayl nomidan olinadi. Yuklash tugaguncha brauzer oynasini yopmang.
+   - **Fayl tashlash:** bir yoki bir nechta faylni modul ustiga tashlang yoki **Fayllarni yuklash** tugmasini bosing. Video (MP4/WebM, 2 GB gacha), PDF, PowerPoint, Word, Excel, ZIP, TXT, CSV (50 MB gacha) va rasmlar (5 MB gacha) mos keladi. Har bir fayl alohida dars bo'ladi, dars nomi fayl nomidan olinadi. Yuklash tugaguncha brauzer oynasini yopmang.
    - Har bir yangi dars 4 ta bo'sh amaliyot bilan yaratiladi. Nomini qalamcha belgisi bilan o'zgartiring. Majburiy dars, bepul ko'rish va davomiylik dars sahifasida sozlanadi.
-4. Tartibni o'zgartirish uchun modul va darslarni sichqoncha bilan suring yoki ↑ / ↓ tugmalarini bosing. Darsni boshqa modulga surib o'tkazish ham mumkin (telefonda — **Ko'chirish…** ro'yxati). Video va amaliyotlar dars bilan birga ko'chadi.
+4. Tartibni o'zgartirish uchun modul va darslarni sichqoncha bilan suring yoki ↑ / ↓ tugmalarini bosing. Darsni boshqa modulga surib o'tkazish ham mumkin (telefonda — **Ko'chirish…** ro'yxati). Materiallar va amaliyotlar dars bilan birga ko'chadi.
 5. **Darsni ochish** — dars tahrirlash sahifasiga o'tadi.
 
 > Modul o'chirilsa, undagi barcha darslar ham o'chadi.

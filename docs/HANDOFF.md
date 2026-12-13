@@ -9,6 +9,27 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — frontend-admin — feat/module-file-uploads (on top of fix/cover-upload-purpose)
+
+- Done: files dropped on a module (or picked) become lessons whatever their type: video, PDF,
+  PowerPoint, Word, Excel, ZIP, TXT, CSV (FILE material) and images (IMAGE material). The type comes
+  from the extension (`uploadMimeType` in shared), because Windows reports none or another one for
+  .pptx, .zip and .csv. `uploadFile` reports progress; the unused `adminUpload` is gone.
+  Upload progress is shown inside the module the files were added to (also when collapsed).
+- Tests: shared 31, web 246, `course-builder.spec.ts` against a local API; cover upload checked too.
+- Next: PR #45 -> CI -> merge (contains the cover fix), then release.
+- Blockers / questions: none. Documents have public unguessable links, unlike private videos.
+
+## 2026-12-13 — frontend-admin — fix/cover-upload-purpose
+
+- Done: admin uploads through `FileUploadField` (course cover, teacher photo, certificate background,
+  question image, lesson image/file) failed with `VALIDATION_FAILED`: the forms sent purposes such as
+  `course-cover`, the API accepts only `IMAGE` | `FILE`. The field now derives the purpose from its
+  `image` prop, `uploadFile` is typed with `UploadPurpose`, and the image picker lists only
+  jpeg/png/webp/gif. Test: `FileUploadField.spec.tsx`.
+- Next: PR → CI → merge, then release so production gets the fix. Not tried in a browser.
+- Blockers / questions: none.
+
 ## 2026-12-12 — coordinator — chore/release-v1.1.0
 
 - Done: changelog for v1.1.0 (intro video upload, one-page course builder). No migration.

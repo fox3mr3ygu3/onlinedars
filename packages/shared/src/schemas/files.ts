@@ -83,6 +83,41 @@ export const videoUploadQuerySchema = z.object({
  */
 export const VIDEO_KEY_RE = /^videos\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.(mp4|webm)$/;
 
+/**
+ * MIME type by file extension, for every type an upload endpoint accepts. Browsers take
+ * `File.type` from the OS, which may not know .pptx or may report .zip and .csv as something else.
+ */
+export const UPLOAD_MIME_BY_EXTENSION = {
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  pdf: 'application/pdf',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  zip: 'application/zip',
+  txt: 'text/plain',
+  csv: 'text/csv',
+} as const satisfies Record<
+  string,
+  (typeof VIDEO_MIME_TYPES)[number] | (typeof FILE_MIME_TYPES)[number]
+>;
+
+/** The MIME type to upload a file as: by its extension, else what the browser reported. */
+export function uploadMimeType(file: { name: string; type: string }): string {
+  const ext = /\.([^.]+)$/.exec(file.name)?.[1]?.toLowerCase() ?? '';
+  return Object.hasOwn(UPLOAD_MIME_BY_EXTENSION, ext)
+    ? UPLOAD_MIME_BY_EXTENSION[ext as keyof typeof UPLOAD_MIME_BY_EXTENSION]
+    : file.type.toLowerCase();
+}
+
 /** Response of POST /admin/files/video: store `key`, `mimeType`, `sizeBytes` on the material. */
 export const uploadedVideoSchema = z.object({
   key: z.string().regex(VIDEO_KEY_RE),
