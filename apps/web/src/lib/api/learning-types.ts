@@ -10,6 +10,7 @@ export type {
   LessonNode,
   LessonProgressState,
   LessonViewedResult,
+  LessonWatchResult,
   ModuleNode,
   ModuleTestNode,
   ModuleTestState,

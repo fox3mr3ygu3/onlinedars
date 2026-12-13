@@ -183,14 +183,14 @@ describe('<QuestionEditor />', () => {
     expect(screen.getByText('Rasm majburiy')).toBeInTheDocument();
   });
 
-  it('shows the API error message when the server rejects (e.g. 6-question limit)', async () => {
+  it('shows the API error message when the server rejects (e.g. the question limit)', async () => {
     const onSubmit = vi.fn().mockRejectedValue({ code: 'PRACTICE_QUESTION_LIMIT' });
     renderAdmin(<QuestionEditor onSubmit={onSubmit} />);
     await userEvent.selectOptions(screen.getByLabelText('Savol turi'), 'TRUE_FALSE');
     await userEvent.type(screen.getByLabelText('Savol matni'), 'Yer dumaloq');
     await userEvent.click(screen.getByRole('button', { name: "Savolni qo'shish" }));
     expect(
-      await screen.findByText("Amaliyotda faqat 6 ta savol bo'lishi mumkin"),
+      await screen.findByText("Amaliyotda ko'pi bilan 200 ta savol bo'lishi mumkin"),
     ).toBeInTheDocument();
   });
 });

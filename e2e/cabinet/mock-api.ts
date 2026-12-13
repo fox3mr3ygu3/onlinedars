@@ -140,6 +140,7 @@ const lessonNode = (id: string, over: Record<string, unknown> = {}) => ({
   materialViewed: false,
   isCompleted: false,
   completedAt: null,
+  mustRewatch: false,
   practicesTotal: 4,
   practicesPassed: 0,
   ...over,
@@ -196,6 +197,7 @@ const practiceSummary = (n: number) => ({
   attempts: 0,
   bestPercent: null,
   passed: false,
+  triesLeft: 3,
 });
 
 export const lesson = {
@@ -226,6 +228,9 @@ export const lesson = {
     completedAt: null,
     requiredPractices: 4,
     passedRequiredPractices: 0,
+    mustRewatch: false,
+    watchedSeconds: 480,
+    requiredSeconds: 480,
   },
   prevLessonId: 'l1',
   nextLessonId: null,
@@ -309,6 +314,7 @@ export const practice = {
   isRequired: true,
   questions,
   attempts: [],
+  triesLeft: 3,
 };
 
 export const practiceResult = {
@@ -343,7 +349,10 @@ export const practiceResult = {
     explanation: q.id === 'q4' ? '<a> havola, <img> rasm uchun.' : null,
   })),
   lesson: { ...lesson.progress, materialViewed: true, passedRequiredPractices: 1 },
+  moduleTest: null,
   course: progress(1, 3),
+  triesLeft: null,
+  mustRewatch: false,
 };
 
 export const examConfig = {

@@ -269,7 +269,7 @@ describe('watch time', () => {
   const now = new Date('2026-12-13T10:00:00Z');
   const row = (over: Record<string, unknown> = {}) => ({
     watchedSeconds: 100,
-    lastWatchAt: new Date(now.getTime() - 30_000),
+    lastWatchAt: new Date(now.getTime() - 30_400),
     lesson: { durationMinutes: 30, isPublished: true, module: { courseId: 'c1' } },
     ...over,
   });
@@ -299,15 +299,16 @@ describe('watch time', () => {
   });
 
   it.each([
-    [20, 20],
+    [20, 20, 999],
     // Never more than the time that really passed.
-    [300, 30],
-  ])('a report of %d s is credited with %d s', async (seconds, credit) => {
+    [300, 30, 400],
+  ])('a report of %d s is credited with %d s', async (seconds, credit, carryMs) => {
     mock.lessonProgress.findUnique.mockResolvedValue(row());
     expect((await progress.watch(USER, 'L1', seconds)).watchedSeconds).toBe(100 + credit);
     expect(mock.lessonProgress.updateMany.mock.calls[0]![0].data).toEqual({
       watchedSeconds: { increment: credit },
-      lastWatchAt: now,
+      // Parts of a second are kept for the next report, the rest of the time is not.
+      lastWatchAt: new Date(now.getTime() - carryMs),
     });
   });
 

@@ -14,7 +14,7 @@ const api = vi.mocked(learningApi);
 
 describe('practice flow', () => {
   beforeEach(() => {
-    api.practice.mockResolvedValue(practiceView);
+    api.practice.mockReset().mockResolvedValue(practiceView);
     api.submitPractice.mockResolvedValue(practiceResult);
   });
 
@@ -89,6 +89,7 @@ describe('practice flow', () => {
         isCompleted: true,
         requiredPractices: 4,
         passedRequiredPractices: 4,
+        mustRewatch: false,
       },
     });
     renderWithProviders(<PracticeScreen courseId="c1" moduleId="m1" practiceId="p1" />);
@@ -98,5 +99,36 @@ describe('practice flow', () => {
     for (const link of screen.getAllByRole('link', { name: 'Modul testiga qaytish' })) {
       expect(link).toHaveAttribute('href', '/cabinet/courses/c1/modules/m1/test');
     }
+  });
+
+  describe('failed tries', () => {
+    const fail = async (over: object) => {
+      api.practice.mockResolvedValue({
+        ...practiceView,
+        questions: practiceView.questions.slice(0, 1),
+      });
+      api.submitPractice.mockResolvedValue({
+        ...practiceResult,
+        attempt: { ...practiceResult.attempt, passed: false, percent: 0 },
+        ...over,
+      });
+      renderWithProviders(<PracticeScreen courseId="c1" lessonId="les1" practiceId="p1" />);
+      expect(await screen.findByText('Qolgan urinishlar: 3')).toBeInTheDocument();
+      await userEvent.click(await screen.findByLabelText('Belgilash tili'));
+      await userEvent.click(screen.getByRole('button', { name: 'Javoblarni topshirish' }));
+    };
+
+    it('shows how many tries are left', async () => {
+      await fail({ triesLeft: 2 });
+      expect(await screen.findByText('Qolgan urinishlar: 2')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Qayta urinish' })).toBeInTheDocument();
+    });
+
+    it('after the last one the only way is back to the lesson; the result stays visible', async () => {
+      await fail({ triesLeft: 3, mustRewatch: true });
+      expect(await screen.findByText(/Darsni qayta ko'ring/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Qayta urinish' })).toBeNull();
+      expect(api.practice).toHaveBeenCalledTimes(1);
+    });
   });
 });

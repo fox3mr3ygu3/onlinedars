@@ -12,6 +12,7 @@ const lesson = (id: string, over: Partial<StudentCourseTree['modules'][0]['lesso
   isRequired: true,
   isLocked: false,
   materialViewed: false,
+  mustRewatch: false,
   isCompleted: false,
   completedAt: null,
   practicesTotal: 4,
@@ -123,12 +124,14 @@ describe('CourseTree lock rendering', () => {
     const t2 = structuredClone(tree);
     t2.modules[0]!.test = {
       isLocked: false,
+      mustRewatch: false,
       isCompleted: false,
       practicesTotal: 4,
       practicesPassed: 1,
     };
     t2.modules[1]!.test = {
       isLocked: true,
+      mustRewatch: false,
       isCompleted: false,
       practicesTotal: 4,
       practicesPassed: 0,
@@ -155,5 +158,26 @@ describe('CourseTree lock rendering', () => {
     Object.assign(t2.modules[0]!.lessons[0]!, { practicesTotal: 0, practicesPassed: 0 });
     renderWithProviders(<CourseTree tree={t2} />);
     expect(screen.getByTestId('lesson-l1')).not.toHaveTextContent('Amaliyotlar');
+  });
+
+  it('marks a finished lesson that must be watched again', () => {
+    const t2 = structuredClone(tree);
+    t2.modules[0]!.lessons[0]!.mustRewatch = true;
+    renderWithProviders(<CourseTree tree={t2} />);
+    expect(screen.getByTestId('lesson-l1')).toHaveAttribute('data-status', 'rewatch');
+    expect(screen.getByTestId('lesson-l1')).toHaveTextContent("Qayta ko'rish kerak");
+  });
+
+  it('a module test without tries says to watch the lessons first', () => {
+    const t2 = structuredClone(tree);
+    t2.modules[0]!.test = {
+      isLocked: false,
+      isCompleted: false,
+      mustRewatch: true,
+      practicesTotal: 1,
+      practicesPassed: 0,
+    };
+    renderWithProviders(<CourseTree tree={t2} />);
+    expect(screen.getByTestId('module-test-m1')).toHaveTextContent("Avval darslarni qayta ko'ring");
   });
 });

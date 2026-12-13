@@ -93,6 +93,7 @@ export const practiceView: StudentPracticeView = {
   isRequired: true,
   questions: sixQuestions,
   attempts: [],
+  triesLeft: 3,
 };
 
 export const practiceResult: PracticeResult = {
@@ -133,8 +134,13 @@ export const practiceResult: PracticeResult = {
     completedAt: null,
     requiredPractices: 4,
     passedRequiredPractices: 1,
+    mustRewatch: false,
+    watchedSeconds: 0,
+    requiredSeconds: 0,
   },
   moduleTest: null,
+  triesLeft: null,
+  mustRewatch: false,
   course: {
     completedLessons: 0,
     totalLessons: 3,

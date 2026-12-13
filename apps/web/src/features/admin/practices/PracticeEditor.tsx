@@ -1,6 +1,6 @@
 'use client';
 
-import { QUESTIONS_PER_PRACTICE, practiceInputSchema } from '@onlinedars/shared';
+import { practiceInputSchema } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -147,7 +147,7 @@ export function PracticeEditor({ practiceId }: { practiceId: string }) {
           <QuestionsPanel
             title={t('questions.title')}
             questions={questions.data}
-            limit={QUESTIONS_PER_PRACTICE}
+            showCount
             onCreate={async (input) => {
               await createQuestion(practiceId, input);
               await refresh();

@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Circle, CircleDot, Play, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Circle, CircleDot, Lock, Play, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -12,13 +12,17 @@ import { Pill, ProgressBar } from '../cabinet/ui';
 export function PracticeList({
   practices,
   progress,
+  lockedHint,
   hrefOf,
 }: {
   practices: PracticeSummary[];
   progress: { requiredPractices: number; passedRequiredPractices: number };
+  /** Set while the lesson must be watched first: only passed practices can be opened. */
+  lockedHint?: string;
   hrefOf: (practiceId: string) => string;
 }) {
   const t = useTranslations('lesson');
+  const isLocked = (p: PracticeSummary) => lockedHint !== undefined && !p.passed;
   const sorted = [...practices].sort((a, b) => a.position - b.position);
   const percent = progress.requiredPractices
     ? (progress.passedRequiredPractices / progress.requiredPractices) * 100
@@ -38,10 +42,22 @@ export function PracticeList({
           </span>
         </div>
         <ProgressBar value={percent} label={t('practices')} />
+        {practices.some(isLocked) ? (
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Lock className="size-4 shrink-0" aria-hidden="true" />
+            {lockedHint}
+          </p>
+        ) : null}
       </div>
       <ol className="grid gap-4 sm:grid-cols-2">
         {sorted.map((p, i) => (
-          <PracticeCard key={p.id} index={i + 1} href={hrefOf(p.id)} practice={p} />
+          <PracticeCard
+            key={p.id}
+            index={i + 1}
+            href={hrefOf(p.id)}
+            practice={p}
+            isLocked={isLocked(p)}
+          />
         ))}
       </ol>
     </section>
@@ -52,10 +68,12 @@ function PracticeCard({
   index,
   href,
   practice: p,
+  isLocked,
 }: {
   index: number;
   href: string;
   practice: PracticeSummary;
+  isLocked: boolean;
 }) {
   const t = useTranslations('lesson');
   const tTree = useTranslations('cabinet.tree');
@@ -63,10 +81,12 @@ function PracticeCard({
   return (
     <li
       className={cn(
-        'bg-card shadow-soft card-link group relative flex flex-col gap-3 rounded-2xl border p-4 sm:p-5',
+        'bg-card shadow-soft group relative flex flex-col gap-3 rounded-2xl border p-4 sm:p-5',
+        isLocked ? 'opacity-80' : 'card-link',
         p.passed && 'border-emerald-500/40',
       )}
       data-testid={`practice-${p.id}`}
+      data-locked={isLocked}
     >
       <div className="flex items-start gap-3">
         <span
@@ -78,16 +98,26 @@ function PracticeCard({
               : 'bg-primary/10 text-primary',
           )}
         >
-          {p.passed ? <CheckCircle2 className="size-5" /> : index}
+          {p.passed ? (
+            <CheckCircle2 className="size-5" />
+          ) : isLocked ? (
+            <Lock className="size-5" />
+          ) : (
+            index
+          )}
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug">
-            <Link
-              href={href}
-              className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
-            >
-              {p.title}
-            </Link>
+            {isLocked ? (
+              p.title
+            ) : (
+              <Link
+                href={href}
+                className="group-hover:text-primary transition-colors after:absolute after:inset-0 focus-visible:outline-none"
+              >
+                {p.title}
+              </Link>
+            )}
           </h3>
           <p className="text-muted-foreground mt-0.5 text-xs">
             {t('practiceCount', { count: p.questionCount })}
@@ -108,6 +138,11 @@ function PracticeCard({
           <Pill icon={Circle}>{t('practiceNotStarted')}</Pill>
         )}
         {p.isRequired ? <Pill tone="primary">{t('practiceRequired')}</Pill> : null}
+        {p.triesLeft !== null && !isLocked ? (
+          <Pill tone={p.triesLeft === 1 ? 'warning' : 'neutral'} icon={RotateCcw}>
+            {t('triesLeft', { count: p.triesLeft })}
+          </Pill>
+        ) : null}
       </div>
       {p.bestPercent !== null ? (
         <div className="space-y-1.5">
@@ -120,17 +155,19 @@ function PracticeCard({
           />
         </div>
       ) : null}
-      <Button
-        asChild
-        size="sm"
-        variant={started ? 'outline' : 'default'}
-        className="relative z-10 mt-auto self-start"
-      >
-        <Link href={href}>
-          {started ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
-          {started ? t('practiceRetry') : t('practiceStart')}
-        </Link>
-      </Button>
+      {isLocked ? null : (
+        <Button
+          asChild
+          size="sm"
+          variant={started ? 'outline' : 'default'}
+          className="relative z-10 mt-auto self-start"
+        >
+          <Link href={href}>
+            {started ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
+            {started ? t('practiceRetry') : t('practiceStart')}
+          </Link>
+        </Button>
+      )}
     </li>
   );
 }

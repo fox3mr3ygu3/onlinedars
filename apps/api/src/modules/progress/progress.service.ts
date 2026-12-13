@@ -311,12 +311,17 @@ export class ProgressService {
     }
     if (!row.lesson.isPublished) throw AppException.notFound();
     await this.state.assertEnrolled(userId, row.lesson.module.courseId);
-    const elapsed = Math.floor((now.getTime() - row.lastWatchAt.getTime()) / 1000);
-    const credit = Math.max(0, Math.min(seconds, elapsed));
+    const elapsedMs = Math.max(0, now.getTime() - row.lastWatchAt.getTime());
+    const credit = Math.min(seconds, Math.floor(elapsedMs / 1000));
+    // The rest of a second counts next time, or every report would lose some time.
+    const carryMs = Math.min(999, elapsedMs - credit * 1000);
     // Matching lastWatchAt: of two reports at the same moment only one is credited.
     const { count } = await this.prisma.lessonProgress.updateMany({
       where: { userId, lessonId, lastWatchAt: row.lastWatchAt },
-      data: { watchedSeconds: { increment: credit }, lastWatchAt: now },
+      data: {
+        watchedSeconds: { increment: credit },
+        lastWatchAt: new Date(now.getTime() - carryMs),
+      },
     });
     return {
       watchedSeconds: row.watchedSeconds + (count > 0 ? credit : 0),

@@ -1,6 +1,6 @@
 'use client';
 
-import { CourseStatus, moduleInputSchema } from '@onlinedars/shared';
+import { CourseStatus, moduleInputSchema, requiredWatchSeconds } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Info, ListChecks, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
@@ -774,13 +774,20 @@ export function LessonFields({
   vmsg: (m: string | undefined) => string | undefined;
 }) {
   const t = useTranslations('admin.lessons.fields');
+  const watchMinutes = requiredWatchSeconds(Number(f.watch('durationMinutes'))) / 60;
   return (
     <>
       <Field label={t('title')} error={vmsg(f.formState.errors.title?.message)}>
         {(id) => <Input id={id} autoFocus {...f.register('title')} />}
       </Field>
       <Field label={t('summary')}>{(id) => <Textarea id={id} {...f.register('summary')} />}</Field>
-      <Field label={t('durationMinutes')} error={vmsg(f.formState.errors.durationMinutes?.message)}>
+      <Field
+        label={t('durationMinutes')}
+        hint={
+          watchMinutes > 0 ? t('durationHint', { minutes: watchMinutes }) : t('durationHintEmpty')
+        }
+        error={vmsg(f.formState.errors.durationMinutes?.message)}
+      >
         {(id) => (
           <Input
             id={id}

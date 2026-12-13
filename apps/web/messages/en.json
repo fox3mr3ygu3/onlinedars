@@ -328,7 +328,9 @@
       "sequential": "Lessons open one after another",
       "backToCourses": "Back to my courses",
       "moduleTest": "Test at the end of the module",
-      "moduleTestLockedHint": "Opens after you finish the lessons of the module"
+      "moduleTestLockedHint": "Opens after you finish the lessons of the module",
+      "rewatch": "Watch again",
+      "rewatchForTest": "Watch the lessons again first"
     },
     "pager": {
       "prev": "Previous",
@@ -583,7 +585,9 @@
         "summary": "Summary",
         "durationMinutes": "Duration (minutes)",
         "isRequired": "Required lesson (needed for the exam)",
-        "isPreview": "Free preview (lesson materials are visible without enrolment)"
+        "isPreview": "Free preview (lesson materials are visible without enrolment)",
+        "durationHint": "Students must spend at least {minutes} min in the lesson for it to count as watched.",
+        "durationHintEmpty": "Leave empty for no minimum watch time."
       },
       "published": "Published",
       "draft": "Draft",
@@ -682,11 +686,7 @@
     },
     "practices": {
       "title": "Practice sets",
-      "counter": "Practice sets {count}/{required}",
-      "questionsCounter": "Questions {count}/{required}",
       "add": "Add practice set",
-      "limitReached": "A test has {required} practice sets — limit reached",
-      "missing": "Add {count} more practice sets",
       "newTitle": "New practice set",
       "editTitle": "Edit practice set",
       "fields": {
@@ -694,19 +694,17 @@
         "description": "Description",
         "isRequired": "Required practice set",
         "passScore": "Pass score (%)",
-        "passScoreHint": "0 — any submission counts"
+        "passScoreHint": "0 — any submission counts, so tries are not limited"
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",
-      "complete": "Complete",
-      "incomplete": "Incomplete",
       "autoTitle": "Practice set {n}",
-      "testTotal": "Questions: {have}/{need}"
+      "questionCount": "Questions: {count}",
+      "hint": "One practice set is enough. Add more to split the questions up. Students don't see a set without questions."
     },
     "questions": {
       "title": "Questions",
       "add": "Add question",
-      "limitReached": "A practice set must have {required} questions — limit reached",
       "empty": "No questions yet",
       "created": "Question added",
       "updated": "Question updated",
@@ -992,20 +990,19 @@
       "add": "Add test",
       "create": "Create test",
       "edit": "Edit test",
-      "progress": "Test {have}/24",
       "enable": "On for students",
       "hint": {
-        "lessons": "When on, students must finish the test to complete the lesson.",
-        "modules": "When on, students must finish the test after the lessons of the module."
+        "lessons": "Students take the test after watching the lesson. They have {tries} tries; if they fail, they must watch the lesson again.",
+        "modules": "Students take the test after the lessons of the module. They have {tries} tries; if they fail, they must watch the module's lessons again."
       },
-      "notReady": "To switch the test on, each of the 4 practice sets needs 6 questions.",
+      "notReady": "Add at least one question to switch the test on.",
       "empty": {
-        "lessons": "This lesson has no test. A test is optional: 4 practice sets with 6 questions each.",
-        "modules": "This module has no test. A test is optional: 4 practice sets with 6 questions each."
+        "lessons": "This lesson has no test. A test is optional, and you choose how many questions it has.",
+        "modules": "This module has no test. A test is optional, and you choose how many questions it has."
       },
       "enabledToast": "Test switched on",
       "disabledToast": "Test switched off",
-      "autoDisabled": "The test is no longer complete, so it was switched off for students. Fill it in and switch it on again."
+      "autoDisabled": "The test has no questions left, so it was switched off for students."
     }
   },
   "validation": {
@@ -1052,8 +1049,7 @@
     "OTP_RESEND_TOO_SOON": "Please wait a little before requesting a new code",
     "WRONG_PASSWORD": "The current password is incorrect",
     "NOT_ENROLLED": "You are not enrolled in this course",
-    "LESSON_PRACTICE_LIMIT": "A test can only have 4 practice sets",
-    "PRACTICE_QUESTION_LIMIT": "A practice set can only have 6 questions",
+    "PRACTICE_QUESTION_LIMIT": "A practice set can have at most 200 questions",
     "SLUG_TAKEN": "This address (slug) is taken. Choose another one.",
     "COURSE_INCOMPLETE": "To publish a course it needs at least one published lesson",
     "COURSE_NOT_DELETABLE": "The course has students or certificates. Archive it instead of deleting.",
@@ -1076,7 +1072,9 @@
     "ACCESS_REQUEST_NOT_FOUND": "Request not found",
     "ACCESS_REQUEST_DECIDED": "This request has already been reviewed",
     "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate.",
-    "TEST_INCOMPLETE": "To switch a test on, all 4 practice sets × 6 questions must be complete"
+    "TEST_INCOMPLETE": "Add at least one question to switch the test on",
+    "WATCH_TIME_NOT_REACHED": "You haven't watched the lesson long enough yet. Keep going.",
+    "WATCH_LESSON_FIRST": "The test is closed: watch the lesson first"
   },
   "lesson": {
     "back": "Back to course",
@@ -1126,7 +1124,15 @@
     "completeHintNoTest": "To complete the lesson, view the material",
     "nextTest": "Module test",
     "moduleTestHint": "To continue, finish the required practice sets",
-    "moduleTestCompleted": "Module test completed"
+    "moduleTestCompleted": "Module test completed",
+    "watchTitle": "Lesson watch time",
+    "watchLeft": "Watch {time} more for the lesson to count",
+    "watchPaused": "Time counts only while this page is open.",
+    "rewatchLesson": "You have used all your tries. Watch the lesson again to get {tries} new ones.",
+    "rewatchModule": "You have used all your tries in the module test. Watch this lesson again.",
+    "rewatchLessons": "You have used all your tries. Watch these lessons again to get {tries} new ones:",
+    "practicesLocked": "The test opens after you have watched the lesson",
+    "triesLeft": "Tries left: {count}"
   },
   "practice": {
     "back": "Back to lesson",
@@ -1175,11 +1181,14 @@
       "retry": "Try again",
       "backToLesson": "Back to lesson",
       "lessonCompleted": "Lesson completed!",
-      "moduleTestCompleted": "Module test completed!"
+      "moduleTestCompleted": "Module test completed!",
+      "rewatchLesson": "No tries left. Watch the lesson again, then retake the test.",
+      "rewatchModule": "No tries left. Watch the module's lessons again, then retake the test."
     },
     "attempts": "Attempts: {count}",
     "noQuestions": "This practice set has no questions",
-    "backToTest": "Back to the module test"
+    "backToTest": "Back to the module test",
+    "triesLeft": "Tries left: {count}"
   },
   "exam": {
     "title": "Final exam",

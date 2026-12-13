@@ -1,7 +1,7 @@
 'use client';
 
 import type { PublicQuestion } from '@onlinedars/shared';
-import { CheckCircle2, Lightbulb, Trophy, XCircle } from 'lucide-react';
+import { CheckCircle2, Lightbulb, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { PracticeResult } from '@/lib/api/learning-types';
@@ -23,6 +23,7 @@ export function PracticeResultView({
   actions?: ReactNode;
 }) {
   const t = useTranslations('practice.result');
+  const tPractice = useTranslations('practice');
   const { attempt } = result;
   const byId = new Map(questions.map((q) => [q.id, q]));
 
@@ -47,6 +48,12 @@ export function PracticeResultView({
         ) : result.moduleTest?.isCompleted ? (
           <Pill tone="success" icon={Trophy}>
             {t('moduleTestCompleted')}
+          </Pill>
+        ) : result.mustRewatch ? (
+          <p className="font-semibold">{t(result.lesson ? 'rewatchLesson' : 'rewatchModule')}</p>
+        ) : !attempt.passed && result.triesLeft !== null ? (
+          <Pill tone="warning" icon={RotateCcw}>
+            {tPractice('triesLeft', { count: result.triesLeft })}
           </Pill>
         ) : null}
       </ScoreCard>

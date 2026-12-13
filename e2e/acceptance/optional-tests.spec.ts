@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
+  addPractice,
+  addQuestion,
   ADMIN,
   call,
   completeTest,
@@ -127,5 +129,57 @@ test.describe('optional tests @fullstack', () => {
 
     const tree = await call(request, 'GET', `/me/courses/${course.id}`, { token: student.token });
     expect(itemsOf(tree.modules)[1]).toMatchObject({ isLocked: false });
+  });
+
+  test('after 3 failed tries the lesson has to be watched again', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const admin = await loginApi(request, ADMIN);
+    const course = await createCourse(request, admin);
+    const mod = await createModule(request, admin, course.id);
+    const lesson = await createLesson(request, admin, mod.id, 'E2E urinishlar');
+    const practice = await addPractice(request, admin, lesson.id, 1, 'lessons', 70);
+    await addQuestion(request, admin, practice.id, 1);
+    await enableTest(request, admin, 'lessons', lesson.id);
+    await call(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token: admin });
+    await call(request, 'POST', `/admin/courses/${course.id}/status`, {
+      token: admin,
+      data: { status: 'PUBLISHED' },
+    });
+    const student = await createStudent(request, "O'quvchi");
+    await grantAccess(request, student.token, course.id);
+
+    await signInBrowser(context, baseURL!, student);
+    await gotoReady(page, `/cabinet/courses/${course.id}/lessons/${lesson.id}`);
+    const card = page.getByTestId(`practice-${practice.id}`);
+    await expect(card).toHaveAttribute('data-locked', 'true');
+    // Viewed by itself after a few seconds (the lesson has no length, so no minimum time).
+    await expect(card).toHaveAttribute('data-locked', 'false', { timeout: 20_000 });
+    await expect(card).toContainText('Qolgan urinishlar: 3');
+
+    await card.getByRole('link').first().click();
+    for (const left of [2, 1, 0]) {
+      await page.getByLabel("Noto'g'ri", { exact: true }).check();
+      await page.getByRole('button', { name: 'Javoblarni topshirish' }).click();
+      if (left === 0) break;
+      await expect(page.getByText(`Qolgan urinishlar: ${left}`)).toBeVisible();
+      await page.getByRole('button', { name: 'Qayta urinish' }).click();
+    }
+    await expect(page.getByText(/Darsni qayta ko'ring/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Qayta urinish' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Darsga qaytish' }).last().click();
+    await expect(page.getByText(/Testdagi urinishlar tugadi/)).toBeVisible();
+    await expect(card).toHaveAttribute('data-locked', 'true');
+    await expect(card).toHaveAttribute('data-locked', 'false', { timeout: 20_000 });
+    await expect(card).toContainText('Qolgan urinishlar: 3');
+
+    await card.getByRole('link').first().click();
+    await page.getByLabel("To'g'ri", { exact: true }).check();
+    await page.getByRole('button', { name: 'Javoblarni topshirish' }).click();
+    await expect(page.getByText('Dars tugatildi!')).toBeVisible();
   });
 });

@@ -6,7 +6,7 @@ import type { StudentLessonView } from '@/lib/api/learning-types';
 import { renderWithProviders } from '@/test/render';
 import { LessonView } from './LessonScreen';
 
-vi.mock('@/lib/api/learning', () => ({ learningApi: { markViewed: vi.fn() } }));
+vi.mock('@/lib/api/learning', () => ({ learningApi: { markViewed: vi.fn(), watch: vi.fn() } }));
 const api = vi.mocked(learningApi);
 
 const practice = (n: number) => ({
@@ -20,6 +20,7 @@ const practice = (n: number) => ({
   attempts: n === 1 ? 1 : 0,
   bestPercent: n === 1 ? 100 : null,
   passed: n === 1,
+  triesLeft: null,
 });
 
 const lesson: StudentLessonView = {
@@ -91,6 +92,9 @@ const lesson: StudentLessonView = {
     completedAt: null,
     requiredPractices: 4,
     passedRequiredPractices: 1,
+    mustRewatch: false,
+    watchedSeconds: 0,
+    requiredSeconds: 0,
   },
   prevLessonId: null,
   nextLessonId: 'les2',
@@ -129,7 +133,8 @@ describe('LessonView', () => {
   });
 
   it('lists the 4 practices with status and links', () => {
-    renderWithProviders(<LessonView lesson={lesson} />);
+    const viewed = { ...lesson, progress: { ...lesson.progress, materialViewed: true } };
+    renderWithProviders(<LessonView lesson={viewed} />);
     for (const n of [1, 2, 3, 4]) expect(screen.getByTestId(`practice-p${n}`)).toBeInTheDocument();
     expect(screen.getByText('Majburiy amaliyotlar: 1/4')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Qayta topshirish' })).toHaveAttribute(
@@ -180,5 +185,46 @@ describe('LessonView', () => {
       'href',
       '/cabinet/courses/c1/modules/m1/test',
     );
+  });
+
+  it('the test is closed until the lesson is viewed; a passed practice stays open', () => {
+    renderWithProviders(<LessonView lesson={lesson} />);
+    expect(screen.getByText(/Test darsni ko'rib bo'lganingizdan keyin/)).toBeInTheDocument();
+    expect(screen.getByTestId('practice-p2')).toHaveAttribute('data-locked', 'true');
+    expect(screen.queryByRole('link', { name: 'Boshlash' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Qayta topshirish' })).toBeInTheDocument();
+  });
+
+  it('does not call a passed test closed while the lesson is watched again', () => {
+    renderWithProviders(<LessonView lesson={{ ...lesson, practices: [practice(1)] }} />);
+    expect(screen.queryByText(/Test darsni ko'rib bo'lganingizdan keyin/)).toBeNull();
+  });
+
+  it('shows the tries left once the test is open', () => {
+    renderWithProviders(
+      <LessonView
+        lesson={{
+          ...lesson,
+          practices: [{ ...practice(2), triesLeft: 2 }],
+          progress: { ...lesson.progress, materialViewed: true },
+        }}
+      />,
+    );
+    expect(screen.getByText('Qolgan urinishlar: 2')).toBeInTheDocument();
+  });
+
+  it('a lesson to rewatch says why and starts the time again', () => {
+    api.watch.mockResolvedValue({ watchedSeconds: 0, requiredSeconds: 720 });
+    renderWithProviders(
+      <LessonView
+        lesson={{
+          ...lesson,
+          progress: { ...lesson.progress, mustRewatch: true, requiredSeconds: 720 },
+        }}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/yana 3 ta urinish/);
+    expect(screen.getByTestId('watch-progress')).toHaveTextContent('12:00');
+    expect(screen.queryByRole('button', { name: "Materialni ko'rdim" })).toBeNull();
   });
 });

@@ -9,19 +9,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { AdminQuestion } from '@/lib/api/admin/types';
 import { DeleteIconButton } from '../common/controls';
 import { Badge, EmptyState, Section } from '../common/ui';
-import { canAddQuestion } from '../practices/completeness';
-import { Counter } from '../practices/PracticesBoard';
 import { QuestionEditor } from './QuestionEditor';
 import { fromQuestion } from './questionModel';
 
-/**
- * Question list with add/edit/delete. With `limit` (practice: 6) it shows the "Questions n/6"
- * counter and disables "Add" at the limit. Exam pools pass no limit.
- */
+/** Question list with add/edit/delete. `showCount` adds the number of questions to the header. */
 export function QuestionsPanel({
   title,
   questions,
-  limit,
+  showCount = false,
   onCreate,
   onUpdate,
   onDelete,
@@ -29,7 +24,7 @@ export function QuestionsPanel({
 }: {
   title: ReactNode;
   questions: AdminQuestion[];
-  limit?: number;
+  showCount?: boolean;
   onCreate: (input: QuestionInput) => Promise<unknown>;
   onUpdate: (id: string, input: QuestionInput) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
@@ -37,7 +32,6 @@ export function QuestionsPanel({
 }) {
   const t = useTranslations('admin');
   const [editing, setEditing] = useState<AdminQuestion | 'new' | null>(null);
-  const addAllowed = limit === undefined || canAddQuestion(questions.length, limit);
 
   return (
     <Section
@@ -45,34 +39,18 @@ export function QuestionsPanel({
       actions={
         <>
           {headerExtra}
-          {limit !== undefined && (
-            <Counter
-              testId="questions-counter"
-              label={t('practices.questionsCounter', { count: questions.length, required: limit })}
-              count={questions.length}
-              required={limit}
-            />
+          {showCount && (
+            <Badge data-testid="questions-counter" className="text-sm">
+              {t('practices.questionCount', { count: questions.length })}
+            </Badge>
           )}
-          <Button
-            type="button"
-            size="sm"
-            disabled={!addAllowed}
-            title={
-              !addAllowed && limit ? t('questions.limitReached', { required: limit }) : undefined
-            }
-            onClick={() => setEditing('new')}
-          >
+          <Button type="button" size="sm" onClick={() => setEditing('new')}>
             <Plus aria-hidden />
             {t('questions.add')}
           </Button>
         </>
       }
     >
-      {!addAllowed && limit !== undefined && (
-        <p className="text-muted-foreground mb-3 text-xs">
-          {t('questions.limitReached', { required: limit })}
-        </p>
-      )}
       {questions.length === 0 ? (
         <EmptyState>{t('questions.empty')}</EmptyState>
       ) : (
