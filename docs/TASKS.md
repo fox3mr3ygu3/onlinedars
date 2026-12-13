@@ -212,6 +212,8 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
 - [x] **Optional tests, module tests, publishing with a checkbox** — asked by the user 2026-12-13.
       Migration `0010_optional_tests`; rules in `CLAUDE.md` (2, 4, 5) and `docs/DECISIONS.md`. Replaces
       the 4×6 publish gate described in the phase tasks above.
+- [x] **Free test size, 3 tries with a rewatch, minimum watch time** — asked by the user 2026-12-13.
+      Migration `0011_test_tries_watch_time`; rules in `CLAUDE.md` (2, 4) and `docs/DECISIONS.md`.
 - [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
       `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 

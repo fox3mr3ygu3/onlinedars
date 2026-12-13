@@ -41,7 +41,8 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 - Every route has guards: `JwtAuthGuard` + `RolesGuard` with `@Roles(...)`. Student routes additionally check ownership (`userId === req.user.id`) or enrollment.
 - DTOs validated with zod (`nestjs-zod`) using schemas from `packages/shared`.
 - Business invariants live in services and are covered by unit tests:
-  - a test (of a lesson or a module, optional) can be switched on only with exactly 4 practices × 6 questions;
+  - a test (of a lesson or a module, optional) can be switched on only with at least one question; 3 tries, then the lesson(s) must be watched again;
+  - a lesson counts as viewed only after 75% of its length (time counted on the server);
   - course publish requires at least one published lesson;
   - exam unlock requires all required lessons and module tests complete;
   - certificate issued once per (user, course) when score ≥ passScore.
@@ -63,7 +64,7 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 - Core models: `User, Session, Course, Direction, Teacher, Module, Lesson, LessonMaterial, Practice, Question, QuestionOption, Enrollment, LessonProgress, PracticeAttempt, PracticeAnswer, Exam, ExamQuestion, ExamAttempt, Certificate, CertificateTemplate, AccessRequest, Notification, OtpCode, AuditLog, Setting, Faq`.
 - Ordering fields: `position Int` on Module/Lesson/Practice/Question.
 - Course status enum: `DRAFT, PUBLISHED, HIDDEN, ARCHIVED`; `sequentialUnlock Boolean`. Courses have no price.
-- Every schema change = a Prisma migration committed with the code. Seed script creates an admin, a content manager, a student and one complete demo course (4×6 per lesson).
+- Every schema change = a Prisma migration committed with the code. Seed script creates an admin, a content manager, a student and one complete demo course.
 
 **General**
 

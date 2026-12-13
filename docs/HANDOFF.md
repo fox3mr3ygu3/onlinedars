@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — feat/test-tries-watch-time
+
+- Done: (1) tests have any size, the 4×6 rule is gone; (2) 3 tries per required practice, then the
+  lesson (module test: the module's required lessons) must be watched again for 3 new ones;
+  (3) a lesson counts as viewed after 75% of its length, counted on the server; its test opens then.
+- Tests: unit, API e2e and all Playwright specs; a 1-minute lesson checked in real time; screens
+  checked at 375 and 1280 px.
+- Deploy: migration `0011_test_tries_watch_time` (additive). No new env. Run `pnpm db:migrate`.
+- Next: tests made before this have pass score 0, so the 3 tries start only after an admin sets a
+  pass score. Open question: a failed try still shows the correct answers.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — feat/optional-tests
 
 - Done: (1) tests are optional and can sit after a lesson and/or at the end of a module
