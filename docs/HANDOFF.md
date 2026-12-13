@@ -9,6 +9,14 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — chore/release-v1.2.0
+
+- Done: PR #45 (module file uploads, progress inside the module, cover upload fix) is merged;
+  changelog for v1.2.0. No migration, env or infra change since v1.1.0.
+- Next: merge the release PR, then with the user's explicit yes tag `v1.2.0` on `main` and approve
+  the `production` deployment. After it: upload a real cover and a .pptx on the live site.
+- Blockers / questions: none.
+
 ## 2026-12-13 — frontend-admin — feat/module-file-uploads (on top of fix/cover-upload-purpose)
 
 - Done: files dropped on a module (or picked) become lessons whatever their type: video, PDF,
