@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
 ### Added
 
 - Course program: PDF, PowerPoint, Word, Excel, ZIP, text files and images dropped on a module become lessons, like videos.
