@@ -608,6 +608,8 @@ export class ProgressService {
     const s = await this.state.load(userId, courseId);
     const module = s.modules.find((m) => m.id === practice.moduleId);
     const qById = new Map(questions.map((q) => [q.id, q]));
+    // Shown once the practice is passed or the tries ran out; always where tries are not limited.
+    const answersHidden = left !== null && !mustRewatch;
 
     return {
       attempt: toAttemptSummary(attempt),
@@ -617,14 +619,15 @@ export class ProgressService {
           ...g,
           type: q.type as QuestionType,
           answer: byId.get(g.questionId) ?? null,
-          correctAnswer: correctAnswerOf(q),
-          explanation: q.explanation,
+          correctAnswer: answersHidden ? null : correctAnswerOf(q),
+          explanation: answersHidden ? null : q.explanation,
         };
       }),
       lesson,
       moduleTest: module?.test ? moduleTestState({ ...module, test: module.test }) : null,
       triesLeft: left,
       mustRewatch,
+      answersHidden,
       course: s.progress,
     };
   }

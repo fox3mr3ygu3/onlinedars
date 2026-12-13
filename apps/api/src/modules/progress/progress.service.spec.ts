@@ -387,14 +387,20 @@ describe('3 tries, then a rewatch', () => {
   it('the 2nd failed try leaves one', async () => {
     failedTries(2);
     const res = await progress.submitPractice(USER, 'p1', WRONG);
-    expect(res).toMatchObject({ triesLeft: 1, mustRewatch: false });
+    expect(res).toMatchObject({ triesLeft: 1, mustRewatch: false, answersHidden: true });
+    expect(res.questions[0]).toMatchObject({
+      isCorrect: false,
+      correctAnswer: null,
+      explanation: null,
+    });
     expect(mock.lessonProgress.updateMany).not.toHaveBeenCalled();
   });
 
   it('the 3rd failed try sends the student back to the lesson with 3 new tries after it', async () => {
     failedTries(3);
     const res = await progress.submitPractice(USER, 'p1', WRONG);
-    expect(res).toMatchObject({ triesLeft: 3, mustRewatch: true });
+    expect(res).toMatchObject({ triesLeft: 3, mustRewatch: true, answersHidden: false });
+    expect(res.questions[0]!.correctAnswer).toEqual({ selectedOptionIds: ['o1'] });
     expect(mock.practiceAttempt.updateMany).toHaveBeenCalledWith({
       where: { userId: USER, practice: { lessonId: 'L1' }, passed: false, triesReset: false },
       data: { triesReset: true },
@@ -416,7 +422,7 @@ describe('3 tries, then a rewatch', () => {
   it('a passed practice can be repeated without limit', async () => {
     failedTries(5, 1);
     const res = await progress.submitPractice(USER, 'p1', WRONG);
-    expect(res).toMatchObject({ triesLeft: null, mustRewatch: false });
+    expect(res).toMatchObject({ triesLeft: null, mustRewatch: false, answersHidden: false });
   });
 
   it('failing a module test 3 times sends the student back to all its required lessons', async () => {
@@ -498,6 +504,7 @@ describe('practices', () => {
       expect.objectContaining({ questionId: 'q1', isCorrect: true, pointsAwarded: 1 }),
     ]);
     expect(res.attempt.percent).toBe(100);
+    expect(res.answersHidden).toBe(false);
     expect(res.questions[0]).toMatchObject({
       isCorrect: true,
       explanation: 'Because math',

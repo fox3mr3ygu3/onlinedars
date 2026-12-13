@@ -1183,7 +1183,8 @@
       "lessonCompleted": "Lesson completed!",
       "moduleTestCompleted": "Module test completed!",
       "rewatchLesson": "No tries left. Watch the lesson again, then retake the test.",
-      "rewatchModule": "No tries left. Watch the module's lessons again, then retake the test."
+      "rewatchModule": "No tries left. Watch the module's lessons again, then retake the test.",
+      "answersHidden": "You will see the correct answers when you pass or run out of tries."
     },
     "attempts": "Attempts: {count}",
     "noQuestions": "This practice set has no questions",

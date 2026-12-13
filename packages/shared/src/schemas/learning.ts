@@ -310,7 +310,8 @@ export interface GradedQuestion {
 
 export interface PracticeQuestionResult extends GradedQuestion {
   answer: QuestionAnswer | null;
-  correctAnswer: CorrectAnswer;
+  /** Null while the student can still try again (`answersHidden`). */
+  correctAnswer: CorrectAnswer | null;
   explanation: string | null;
 }
 
@@ -323,6 +324,8 @@ export interface PracticeResult {
   triesLeft: number | null;
   /** This was the last try: watch the lesson (or the module's lessons) again. */
   mustRewatch: boolean;
+  /** A failed try with tries left: correct answers and explanations are not sent yet. */
+  answersHidden: boolean;
   course: CourseProgress;
 }
 

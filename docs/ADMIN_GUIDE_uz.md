@@ -188,6 +188,7 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
 - **Modul yakunidagi test:** moduldagi majburiy darslardan keyin ochiladi. Darslar ketma-ket ochiladigan kursda keyingi modul shu testdan keyin ochiladi.
 - Testni o'chirib qo'ysangiz, savollar saqlanib qoladi, lekin talabalarga ko'rinmaydi.
 - **3 ta urinish** har bir majburiy amaliyot uchun alohida hisoblanadi. O'tilgan amaliyot o'tilgan bo'lib qoladi.
+- To'g'ri javoblar va izohlar talabaga testdan o'tganda yoki urinishlar tugaganda ko'rinadi.
 - Yoqilgan testda birorta ham savol qolmasa, u avtomatik o'chadi.
 
 ---

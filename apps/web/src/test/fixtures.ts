@@ -141,6 +141,7 @@ export const practiceResult: PracticeResult = {
   moduleTest: null,
   triesLeft: null,
   mustRewatch: false,
+  answersHidden: false,
   course: {
     completedLessons: 0,
     totalLessons: 3,

@@ -191,11 +191,15 @@ describe.skipIf(!hasDb)('optional tests e2e', () => {
       await watched(60);
       expect((await view(c)).lesson).toMatchObject({ materialViewed: true, isCompleted: false });
 
-      expect(await submit(test, 201)).toMatchObject({ triesLeft: 2, mustRewatch: false });
+      const first = await submit(test, 201);
+      expect(first).toMatchObject({ triesLeft: 2, mustRewatch: false, answersHidden: true });
+      expect(first.questions[0]).toMatchObject({ correctAnswer: null, explanation: null });
       expect((await call('student', 'get', `/me/practices/${test}`, 200)).triesLeft).toBe(2);
       // Two at once: the last tries are counted one after the other.
       const last = await Promise.all([submit(test, 201), submit(test, 201)]);
       expect(last.map((r) => r.mustRewatch).sort()).toEqual([false, true]);
+      const final = last.find((r) => r.mustRewatch);
+      expect(final.questions[0].correctAnswer.selectedOptionIds).toHaveLength(1);
 
       expect((await submit(test, 403)).code).toBe(ErrorCode.WATCH_LESSON_FIRST);
       const lesson = await call('student', 'get', `/me/lessons/${c}`, 200);
