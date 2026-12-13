@@ -55,7 +55,7 @@ test.describe('course builder @fullstack', () => {
         { name: '2. Asoslar.mp4', mimeType: 'video/mp4', buffer: MP4 },
         { name: '01 - Kirish.mp4', mimeType: 'video/mp4', buffer: MP4 },
       ]);
-    await expect(page.getByTestId('lesson-uploads')).toContainText('2 tadan 2 tasi tayyor');
+    await expect(rows.nth(0).getByTestId('lesson-uploads')).toContainText('2 tadan 2 tasi tayyor');
 
     const titles = async (moduleIndex: number) => {
       const list = await call(request, 'GET', `/admin/courses/${course.id}/modules`, { token });

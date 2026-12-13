@@ -5,24 +5,23 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { LessonUpload } from './useLessonUploads';
 
-/** Progress of the files being turned into lessons. */
+/** Progress of one module's files being turned into lessons. */
 export function UploadList({
   uploads,
-  active,
   onRetry,
   onClear,
 }: {
   uploads: LessonUpload[];
-  active: boolean;
   onRetry: (u: LessonUpload) => void;
   onClear: () => void;
 }) {
   const t = useTranslations('admin.modules.uploads');
   if (uploads.length === 0) return null;
+  const active = uploads.some((u) => u.status === 'waiting' || u.status === 'uploading');
   const done = uploads.filter((u) => u.status === 'done').length;
   return (
     <section
-      className="bg-card mb-4 grid gap-3 rounded-xl border p-4"
+      className="bg-muted/40 grid gap-3 rounded-xl border p-3 sm:p-4"
       data-testid="lesson-uploads"
       aria-label={t('title', { done, total: uploads.length })}
     >

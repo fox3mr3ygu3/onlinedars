@@ -207,6 +207,35 @@ describe('ProgramEditor', () => {
     expect(await screen.findByText('Dars yaratildi')).toBeInTheDocument();
   });
 
+  it('shows upload progress inside the module the files were added to', async () => {
+    const user = userEvent.setup();
+    let finish = (_: unknown) => {};
+    api.uploadVideo
+      .mockImplementationOnce(async (_f: File, onProgress: (p: number) => void) => {
+        onProgress(0.4);
+        return new Promise((resolve) => (finish = resolve));
+      })
+      .mockResolvedValue({ key: KEY, mimeType: 'video/mp4', sizeBytes: 8 });
+    renderAdmin(<ProgramEditor courseId="c1" />);
+    const [first, second] = await moduleRows();
+    fireEvent.drop(second!, { dataTransfer: dataTransfer([video('Kirish.mp4')]) });
+    expect(await within(second!).findByText('40%')).toBeInTheDocument();
+    expect(screen.getAllByTestId('lesson-uploads')).toHaveLength(1);
+
+    // Another module's files wait in that module; collapsing keeps the progress visible.
+    fireEvent.drop(first!, { dataTransfer: dataTransfer([video('Yakun.mp4')]) });
+    expect(within(first!).getByText('Yakun.mp4')).toBeInTheDocument();
+    expect(within(second!).queryByText('Yakun.mp4')).toBeNull();
+    await user.click(within(second!).getByRole('button', { name: /Ikkinchi/, expanded: true }));
+    expect(within(second!).getByText('40%')).toBeInTheDocument();
+
+    finish({ key: KEY, mimeType: 'video/mp4', sizeBytes: 8 });
+    expect(await within(first!).findByText('Dars yaratildi')).toBeInTheDocument();
+    await user.click(within(second!).getByRole('button', { name: "Ro'yxatni yashirish" }));
+    expect(within(second!).queryByTestId('lesson-uploads')).toBeNull();
+    expect(within(first!).getByTestId('lesson-uploads')).toBeInTheDocument();
+  });
+
   it('renames a lesson in place', async () => {
     const user = userEvent.setup();
     api.updateLesson.mockResolvedValue({});

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Pencil, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -166,12 +166,6 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
         }
       />
       <CourseTabs courseId={courseId} active="program" />
-      <UploadList
-        uploads={uploads.uploads}
-        active={uploads.active}
-        onRetry={uploads.retry}
-        onClear={uploads.clear}
-      />
       {modules.isPending ? (
         <LoadingState />
       ) : modules.error ? (
@@ -217,6 +211,13 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
                   }
                   onMoveLesson={move}
                   onFiles={(files) => uploads.add(m.id, files)}
+                  progress={
+                    <UploadList
+                      uploads={uploads.uploads.filter((u) => u.moduleId === m.id)}
+                      onRetry={uploads.retry}
+                      onClear={() => uploads.clear(m.id)}
+                    />
+                  }
                 />
               )}
             />
@@ -277,6 +278,7 @@ function ModuleRow({
   onReorderLessons,
   onMoveLesson,
   onFiles,
+  progress,
 }: {
   module: AdminModule;
   index: number;
@@ -288,6 +290,8 @@ function ModuleRow({
   onReorderLessons: (next: AdminLesson[]) => void;
   onMoveLesson: (lessonId: string, moduleId: string, index?: number) => void;
   onFiles: (files: File[]) => void;
+  /** Uploads into this module; stays visible while the module is collapsed. */
+  progress: ReactNode;
 }) {
   const t = useTranslations('admin');
   const [open, setOpen] = useState(true);
@@ -362,6 +366,7 @@ function ModuleRow({
           onConfirm={onDelete}
         />
       </div>
+      {!open && <div className="mt-3 empty:hidden">{progress}</div>}
       {open && (
         <div className="border-primary/15 mt-3 grid gap-3 border-l-2 pl-3 sm:ml-4 sm:pl-5">
           {lessons.length === 0 ? (
@@ -384,6 +389,7 @@ function ModuleRow({
               )}
             />
           )}
+          {progress}
           <div className="flex flex-wrap items-start gap-2">
             <QuickAdd
               label={t('lessons.quickAdd')}

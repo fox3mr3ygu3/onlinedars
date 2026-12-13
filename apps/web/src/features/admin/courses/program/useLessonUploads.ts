@@ -2,7 +2,7 @@
 
 import { type LessonMaterialInput, LessonMaterialType, UploadPurpose } from '@onlinedars/shared';
 import { useTranslations } from 'next-intl';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatBytes } from '@/features/lesson/content';
 import {
@@ -134,8 +134,11 @@ export function useLessonUploads({
     }
     if (accepted.length === 0) return;
     queue.current.push(...accepted);
-    // A finished batch makes room for the new one.
-    setUploads((list) => [...(list.every((u) => u.status === 'done') ? [] : list), ...accepted]);
+    // A module's finished batch makes room for its new one.
+    setUploads((list) => {
+      const finished = list.every((u) => u.moduleId !== moduleId || u.status === 'done');
+      return [...(finished ? list.filter((u) => u.moduleId !== moduleId) : list), ...accepted];
+    });
     void run();
   };
 
@@ -145,8 +148,9 @@ export function useLessonUploads({
     void run();
   };
 
-  const clear = useCallback(() => setUploads([]), []);
-  const active = uploads.some((u) => u.status === 'waiting' || u.status === 'uploading');
+  /** Hides the list of one module. */
+  const clear = (moduleId: string) =>
+    setUploads((list) => list.filter((u) => u.moduleId !== moduleId));
 
-  return { uploads, active, add, retry, clear };
+  return { uploads, add, retry, clear };
 }

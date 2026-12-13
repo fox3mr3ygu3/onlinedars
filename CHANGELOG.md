@@ -14,6 +14,10 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 - Course program: PDF, PowerPoint, Word, Excel, ZIP, text files and images dropped on a module become lessons, like videos.
 
+### Changed
+
+- Course program: upload progress is shown inside the module the files were added to, not at the top of the page.
+
 ### Fixed
 
 - Admin: uploading a course cover, teacher photo, certificate background, question image or lesson file no longer fails with "invalid data".
