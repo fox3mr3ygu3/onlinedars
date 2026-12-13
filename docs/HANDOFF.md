@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — chore/release-v1.3.0
+
+- Done: PR #47 (public/private courses, lesson file viewer) is merged; changelog for v1.3.0.
+- Tested the whole Office chain locally with the worker image built from `main` and a 768 MB limit:
+  admin upload -> Redis queue -> LibreOffice -> viewer took 1.7 s for a 12-slide .pptx; a damaged
+  .pptx shows the error with the download link; the viewer endpoints answer 401 without sign-in.
+- Deploy: migration `0007_course_visibility` (additive) and a larger worker image; no new env to set.
+  There is no staging server: merging to `main` only builds the images.
+- Next: merge the release PR, then with the user's explicit yes tag `v1.3.0` on `main` and approve
+  the `production` deployment. After it: open an uploaded .pptx as a student on the live site.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — feat/course-visibility-and-viewer
 
 - Done: (1) courses are PUBLIC or PRIVATE (admin form, list filter); students see public courses they
