@@ -119,14 +119,26 @@ describe('practice flow', () => {
     };
 
     it('shows how many tries are left', async () => {
-      await fail({ triesLeft: 2 });
+      await fail({
+        triesLeft: 2,
+        answersHidden: true,
+        questions: practiceResult.questions.map((q) => ({
+          ...q,
+          correctAnswer: null,
+          explanation: null,
+        })),
+      });
       expect(await screen.findByText('Qolgan urinishlar: 2')).toBeInTheDocument();
+      expect(screen.getByText(/To'g'ri javoblar testdan o'tganingizda/)).toBeInTheDocument();
+      expect(document.querySelector('[data-review]')).toBeNull();
       expect(screen.getByRole('button', { name: 'Qayta urinish' })).toBeInTheDocument();
     });
 
     it('after the last one the only way is back to the lesson; the result stays visible', async () => {
       await fail({ triesLeft: 3, mustRewatch: true });
       expect(await screen.findByText(/Darsni qayta ko'ring/)).toBeInTheDocument();
+      expect(screen.queryByText(/To'g'ri javoblar testdan o'tganingizda/)).toBeNull();
+      expect(document.querySelector('[data-review]')).not.toBeNull();
       expect(screen.queryByRole('button', { name: 'Qayta urinish' })).toBeNull();
       expect(api.practice).toHaveBeenCalledTimes(1);
     });

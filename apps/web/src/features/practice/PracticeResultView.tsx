@@ -1,7 +1,7 @@
 'use client';
 
 import type { PublicQuestion } from '@onlinedars/shared';
-import { CheckCircle2, Lightbulb, RotateCcw, Trophy, XCircle } from 'lucide-react';
+import { CheckCircle2, EyeOff, Lightbulb, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { PracticeResult } from '@/lib/api/learning-types';
@@ -10,7 +10,8 @@ import { Pill, ScoreCard } from '../cabinet/ui';
 import { emptyAnswer } from './answers';
 import { QuestionView } from './questions/QuestionView';
 
-/** Graded result: score, pass state, then every question with the correct answer and explanation. */
+/** Graded result: score, pass state, then every question with the correct
+ * answer and explanation (kept back by the server while the student can still try again). */
 export function PracticeResultView({
   result,
   questions,
@@ -58,6 +59,13 @@ export function PracticeResultView({
         ) : null}
       </ScoreCard>
 
+      {result.answersHidden ? (
+        <p className="bg-tint flex items-center gap-3 rounded-2xl border p-4">
+          <EyeOff className="text-primary size-5 shrink-0" aria-hidden="true" />
+          {t('answersHidden')}
+        </p>
+      ) : null}
+
       <ol className="space-y-4">
         {result.questions.map((r, i) => {
           const q = byId.get(r.questionId);
@@ -89,7 +97,7 @@ export function PracticeResultView({
                 value={r.answer ?? emptyAnswer(q.id)}
                 onChange={() => undefined}
                 disabled
-                review={r.correctAnswer}
+                review={r.correctAnswer ?? undefined}
               />
               {!r.answer ? <p className="text-muted-foreground text-sm">{t('noAnswer')}</p> : null}
               {r.explanation ? (

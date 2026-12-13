@@ -16,6 +16,7 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 - Course program: publish a lesson, or all lessons of a module, with a checkbox, without opening the lesson.
 
 - A test has 3 tries. A student who fails all 3 must watch the lesson again (for a module test: the lessons of the module) and then gets 3 new tries. Tests with a pass score of 0 % accept any submission, so they are not limited.
+- After a failed try students see which questions were wrong. The correct answers and explanations appear once they pass or run out of tries.
 - Minimum watch time: a lesson counts as watched after 75 % of its length (23 of 30 minutes). The lesson page shows the time left, and the test opens after it. Lessons without a length have no minimum.
 
 ### Changed

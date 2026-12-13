@@ -165,10 +165,13 @@ test.describe('optional tests @fullstack', () => {
       await page.getByLabel("Noto'g'ri", { exact: true }).check();
       await page.getByRole('button', { name: 'Javoblarni topshirish' }).click();
       if (left === 0) break;
+      await expect(page.getByText(/To'g'ri javoblar testdan o'tganingizda/)).toBeVisible();
+      await expect(page.locator('[data-review]')).toHaveCount(0);
       await expect(page.getByText(`Qolgan urinishlar: ${left}`)).toBeVisible();
       await page.getByRole('button', { name: 'Qayta urinish' }).click();
     }
     await expect(page.getByText(/Darsni qayta ko'ring/)).toBeVisible();
+    await expect(page.locator('[data-review="correct"]')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Qayta urinish' })).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Darsga qaytish' }).last().click();

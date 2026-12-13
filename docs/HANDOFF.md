@@ -9,6 +9,15 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — feat/hide-answers-until-done
+
+- Done: after a failed try with tries left, the API sends no correct answers or explanations
+  (`answersHidden`); they appear on a pass or after the last try. PR #52 is merged and on staging.
+- Tests: unit, API e2e, all Playwright specs; result screen checked at 375 px.
+- Deploy: no migration, no new env.
+- Next: set pass scores on older tests and lengths on lessons (admin), then a release PR.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — feat/test-tries-watch-time
 
 - Done: (1) tests have any size, the 4×6 rule is gone; (2) 3 tries per required practice, then the
@@ -18,7 +27,7 @@ Newest entry first. Each session adds one entry before ending, so work can conti
   checked at 375 and 1280 px.
 - Deploy: migration `0011_test_tries_watch_time` (additive). No new env. Run `pnpm db:migrate`.
 - Next: tests made before this have pass score 0, so the 3 tries start only after an admin sets a
-  pass score. Open question: a failed try still shows the correct answers.
+  pass score.
 - Blockers / questions: none.
 
 ## 2026-12-13 — coordinator — feat/optional-tests

@@ -1183,7 +1183,8 @@
       "lessonCompleted": "Dars tugatildi!",
       "moduleTestCompleted": "Modul testi tugatildi!",
       "rewatchLesson": "Urinishlar tugadi. Darsni qayta ko'ring va testni yana topshiring.",
-      "rewatchModule": "Urinishlar tugadi. Modul darslarini qayta ko'ring va testni yana topshiring."
+      "rewatchModule": "Urinishlar tugadi. Modul darslarini qayta ko'ring va testni yana topshiring.",
+      "answersHidden": "To'g'ri javoblar testdan o'tganingizda yoki urinishlar tugaganda ko'rinadi."
     },
     "attempts": "Urinishlar: {count}",
     "noQuestions": "Bu amaliyotda savollar yo'q",

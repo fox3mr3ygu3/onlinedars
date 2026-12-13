@@ -353,6 +353,7 @@ export const practiceResult = {
   course: progress(1, 3),
   triesLeft: null,
   mustRewatch: false,
+  answersHidden: false,
 };
 
 export const examConfig = {
