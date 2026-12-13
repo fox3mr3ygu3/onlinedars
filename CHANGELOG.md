@@ -10,6 +10,18 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- A test can be put at the end of a module. Students finish it to open the next module, and it counts towards the course progress and the final exam.
+- Course program: publish a lesson, or all lessons of a module, with a checkbox, without opening the lesson.
+
+### Changed
+
+- Tests are optional: a lesson can be published without one and is then completed by viewing it. A test still has 4 practices × 6 questions and can be switched on and off. Existing tests stay on.
+- A course can be published while some of its lessons are drafts. Students see only published lessons.
+- Lessons added to a published course do not lock anything a student has already opened or finished.
+- Deleting a question of a live test switches the test off instead of unpublishing the lesson.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

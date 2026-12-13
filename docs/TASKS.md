@@ -209,6 +209,9 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
 - [x] **UI refresh ("refreshed blue")** — added and done 2026-12-10 (not yet committed). Rules in
       `docs/DESIGN.md`; account bar order profile → panel → logout in all panels; course page
       progress + lesson states; no people/animal imagery.
+- [x] **Optional tests, module tests, publishing with a checkbox** — asked by the user 2026-12-13.
+      Migration `0010_optional_tests`; rules in `CLAUDE.md` (2, 4, 5) and `docs/DECISIONS.md`. Replaces
+      the 4×6 publish gate described in the phase tasks above.
 - [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
       `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 

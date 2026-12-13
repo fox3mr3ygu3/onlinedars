@@ -19,6 +19,7 @@ const dashboard = {
 const practice = (i: number) => ({
   id: `p${i}`,
   lessonId: 'l1',
+  moduleId: null,
   title: `Amaliyot ${i}`,
   description: null,
   position: i,
@@ -62,7 +63,7 @@ test.describe('admin panel @smoke', () => {
     await expect(page.getByRole('link', { name: "Kirish so'rovlari" }).last()).toBeVisible();
   });
 
-  test('practice editor: counters, add disabled at 4/4, publish disabled until 4×6', async ({
+  test('practice editor: counters, add disabled at 4/4, the test is off until 4×6', async ({
     page,
   }) => {
     const api = await mockApi(page, 'CONTENT_MANAGER');
@@ -71,8 +72,12 @@ test.describe('admin panel @smoke', () => {
     api.on('GET', '/admin/lessons/l1', lesson);
     api.on('GET', '/admin/lessons/l1/practices', () => practices);
     api.on('GET', '/admin/lessons/l1/completeness', () => ({
+      lessonId: 'l1',
+      moduleId: null,
+      testEnabled: false,
       practices: practices.length,
       required: 4,
+      questionsRequired: 6,
       questionsPerPractice: counts.map((questions, i) => ({ practiceId: `p${i + 1}`, questions })),
       ready: practices.length === 4 && counts.every((c) => c === 6),
     }));
@@ -85,19 +90,19 @@ test.describe('admin panel @smoke', () => {
 
     await page.goto('/admin/lessons/l1/practices');
     await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 3\/4/);
-    const publish = page.getByRole('button', { name: 'Darsni nashr qilish' });
-    await expect(publish).toBeDisabled();
+    const enable = page.getByRole('checkbox', { name: 'Talabalar uchun yoqilgan' });
+    await expect(enable).toBeDisabled();
 
     await page.getByRole('button', { name: "Amaliyot qo'shish" }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
     await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 4\/4/);
     await expect(page.getByRole('button', { name: "Amaliyot qo'shish" })).toBeDisabled();
     await expect(page.getByTestId('questions-counter-p4')).toHaveText(/Savollar 5\/6/);
-    await expect(publish).toBeDisabled();
+    await expect(enable).toBeDisabled();
 
     counts = [6, 6, 6, 6];
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Darsni nashr qilish' })).toBeEnabled();
+    await expect(enable).toBeEnabled();
   });
 
   test('access requests: approve, and reject only with a reason', async ({ page }) => {

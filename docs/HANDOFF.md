@@ -9,6 +9,20 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-13 — coordinator — feat/optional-tests
+
+- Done: (1) tests are optional and can sit after a lesson and/or at the end of a module
+  (`testEnabled`, `/admin/modules/:id/test`, `/cabinet/courses/:id/modules/:id/test`); (2) a course
+  is publishable while some lessons are drafts; (3) lessons and whole modules are published with a
+  checkbox in the program editor; (4) lessons can be added to a published course without re-locking
+  anything a student already opened.
+- Tests: unit, API e2e and all Playwright specs (new `acceptance/optional-tests.spec.ts`); checked
+  in a browser at 375 and 1280 px.
+- Deploy: migration `0010_optional_tests` (backfills `testEnabled`; tried on a copy of a dev
+  database). No new env. Run `pnpm db:migrate` locally. Rollback limits: `docs/DECISIONS.md`.
+- Next: merge, then a release PR and tag when the user wants it live.
+- Blockers / questions: none.
+
 ## 2026-12-13 — coordinator — chore/release-v1.4.0
 
 - Done: PR #49 (academy name and emblem, lesson files in the program, bulk lesson actions, stored

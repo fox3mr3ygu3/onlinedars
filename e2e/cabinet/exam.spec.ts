@@ -17,7 +17,7 @@ test.describe('final exam @smoke', () => {
     await page.goto('/cabinet/courses/c1/exam');
     await expect(page.getByTestId('exam-status')).toHaveAttribute('data-locked', 'true');
     await expect(
-      page.getByText("Imtihon barcha majburiy darslar tugagandan so'ng ochiladi"),
+      page.getByText("Imtihon barcha majburiy darslar va testlar tugagandan so'ng ochiladi"),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Imtihonni boshlash' })).toHaveCount(0);
   });

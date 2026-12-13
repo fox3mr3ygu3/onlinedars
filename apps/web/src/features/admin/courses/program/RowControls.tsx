@@ -1,6 +1,6 @@
 'use client';
 
-import { ListChecks, Pencil, Plus } from 'lucide-react';
+import { ListChecks, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -96,7 +96,7 @@ export function TestControl({
         title={t('edit')}
         className="hover:bg-accent hover:text-primary text-muted-foreground flex size-9 items-center justify-center rounded-r-xl border transition-colors"
       >
-        <Pencil className="size-4" aria-hidden />
+        <ListChecks className="size-4" aria-hidden />
       </Link>
     </span>
   );

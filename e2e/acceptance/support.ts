@@ -230,13 +230,17 @@ export async function createLesson(
   return lesson;
 }
 
+/** A test belongs to a lesson or to a module. */
+export type TestOwnerKind = 'lessons' | 'modules';
+
 export async function addPractice(
   request: APIRequestContext,
   token: string,
-  lessonId: string,
+  ownerId: string,
   n: number,
+  kind: TestOwnerKind = 'lessons',
 ) {
-  return call<{ id: string }>(request, 'POST', `/admin/lessons/${lessonId}/practices`, {
+  return call<{ id: string }>(request, 'POST', `/admin/${kind}/${ownerId}/practices`, {
     token,
     data: { title: `E2E amaliyot ${n}` },
     expect: 201,
@@ -256,17 +260,18 @@ export async function addQuestion(
   });
 }
 
-/** Fills a lesson up to exactly 4 practices × 6 questions (skips what already exists). */
-export async function completeLesson(
+/** Fills the test of a lesson (or module) up to exactly 4 practices × 6 questions (skips what already exists). */
+export async function completeTest(
   request: APIRequestContext,
   token: string,
-  lessonId: string,
+  ownerId: string,
+  kind: TestOwnerKind = 'lessons',
 ): Promise<string[]> {
   const practices = itemsOf<{ id: string }>(
-    await call(request, 'GET', `/admin/lessons/${lessonId}/practices`, { token }),
+    await call(request, 'GET', `/admin/${kind}/${ownerId}/practices`, { token }),
   );
   for (let p = practices.length; p < 4; p++) {
-    practices.push(await addPractice(request, token, lessonId, p + 1));
+    practices.push(await addPractice(request, token, ownerId, p + 1, kind));
   }
   for (const p of practices) {
     const qs = itemsOf<{ id: string }>(
@@ -277,7 +282,17 @@ export async function completeLesson(
   return practices.map((p) => p.id);
 }
 
-/** A published course with one module and one complete, published lesson. */
+/** Switches on the test of a lesson or module (it needs all its 4×6 questions). */
+export async function enableTest(
+  request: APIRequestContext,
+  token: string,
+  kind: TestOwnerKind,
+  id: string,
+): Promise<void> {
+  await call(request, 'POST', `/admin/${kind}/${id}/test`, { token, data: { enabled: true } });
+}
+
+/** A published course with one module and one published lesson that has a test. */
 export async function createPublishedCourse(
   request: APIRequestContext,
   token: string,
@@ -286,7 +301,8 @@ export async function createPublishedCourse(
   const course = await createCourse(request, token, input);
   const mod = await createModule(request, token, course.id);
   const lesson = await createLesson(request, token, mod.id);
-  await completeLesson(request, token, lesson.id);
+  await completeTest(request, token, lesson.id);
+  await enableTest(request, token, 'lessons', lesson.id);
   await call(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token });
   await call(request, 'POST', `/admin/courses/${course.id}/status`, {
     token,

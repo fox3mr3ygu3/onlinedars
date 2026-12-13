@@ -5,7 +5,7 @@ import {
   ADMIN,
   CONTENT_MANAGER,
   call,
-  completeLesson,
+  completeTest,
   createLesson,
   createModule,
   gotoReady,
@@ -18,8 +18,8 @@ import {
 
 /**
  * §13.3 create and edit a course in the admin UI against the real API, and §13.4 the 4×6 rule:
- * counters in the practice editor, publish disabled until complete, and the server rejecting a
- * 5th practice, a 7th question and publishing an incomplete lesson.
+ * counters in the practice editor, the test can't be switched on until complete, and the server
+ * rejecting a 5th practice, a 7th question and switching on an incomplete test.
  */
 test.describe('admin content @fullstack', () => {
   test.setTimeout(120_000);
@@ -56,7 +56,7 @@ test.describe('admin content @fullstack', () => {
     await expect(page.getByText(`${title} (tahrir)`).first()).toBeVisible();
   });
 
-  test('4×6 rule: counters, publish gate and server-side limits', async ({
+  test('4×6 rule: counters, the test switch and server-side limits', async ({
     page,
     context,
     baseURL,
@@ -78,10 +78,12 @@ test.describe('admin content @fullstack', () => {
       for (let q = 1; q <= (i === 2 ? 5 : 6); q++) await addQuestion(request, token, p.id, q);
     }
 
-    // The server refuses to publish an incomplete lesson.
-    const early = await raw(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token });
-    expect(early.status()).toBeGreaterThanOrEqual(400);
-    expect(early.status()).toBeLessThan(500);
+    // The server refuses to switch on an incomplete test.
+    const early = await raw(request, 'POST', `/admin/lessons/${lesson.id}/test`, {
+      token,
+      data: { enabled: true },
+    });
+    expect(early.status()).toBe(409);
 
     await signInBrowser(context, baseURL!, ADMIN);
     await gotoReady(page, `/admin/lessons/${lesson.id}/practices`);
@@ -89,11 +91,11 @@ test.describe('admin content @fullstack', () => {
     await expect(page.getByTestId(`questions-counter-${practices[2]!.id}`)).toHaveText(
       /Savollar 5\/6/,
     );
-    const publish = page.getByRole('button', { name: 'Darsni nashr qilish' });
-    await expect(publish).toBeDisabled();
+    const enable = page.getByRole('checkbox', { name: 'Talabalar uchun yoqilgan' });
+    await expect(enable).toBeDisabled();
 
     // Fill to exactly 4×6; the 5th practice and the 7th question are rejected by the API.
-    await completeLesson(request, token, lesson.id);
+    await completeTest(request, token, lesson.id);
     const all = itemsOf<{ id: string }>(
       await call(request, 'GET', `/admin/lessons/${lesson.id}/practices`, { token }),
     );
@@ -122,13 +124,14 @@ test.describe('admin content @fullstack', () => {
     await page.waitForLoadState('networkidle');
     await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 4\/4/);
     await expect(page.getByRole('button', { name: "Amaliyot qo'shish" })).toBeDisabled();
-    await expect(publish).toBeEnabled();
-    const published = page.waitForResponse(
-      (r) => r.url().endsWith(`/admin/lessons/${lesson.id}/publish`) && r.ok(),
+    await expect(enable).toBeEnabled();
+    const enabled = page.waitForResponse(
+      (r) => r.url().endsWith(`/admin/lessons/${lesson.id}/test`) && r.ok(),
     );
-    await publish.click();
-    await published;
+    await enable.click();
+    await enabled;
+    await expect(enable).toBeChecked();
     const after = await call(request, 'GET', `/admin/lessons/${lesson.id}`, { token });
-    expect(after.isPublished).toBe(true);
+    expect(after.testEnabled).toBe(true);
   });
 });

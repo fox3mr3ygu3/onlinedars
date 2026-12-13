@@ -85,7 +85,7 @@ On narrow screens (`compact`) the texts collapse to icons.
   card with "O'qishni davom ettirish".
 - **Program** (`course-program.tsx`): module cards with lesson count + time; per lesson the
   material types (Video / Matn / Rasm / Fayl, from the public outline's `materialTypes`) and
-  "4 ta mashq". Enrolled students also see a bar per module and lesson states:
+  "Test" when the lesson has one; a test at the end of a module is the last row of its card. Enrolled students also see a bar per module and lesson states:
   `completed` (green), `current` (blue, = `nextLessonId`), `locked` (grey + lock); open lessons
   link to the cabinet lesson. Data: the student's own `/me/courses/:id` (server decides locks).
 - **Side card** (`course-access-card.tsx`): coloured access banner (needs approval / pending /

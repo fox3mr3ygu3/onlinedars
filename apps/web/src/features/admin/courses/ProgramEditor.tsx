@@ -645,7 +645,7 @@ function LessonRow({
           checked={selected}
           onChange={onSelect}
         />
-        <div className="grid min-h-9 min-w-0 flex-1 content-center max-sm:min-h-16 max-sm:content-start">
+        <div className="grid min-h-9 min-w-0 flex-1 content-center max-sm:min-h-16">
           <Link
             href={`/admin/lessons/${l.id}`}
             draggable={false}
@@ -703,7 +703,7 @@ function LessonRow({
           {modules.length > 0 && (
             // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
             <NativeSelect
-              className="h-9 w-32 text-xs"
+              className="h-9 w-20 text-xs max-sm:flex-1 sm:w-32"
               aria-label={`${t('modules.moveTo')}: ${l.title}`}
               value=""
               onChange={(e) => onMove(e.target.value)}

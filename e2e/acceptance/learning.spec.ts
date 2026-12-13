@@ -6,7 +6,8 @@ import {
   createCourse,
   createLesson,
   createModule,
-  completeLesson,
+  completeTest,
+  enableTest,
   gotoReady,
   grantAccess,
   itemsOf,
@@ -44,7 +45,8 @@ test.describe('learning, exam and certificate @fullstack', () => {
     ];
     const practiceIds: string[][] = [];
     for (const l of lessons) {
-      practiceIds.push(await completeLesson(request, admin, l.id));
+      practiceIds.push(await completeTest(request, admin, l.id));
+      await enableTest(request, admin, 'lessons', l.id);
       await call(request, 'POST', `/admin/lessons/${l.id}/publish`, { token: admin });
     }
     await call(request, 'PUT', `/admin/courses/${course.id}/exam`, {
