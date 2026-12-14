@@ -4,6 +4,8 @@
 # same night. deploy (ssh-deploy) copies this script to /opt/onlinedars/scripts/.
 #
 # - Packs the volume into a compressed tar (read-only mount, the app keeps running).
+# - Leaves out `renditions/` (360p-1080p copies of lesson videos): they are large, and the worker
+#   makes them again when someone opens the video after a restore.
 # - Keeps the last $BACKUP_KEEP_DAYS days locally.
 # - Optionally copies it off-server with rclone ($BACKUP_REMOTE, e.g. "b2:onlinedars-backups").
 #
@@ -34,7 +36,7 @@ docker volume inspect "$VOLUME" >/dev/null 2>&1 || {
 
 log "Starting files backup -> ${BACKUP_DIR}/${NAME}"
 docker run --rm -v "${VOLUME}:/data:ro" -v "${BACKUP_DIR}:/out" alpine:3 \
-  sh -c "tar czf /out/${NAME}.partial -C /data . && mv /out/${NAME}.partial /out/${NAME}"
+  sh -c "tar czf /out/${NAME}.partial --exclude=./renditions -C /data . && mv /out/${NAME}.partial /out/${NAME}"
 
 # Sanity check: the archive must be readable.
 tar tzf "${BACKUP_DIR}/${NAME}" >/dev/null

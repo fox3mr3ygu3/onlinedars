@@ -29,6 +29,7 @@ describe('admin messages', () => {
       practices: 4,
       questions: 24,
       module: 'x',
+      field: 'x',
       count: 1,
       minutes: 23,
       tries: 3,

@@ -5,10 +5,8 @@ import { useTranslations } from 'next-intl';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { loadPdfjs, PDF_ASSETS } from '@/lib/pdfjs';
 
-type Pdfjs = typeof import('pdfjs-dist');
-
-const PDFJS = '/pdfjs';
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
 const DEFAULT_ZOOM = ZOOMS.indexOf(1);
 /** Widest a page gets at 100 %, so text lines stay readable on a large screen. */
@@ -16,25 +14,6 @@ const MAX_PAGE_WIDTH = 1000;
 const GAP = 12;
 /** Sharper than this costs a lot of memory on a phone and is hard to see. */
 const MAX_PIXEL_RATIO = 2;
-
-let library: Promise<Pdfjs> | null = null;
-
-/** pdf.js is served from /pdfjs (see next.config.ts) and only loaded when a file is opened. */
-function loadPdfjs(): Promise<Pdfjs> {
-  library ??= (
-    import(/* webpackIgnore: true */ `${PDFJS}/pdf.min.mjs` as string) as Promise<Pdfjs>
-  ).then(
-    (lib) => {
-      lib.GlobalWorkerOptions.workerSrc = `${PDFJS}/pdf.worker.min.mjs`;
-      return lib;
-    },
-    (e: unknown) => {
-      library = null; // offline for a moment: the next try loads it again
-      throw e;
-    },
-  );
-  return library;
-}
 
 /**
  * A PDF drawn page by page. Browsers can't be trusted to show one in a frame: phones download it
@@ -72,13 +51,7 @@ export function PdfPages({
       try {
         const lib = await loadPdfjs();
         if (stopped) return;
-        const task = lib.getDocument({
-          url,
-          cMapUrl: `${PDFJS}/cmaps/`,
-          cMapPacked: true,
-          standardFontDataUrl: `${PDFJS}/standard_fonts/`,
-          wasmUrl: `${PDFJS}/wasm/`,
-        });
+        const task = lib.getDocument({ url, ...PDF_ASSETS });
         destroy = () => task.destroy();
         const doc = await task.promise;
         const first = (await doc.getPage(1)).getViewport({ scale: 1 });

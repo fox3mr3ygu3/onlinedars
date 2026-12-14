@@ -14,6 +14,8 @@ import { AppConfig } from '../../config/app-config';
 import { parseEnv } from '../../config/env';
 import { MemoryStorageService } from '../files/storage/memory-storage.service';
 import type { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
+import type { VideoQualityQueue } from '../../jobs/video-quality.queue';
+import { renditionKeyFor } from '../files/storage/storage.service';
 import type { CourseStateService } from '../progress/course-state.service';
 import { createMockPrisma, type MockPrisma } from '../progress/testing/mock-prisma';
 import { MEDIA_PATH, mediaStreamUrl, toMaterialView, uploadKeyOf } from './media-url';
@@ -127,6 +129,7 @@ describe('MediaService (access check on every request)', () => {
   };
   let storage: MemoryStorageService;
   let previews: { request: ReturnType<typeof vi.fn> };
+  let qualities: { request: ReturnType<typeof vi.fn> };
   const student: AuthPrincipal = { id: 'u1', role: Role.STUDENT, sessionId: 's1' };
 
   const material = (over: Partial<{ isPreview: boolean; isPublished: boolean }> = {}) => ({
@@ -160,6 +163,7 @@ describe('MediaService (access check on every request)', () => {
     };
     storage = new MemoryStorageService();
     previews = { request: vi.fn(async () => DocumentState.PREPARING) };
+    qualities = { request: vi.fn(async () => DocumentState.PREPARING) };
     await storage.put(KEY, Buffer.from('0123456789'), 'video/mp4');
     svc = new MediaService(
       m.prisma,
@@ -168,6 +172,7 @@ describe('MediaService (access check on every request)', () => {
       state as unknown as CourseStateService,
       storage,
       previews as unknown as DocumentPreviewQueue,
+      qualities as unknown as VideoQualityQueue,
     );
     mock.lessonMaterial.findUnique.mockResolvedValue(material());
     mock.session.findUnique.mockResolvedValue(session());
@@ -179,6 +184,67 @@ describe('MediaService (access check on every request)', () => {
     expect(video).toEqual({ key: KEY, info: { size: 10, contentType: 'video/mp4' } });
     expect(state.assertEnrolled).toHaveBeenCalledWith('u1', 'c1');
     expect(state.assertLessonOpen).toHaveBeenCalledWith({}, 'l1');
+  });
+
+  describe('qualities', () => {
+    const COPY = renditionKeyFor(KEY, 480);
+    const asset = (change = {}) =>
+      mock.videoAsset.findUnique.mockResolvedValue({
+        videoKey: KEY,
+        sourceQuality: 720,
+        qualities: [480],
+        processedAt: new Date(),
+        ...change,
+      });
+
+    it('plays a copy that is ready, after the same access check', async () => {
+      asset();
+      await storage.put(COPY, Buffer.from('small'), 'video/mp4');
+      const { token } = await svc.issue(student);
+      expect(await svc.authorize(token, 'm1', '480')).toMatchObject({ key: COPY });
+      expect(state.assertLessonOpen).toHaveBeenCalled();
+      expect((await codeOf(svc.authorize(undefined, 'm1', '480'))).status).toBe(401);
+    });
+
+    it('404 for a copy that is still being written and for unknown sizes', async () => {
+      asset({ qualities: [] });
+      await storage.put(COPY, Buffer.from('half'), 'video/mp4');
+      const { token } = await svc.issue(student);
+      for (const q of ['480', '999', '../x', 'abc']) {
+        expect((await codeOf(svc.authorize(token, 'm1', q))).status).toBe(404);
+      }
+    });
+
+    it('lists what is ready; starts the work for a video uploaded earlier', async () => {
+      const { token } = await svc.issue(student);
+      expect(await svc.videoStatus(token, 'm1')).toEqual({
+        source: null,
+        qualities: [],
+        state: DocumentState.PREPARING,
+      });
+      expect(qualities.request).toHaveBeenCalledWith(KEY);
+      qualities.request.mockClear();
+      asset();
+      await storage.put(COPY, Buffer.from('small'), 'video/mp4');
+      expect(await svc.videoStatus(token, 'm1')).toEqual({
+        source: 720,
+        qualities: [480],
+        state: DocumentState.READY,
+      });
+      expect(qualities.request).not.toHaveBeenCalled();
+      expect((await codeOf(svc.videoStatus(undefined, 'm1'))).status).toBe(401);
+    });
+
+    it('makes lost copies again (they are not in the backups)', async () => {
+      asset();
+      const { token } = await svc.issue(student);
+      expect(await svc.videoStatus(token, 'm1')).toMatchObject({
+        qualities: [],
+        state: DocumentState.PREPARING,
+      });
+      expect(mock.videoAsset.deleteMany).toHaveBeenCalledWith({ where: { videoKey: KEY } });
+      expect(qualities.request).toHaveBeenCalledWith(KEY);
+    });
   });
 
   it('401 without a cookie, with garbage, or with an access token instead of a media token', async () => {

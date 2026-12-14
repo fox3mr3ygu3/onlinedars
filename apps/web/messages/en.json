@@ -798,6 +798,52 @@
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python programming basics",
         "certificateId": "OD-2026-000123"
+      },
+      "design": {
+        "file": "Certificate file (PDF)",
+        "fileHint": "Upload your finished design with empty space for the name, number and QR code. PDF (the first page is used), JPG or PNG.",
+        "chooseFile": "Upload PDF",
+        "replaceFile": "Upload another file",
+        "readingFile": "Preparing the file…",
+        "fileFailed": "The file could not be read. Upload a PDF without a password, a JPG or a PNG.",
+        "uniqueHint": "The platform creates the certificate number and QR code for each student. They never repeat, and the QR code opens the page that checks the certificate.",
+        "modePdf": "From a PDF",
+        "modeHtml": "HTML (for specialists)",
+        "mode": "Template type",
+        "place": "Place the fields",
+        "placeHint": "Drag a field with the mouse or a finger. Use the arrow keys for exact placement.",
+        "noFile": "Upload the certificate file to start",
+        "shown": "Fields on the certificate",
+        "alwaysShown": "Always printed",
+        "selected": "Selected field: {field}",
+        "size": "Text size (pt)",
+        "qrSize": "QR size (mm)",
+        "width": "Width (mm)",
+        "align": "Alignment",
+        "alignLeft": "Left",
+        "alignCenter": "Center",
+        "alignRight": "Right",
+        "bold": "Bold",
+        "uppercase": "UPPERCASE",
+        "color": "Color",
+        "font": "Font",
+        "fontSerif": "Times New Roman",
+        "fontSans": "Arial",
+        "fieldNames": {
+          "fullName": "Student name",
+          "courseTitle": "Course name",
+          "startDate": "Start date",
+          "issueDate": "Issue date",
+          "hours": "Hours",
+          "certificateId": "Certificate number",
+          "qrCode": "QR code"
+        },
+        "courses": "Courses that use it",
+        "coursesHint": "Ticked courses issue this certificate. The others use the default template. Certificates already issued do not change.",
+        "noCourses": "No courses yet",
+        "otherTemplate": "now: {name}",
+        "courseCount": "{count, plural, one {# course} other {# courses}}",
+        "usedBy": "Courses"
       }
     },
     "students": {
@@ -1026,7 +1072,11 @@
     "noBlanks": "The text has no blank marker such as '{{0}}'",
     "blankWithoutAnswer": "Enter an answer for every blank",
     "blankIndex": "The answer does not belong to an existing blank",
-    "video": "Upload the video again"
+    "video": "Upload the video again",
+    "certificateFile": "Upload the certificate file",
+    "certificateFields": "Name, certificate number and QR code are required",
+    "certificateQr": "The QR code must be at least 15 mm",
+    "certificateOutside": "A field is outside the page"
   },
   "errors": {
     "INTERNAL_ERROR": "Unexpected error. Please try again later.",
@@ -1132,7 +1182,23 @@
     "rewatchModule": "You have used all your tries in the module test. Watch this lesson again.",
     "rewatchLessons": "You have used all your tries. Watch these lessons again to get {tries} new ones:",
     "practicesLocked": "The test opens after you have watched the lesson",
-    "triesLeft": "Tries left: {count}"
+    "triesLeft": "Tries left: {count}",
+    "player": {
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "volume": "Volume",
+      "seek": "Video time",
+      "settings": "Settings",
+      "speed": "Speed",
+      "normal": "Normal",
+      "quality": "Quality",
+      "original": "Original",
+      "preparing": "Other qualities are being prepared",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    }
   },
   "practice": {
     "back": "Back to lesson",

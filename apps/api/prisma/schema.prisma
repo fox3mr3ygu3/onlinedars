@@ -326,6 +326,21 @@ model LessonMaterial {
   @@index([lessonId, position])
 }
 
+/// The sizes (360p, 480p, …) made from an uploaded lesson video. One row per stored file, so
+/// materials that share a file share its copies. Files: `renditions/<yyyy>/<mm>/<id>-<quality>.mp4`.
+model VideoAsset {
+  /// `LessonMaterial.videoKey`.
+  videoKey      String    @id
+  /// Quality of the uploaded file itself, e.g. 1080.
+  sourceQuality Int?
+  /// Copies that are ready to play.
+  qualities     Int[]     @default([])
+  /// Null while copies are still being made.
+  processedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
 /// Part of a lesson's test or of a module's test (exactly one owner, CHECK constraint).
 /// Admins decide how many there are; one without questions is not shown to students.
 model Practice {
@@ -550,6 +565,8 @@ model CertificateTemplate {
   name               String
   /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
   html               String
+  /// Positions of the fields on an uploaded PDF (CertificateLayout in packages/shared); `html` is built from it. Null: hand-written HTML.
+  layout             Json?
   backgroundImageUrl String?
   isDefault          Boolean  @default(false)
   createdAt          DateTime @default(now())

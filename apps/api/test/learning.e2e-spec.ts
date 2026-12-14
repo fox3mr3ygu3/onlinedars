@@ -9,6 +9,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
+  defaultCertificateFields,
   ErrorCode,
   ExamAttemptStatus,
   type QuestionAnswer,
@@ -23,7 +24,11 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 import { createUserAndLogin } from './users';
 import { CertificatePdfQueue, InlineCertificatePdfQueue } from '../src/jobs/certificate-pdf.queue';
-import { CertificatePdfService } from '../src/modules/certificates/certificate-pdf.service';
+import {
+  CertificatePdfService,
+  verifyUrlFor,
+} from '../src/modules/certificates/certificate-pdf.service';
+import { qrCodeDataUri } from '../src/modules/certificates/qr-code';
 import { PdfRenderer } from '../src/modules/certificates/pdf/pdf-renderer';
 import {
   CertificateStorage,
@@ -35,8 +40,14 @@ const RUN = `lrn${Date.now()}`;
 const email = (name: string) => `${name}.${RUN}@test.onlinedars.uz`;
 const PASSWORD = 'Parol12345!';
 
+/** HTML of the certificates made during the run. */
+const printed: string[] = [];
+const certificateUrl = (publicId: string) =>
+  verifyUrlFor(process.env.WEB_URL ?? 'http://localhost:3000', publicId);
+
 class FakePdf extends PdfRenderer {
-  async render(): Promise<Buffer> {
+  async render(html: string): Promise<Buffer> {
+    printed.push(html);
     return Buffer.from('%PDF-1.7 fake');
   }
 }
@@ -83,6 +94,8 @@ describe.skipIf(!hasDb)('learning e2e', () => {
   let http: ReturnType<typeof request>;
   const prisma = new PrismaClient();
   let courseId: string;
+  let templateId: string | undefined;
+  let seededTemplateId: string | null = null;
   const tokens: Record<'s1' | 's2' | 'admin', string> = { s1: '', s2: '', admin: '' };
   const ids: Record<'s1' | 's2', string> = { s1: '', s2: '' };
   const auth = (who: keyof typeof tokens) => ({ Authorization: `Bearer ${tokens[who]}` });
@@ -107,6 +120,7 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     const course = await prisma.course.findUnique({ where: { slug: DEMO_COURSE.slug } });
     if (!course) throw new Error('Demo course missing: run `pnpm db:seed` first');
     courseId = course.id;
+    seededTemplateId = course.certificateTemplateId;
 
     for (const who of ['s1', 's2', 'admin'] as const) {
       const body = await createUserAndLogin(app, http, prisma, {
@@ -128,6 +142,13 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     });
     const userIds = users.map((u) => u.id);
     await prisma.certificate.deleteMany({ where: { userId: { in: userIds } } });
+    if (templateId) {
+      await prisma.course.update({
+        where: { id: courseId },
+        data: { certificateTemplateId: seededTemplateId },
+      });
+      await prisma.certificateTemplate.delete({ where: { id: templateId } });
+    }
     await prisma.auditLog.deleteMany({ where: { actorId: { in: userIds } } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     await prisma.$disconnect();
@@ -289,6 +310,37 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     await http.get(`/api/v1/me/exam-attempts/${attemptId}`).set(auth('s2')).expect(404);
   });
 
+  it('an admin makes a template from a PDF and puts it on the course', async () => {
+    const page = { width: 297, height: 210 };
+    const body = {
+      name: `PDF ${RUN}`,
+      layout: { page, font: 'serif', fields: defaultCertificateFields(page) },
+      backgroundImageUrl: 'http://localhost/api/v1/files/2026/12/bg.jpg',
+      isDefault: false,
+      courseIds: [],
+    };
+    const url = '/api/v1/admin/certificate-templates';
+    await http.post(url).set(auth('s1')).send(body).expect(403);
+    const withoutQr = {
+      ...body,
+      layout: { ...body.layout, fields: body.layout.fields.filter((f) => f.key !== 'qrCode') },
+    };
+    await http.post(url).set(auth('admin')).send(withoutQr).expect(400);
+    const created = await http.post(url).set(auth('admin')).send(body).expect(201);
+    templateId = created.body.id;
+    expect(created.body).toMatchObject({ layout: body.layout, courseIds: [] });
+
+    const saved = await http
+      .put(`${url}/${templateId}`)
+      .set(auth('admin'))
+      .send({ ...body, courseIds: [courseId] })
+      .expect(200);
+    expect(saved.body).toMatchObject({ courseIds: [courseId], courseCount: 1 });
+    expect(saved.body.html).toContain('{{certificateId}}');
+    const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
+    expect(course.certificateTemplateId).toBe(templateId);
+  });
+
   let certificateId = '';
   let publicId = '';
 
@@ -320,6 +372,11 @@ describe.skipIf(!hasDb)('learning e2e', () => {
       .expect(409);
     expect(retake.body.code).toBe(ErrorCode.EXAM_ALREADY_PASSED);
     expect(await prisma.certificate.count({ where: { userId: ids.s1, courseId } })).toBe(1);
+    const certificate = await prisma.certificate.findUniqueOrThrow({ where: { publicId } });
+    expect(certificate.templateId).toBe(templateId);
+    // The number and the QR code of its check page are the student's own.
+    expect(printed.at(-1)).toContain(publicId);
+    expect(printed.at(-1)).toContain(qrCodeDataUri(certificateUrl(publicId)));
   });
 
   it('public verify works without auth; unknown IDs are 404', async () => {

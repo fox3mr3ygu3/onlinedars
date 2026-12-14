@@ -170,6 +170,12 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
   ko'rayotganini tekshiradi.
 - Talabaning kirishi bekor qilinsa yoki hisobi bloklansa, video 15 soniya ichida to'xtaydi.
 - **Bepul ko'rish** belgilangan darsning videosi hamma uchun ochiq.
+- **Sifat va tezlik.** Talaba video sifatini (360p, 480p, 720p, 1080p) va tezligini (0.5× dan 2×
+  gacha) o'zi tanlaydi. Yuklangan fayl sifatidan yuqori sifat bo'lmaydi. Kichik sifatlar yuklashdan
+  keyin fonda tayyorlanadi; uzun videoda bu ancha vaqt oladi, ungacha video asl sifatda ko'rinadi.
+  Ilgari yuklangan videolar uchun ular video birinchi marta ochilganda tayyorlana boshlaydi.
+- Video tez ko'rilsa ham, darsda bo'lish uchun talab qilingan vaqt (dars uzunligining 75 foizi) qisqarmaydi.
+- YouTube va Vimeo videolarida shu saytlarning o'z sozlamalari ishlaydi.
 - Ekrandan yozib olishni hech bir tizim to'liq to'xtata olmaydi.
 
 ---
@@ -247,9 +253,23 @@ Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 
 ## 11. Sertifikat shablonlari
 
-1. **Sertifikat shablonlari** → **Yangi shablon**.
-2. **Shablon nomi**, **HTML shablon**, **Fon rasmi**, kerak bo'lsa **Standart shablon**.
-3. HTML ichida quyidagi o'zgaruvchilardan foydalaning (ustiga bosib nusxa olish mumkin):
+1. **Sertifikat shablonlari** → **Yangi shablon** → **Shablon nomi**ni yozing.
+2. **PDF asosida** turida **PDF yuklash**ni bosing va tayyor dizaynni tanlang (PDF, JPG yoki PNG).
+   Dizaynda ism, raqam va QR kod uchun joy bo'sh bo'lsin. PDFning faqat birinchi sahifasi olinadi.
+3. Maydonlarni (ism, kurs nomi, sanalar, sertifikat raqami, QR kod) kerakli joyga suring. Tanlangan
+   maydonning o'lchami, shrifti, rangi va tekislanishini o'zgartirish mumkin.
+4. **Qaysi kurslar uchun** ro'yxatida shu sertifikatni beradigan kurslarni belgilang. Belgilanmagan
+   kurslar **Standart shablon**dan foydalanadi. Kursning o'zida (6-bo'lim) ham shablon tanlash mumkin.
+5. **Saqlash**ni bosing. Berib bo'lingan sertifikatlar o'zgarmaydi.
+
+**Sertifikat raqami va QR kodni platforma o'zi qo'yadi.** Ular har bir sertifikatda boshqacha va hech
+qachon takrorlanmaydi. QR kod shu sertifikatni tekshirish sahifasini ochadi. Talaba ismi, raqam va QR
+kodni shablondan olib tashlab bo'lmaydi.
+
+### HTML shablon (mutaxassislar uchun)
+
+**HTML (mutaxassislar uchun)** turida **HTML shablon** va **Fon rasmi** kiritiladi. HTML ichida quyidagi
+o'zgaruvchilardan foydalaning (ustiga bosib nusxa olish mumkin):
 
 | O'zgaruvchi              | Ma'nosi                              |
 | ------------------------ | ------------------------------------ |
@@ -260,9 +280,8 @@ Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 | `{{verifyUrl}}`          | Tekshirish havolasi (`/verify/{ID}`) |
 | `{{backgroundImageUrl}}` | Fon rasmi manzili                    |
 
-4. O'ngdagi **Jonli ko'rinish**da natijani darhol ko'rasiz. Majburiy o'zgaruvchi tushib qolsa,
-   ogohlantirish chiqadi.
-5. Shablonni kursga 6-bo'limdagi **Sertifikat shabloni** maydoni orqali biriktiring.
+O'ngdagi **Jonli ko'rinish**da natijani darhol ko'rasiz. Majburiy o'zgaruvchi tushib qolsa,
+ogohlantirish chiqadi.
 
 Har qanday odam sertifikat haqiqiyligini saytdagi `/verify/{sertifikat ID}` sahifasida tekshira oladi.
 

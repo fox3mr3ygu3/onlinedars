@@ -1,4 +1,4 @@
-import { ErrorCode } from '@onlinedars/shared';
+import { buildCertificateHtml, defaultCertificateFields, ErrorCode } from '@onlinedars/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
@@ -436,7 +436,8 @@ describe('CertificateTemplatesService', () => {
       isDefault: true,
       createdAt: now,
       updatedAt: now,
-      _count: { courses: 0 },
+      layout: null,
+      courses: [],
     });
     const svc = new CertificateTemplatesService(prisma, config);
     const t = await svc.create({ name: 'N', html: 'h', backgroundImageUrl: null, isDefault: true });
@@ -445,6 +446,51 @@ describe('CertificateTemplatesService', () => {
       data: { isDefault: false },
     });
     expect(t.isDefault).toBe(true);
+  });
+
+  it('builds the HTML from the layout and puts the template on the chosen courses', async () => {
+    const { mock, prisma } = createMockPrisma();
+    const page = { width: 210, height: 297 };
+    const layout = { page, font: 'serif' as const, fields: defaultCertificateFields(page) };
+    const row = {
+      id: 't1',
+      name: 'N',
+      html: 'old',
+      layout,
+      backgroundImageUrl: 'https://x.uz/a.jpg',
+      isDefault: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      courses: [{ id: 'c1' }, { id: 'c2' }],
+    };
+    mock.certificateTemplate.findUnique.mockResolvedValue(row);
+    mock.certificateTemplate.update.mockResolvedValue(row);
+    mock.course.findMany.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
+    const svc = new CertificateTemplatesService(prisma, config);
+    const input = {
+      name: 'N',
+      html: '<script>ignored</script>',
+      layout,
+      backgroundImageUrl: 'https://x.uz/a.jpg',
+      isDefault: false,
+      courseIds: ['c1', 'c2', 'c1'],
+    };
+    expect(await svc.update('t1', input)).toMatchObject({
+      courseCount: 2,
+      courseIds: ['c1', 'c2'],
+    });
+    const { data } = mock.certificateTemplate.update.mock.calls[0]![0];
+    expect(data.html).toBe(buildCertificateHtml(layout));
+    expect(data.courses).toEqual({ set: [{ id: 'c1' }, { id: 'c2' }] });
+
+    await svc.update('t1', { ...input, courseIds: undefined });
+    expect(mock.certificateTemplate.update.mock.calls[1]![0].data).not.toHaveProperty('courses');
+    mock.course.findMany.mockResolvedValue([{ id: 'c1' }]);
+    await expectCode(
+      svc.update('t1', { ...input, courseIds: ['c1', 'gone'] }),
+      ErrorCode.VALIDATION_FAILED,
+      400,
+    );
   });
 
   it('preview renders sample data', () => {

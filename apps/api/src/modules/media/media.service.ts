@@ -7,18 +7,26 @@ import {
   type DocumentStatus,
   ErrorCode,
   isOfficeFile,
+  isVideoQuality,
   LessonMaterialType,
   type Role,
   STAFF_ROLES,
+  type VideoStatus,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { hmacSha256 } from '../auth/crypto';
-import { type ObjectInfo, previewKeyFor, StorageService } from '../files/storage/storage.service';
+import {
+  type ObjectInfo,
+  previewKeyFor,
+  renditionKeyFor,
+  StorageService,
+} from '../files/storage/storage.service';
 import { isCatalogCourse } from '../courses/catalog-course';
 import { CourseStateService } from '../progress/course-state.service';
 import { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
+import { VideoQualityQueue } from '../../jobs/video-quality.queue';
 import { MEDIA_COOKIE_TTL_SECONDS, uploadKeyOf } from './media-url';
 
 interface MediaClaims {
@@ -68,6 +76,7 @@ export class MediaService {
     private readonly state: CourseStateService,
     private readonly storage: StorageService,
     private readonly previews: DocumentPreviewQueue,
+    private readonly videoQualities: VideoQualityQueue,
   ) {}
 
   /** A secret derived from the access-token secret, so a media token is never a valid access token. */
@@ -85,10 +94,50 @@ export class MediaService {
     return { token, expiresAt: new Date(Date.now() + MEDIA_COOKIE_TTL_SECONDS * 1000) };
   }
 
-  /** Throws 401/403/404 unless the bearer of `token` may watch the material's video now. */
-  async authorize(token: string | undefined, materialId: string): Promise<StoredMedia> {
-    const material = await this.openMaterial(token, materialId, (m) => Boolean(m.videoKey));
-    return this.withInfo(material.videoKey!);
+  /**
+   * Throws 401/403/404 unless the bearer of `token` may watch the material's video now. With
+   * `quality`, the copy of that size; 404 when there is none (yet).
+   */
+  async authorize(
+    token: string | undefined,
+    materialId: string,
+    quality?: string,
+  ): Promise<StoredMedia> {
+    const videoKey = await this.openVideo(token, materialId);
+    if (!quality) return this.withInfo(videoKey);
+    const q = Number(quality);
+    if (!isVideoQuality(q)) throw AppException.notFound();
+    const key = renditionKeyFor(videoKey, q);
+    // The row, not the storage, says when a copy is complete: the worker may still be writing it.
+    if (!this.infoCache.has(key)) {
+      const asset = await this.prisma.videoAsset.findUnique({ where: { videoKey } });
+      if (!asset?.qualities.includes(q)) throw AppException.notFound();
+    }
+    return this.withInfo(key);
+  }
+
+  /**
+   * The sizes a video can be played in. Copies of a video uploaded before this existed, or lost
+   * since (they are not in the backups), are made when someone first opens it.
+   */
+  async videoStatus(token: string | undefined, materialId: string): Promise<VideoStatus> {
+    const videoKey = await this.openVideo(token, materialId);
+    const asset = await this.prisma.videoAsset.findUnique({ where: { videoKey } });
+    const source = asset?.sourceQuality ?? null;
+    let qualities = asset?.qualities ?? [];
+    if (asset?.processedAt) {
+      const keys = qualities.filter(isVideoQuality).map((q) => renditionKeyFor(videoKey, q));
+      const found = await Promise.all(keys.map((key) => this.storage.stat(key)));
+      if (found.every(Boolean)) return { source, qualities, state: DocumentState.READY };
+      await this.prisma.videoAsset.deleteMany({ where: { videoKey } });
+      for (const key of keys) this.infoCache.delete(key);
+      qualities = [];
+    }
+    return { source, qualities, state: await this.videoQualities.request(videoKey) };
+  }
+
+  private async openVideo(token: string | undefined, materialId: string): Promise<string> {
+    return (await this.openMaterial(token, materialId, (m) => Boolean(m.videoKey))).videoKey!;
   }
 
   /**

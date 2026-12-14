@@ -1,6 +1,11 @@
 'use client';
 
-import { certificateTemplateInputSchema, certificateVerifyPath } from '@onlinedars/shared';
+import {
+  type CertificateLayout,
+  certificateTemplateInputSchema,
+  certificateVerifyPath,
+  defaultCertificateFields,
+} from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -10,6 +15,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { listCourses } from '@/lib/api/admin/content';
 import { certificateTemplatesApi } from '@/lib/api/admin/management';
 import type { AdminCertificateTemplate } from '@/lib/api/admin/types';
 import { ConfirmButton, FileUploadField } from '../common/controls';
@@ -22,6 +28,7 @@ import {
   ErrorState,
   Field,
   LoadingState,
+  NativeSelect,
   PageHeader,
   Section,
   TableWrap,
@@ -35,8 +42,16 @@ import {
   missingPlaceholders,
   renderCertificatePreview,
 } from './preview';
+import { CertificateDesigner } from './CertificateDesigner';
 
 const KEY = ['admin', 'certificate-templates'] as const;
+
+const A4 = { width: 297, height: 210 };
+const newLayout = (): CertificateLayout => ({
+  page: A4,
+  font: 'serif',
+  fields: defaultCertificateFields(A4),
+});
 
 export function CertificateTemplatesList() {
   const t = useTranslations('admin');
@@ -65,6 +80,7 @@ export function CertificateTemplatesList() {
           <thead>
             <tr>
               <th>{t('certificates.fields.name')}</th>
+              <th>{t('certificates.design.usedBy')}</th>
               <th>{t('courses.fields.updatedAt')}</th>
             </tr>
           </thead>
@@ -80,6 +96,7 @@ export function CertificateTemplatesList() {
                   </Link>{' '}
                   {tpl.isDefault && <Badge tone="success">{t('certificates.default')}</Badge>}
                 </td>
+                <td>{t('certificates.design.courseCount', { count: tpl.courseCount })}</td>
                 <td>{formatDate(tpl.updatedAt)}</td>
               </tr>
             ))}
@@ -124,6 +141,10 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [name, setName] = useState(template?.name ?? '');
+  // Templates written as HTML before stay so; new ones start from a PDF.
+  const [mode, setMode] = useState<'pdf' | 'html'>(template && !template.layout ? 'html' : 'pdf');
+  const [layout, setLayout] = useState<CertificateLayout>(template?.layout ?? newLayout);
+  const [courseIds, setCourseIds] = useState<string[]>(template?.courseIds ?? []);
   const [html, setHtml] = useState(template?.html ?? DEFAULT_CERTIFICATE_HTML);
   const [bg, setBg] = useState(template?.backgroundImageUrl ?? '');
   const [isDefault, setIsDefault] = useState(template?.isDefault ?? false);
@@ -155,7 +176,8 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   const save = async () => {
     const parsed = certificateTemplateInputSchema.safeParse({
       name: name.trim(),
-      html,
+      ...(mode === 'pdf' ? { layout } : { html, layout: null }),
+      courseIds,
       backgroundImageUrl: bg || null,
       isDefault,
     });
@@ -163,6 +185,7 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
       const e: Record<string, string> = {};
       for (const i of parsed.error.issues) e[String(i.path[0])] ??= i.message;
       setErrors(e);
+      toast.error(vmsg(parsed.error.issues[0]?.message) ?? t('common.invalid'));
       return;
     }
     setErrors({});
@@ -176,7 +199,8 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
         toast.success(t('certificates.created'));
         router.push(`/admin/certificates/${created.id}`);
       }
-      await qc.invalidateQueries({ queryKey: KEY });
+      // Courses show their template too.
+      await qc.invalidateQueries({ queryKey: ['admin'] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -184,80 +208,175 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
     }
   };
 
-  return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <Section>
-        <div className="grid gap-4">
-          <Field label={t('certificates.fields.name')} error={vmsg(errors.name)}>
-            {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
-          </Field>
-          <FileUploadField
-            label={t('certificates.fields.backgroundImage')}
-            image
-            value={bg}
-            onChange={(u) => setBg(u ?? '')}
-          />
-          <CheckboxField
-            label={t('certificates.fields.isDefault')}
-            checked={isDefault}
-            onChange={(e) => setIsDefault(e.target.checked)}
-          />
-          <div className="grid gap-1">
-            <p className="text-sm font-medium">{t('certificates.placeholders')}</p>
-            <p className="text-muted-foreground text-xs">{t('certificates.placeholdersHint')}</p>
-            <div className="flex flex-wrap gap-1">
-              {CERTIFICATE_PLACEHOLDERS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className="bg-muted hover:bg-accent rounded px-2 py-0.5 font-mono text-xs"
-                  onClick={() => void navigator.clipboard?.writeText(`{{${p}}}`)}
-                >
-                  {`{{${p}}}`}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Field label={t('certificates.fields.html')} error={vmsg(errors.html)}>
-            {(id) => (
-              <Textarea
-                id={id}
-                spellCheck={false}
-                className="min-h-96 font-mono text-xs"
-                value={html}
-                onChange={(e) => setHtml(e.target.value)}
-              />
-            )}
-          </Field>
-          {missing.length > 0 && (
-            <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
-              {t('certificates.missing', { list: missing.map((m) => `{{${m}}}`).join(', ') })}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            {template && (
-              <ConfirmButton
-                onConfirm={async () => {
-                  await certificateTemplatesApi.remove(template.id);
-                  await qc.invalidateQueries({ queryKey: KEY });
-                  router.push('/admin/certificates');
-                }}
-              >
-                {t('common.delete')}
-              </ConfirmButton>
-            )}
-            <Button onClick={save} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" aria-hidden />}
-              {t('common.save')}
-            </Button>
-          </div>
-        </div>
-      </Section>
-      <Section title={t('certificates.preview')} className="xl:sticky xl:top-6 xl:self-start">
-        {/* sandbox without allow-scripts: template HTML can't run JS in the admin's origin */}
-        <CertificatePreviewFrame title={t('certificates.preview')} html={preview} />
-      </Section>
+  const actions = (
+    <div className="flex flex-wrap justify-end gap-2">
+      {template && (
+        <ConfirmButton
+          onConfirm={async () => {
+            await certificateTemplatesApi.remove(template.id);
+            await qc.invalidateQueries({ queryKey: KEY });
+            router.push('/admin/certificates');
+          }}
+        >
+          {t('common.delete')}
+        </ConfirmButton>
+      )}
+      <Button onClick={save} disabled={busy}>
+        {busy && <Loader2 className="animate-spin" aria-hidden />}
+        {t('common.save')}
+      </Button>
     </div>
+  );
+
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 content-start gap-6">
+        <Section>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('certificates.fields.name')} error={vmsg(errors.name)}>
+              {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
+            </Field>
+            <Field label={t('certificates.design.mode')}>
+              {(id) => (
+                <NativeSelect
+                  id={id}
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as 'pdf' | 'html')}
+                >
+                  <option value="pdf">{t('certificates.design.modePdf')}</option>
+                  <option value="html">{t('certificates.design.modeHtml')}</option>
+                </NativeSelect>
+              )}
+            </Field>
+          </div>
+        </Section>
+        {mode === 'pdf' ? (
+          <CertificateDesigner
+            layout={layout}
+            background={bg}
+            sample={sample}
+            error={vmsg(errors.backgroundImageUrl ?? errors.layout)}
+            onChange={(next, background) => {
+              setLayout(next);
+              setBg(background);
+            }}
+          />
+        ) : (
+          <>
+            <Section>
+              <div className="grid gap-4">
+                <FileUploadField
+                  label={t('certificates.fields.backgroundImage')}
+                  image
+                  value={bg}
+                  onChange={(u) => setBg(u ?? '')}
+                />
+                <div className="grid gap-1">
+                  <p className="text-sm font-medium">{t('certificates.placeholders')}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {t('certificates.placeholdersHint')}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {CERTIFICATE_PLACEHOLDERS.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className="bg-muted hover:bg-accent rounded px-2 py-0.5 font-mono text-xs"
+                        onClick={() => void navigator.clipboard?.writeText(`{{${p}}}`)}
+                      >
+                        {`{{${p}}}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Field label={t('certificates.fields.html')} error={vmsg(errors.html)}>
+                  {(id) => (
+                    <Textarea
+                      id={id}
+                      spellCheck={false}
+                      className="min-h-96 font-mono text-xs"
+                      value={html}
+                      onChange={(e) => setHtml(e.target.value)}
+                    />
+                  )}
+                </Field>
+                {missing.length > 0 && (
+                  <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
+                    {t('certificates.missing', {
+                      list: missing.map((m) => `{{${m}}}`).join(', '),
+                    })}
+                  </p>
+                )}
+              </div>
+            </Section>
+            <Section title={t('certificates.preview')}>
+              <CertificatePreviewFrame title={t('certificates.preview')} html={preview} />
+            </Section>
+          </>
+        )}
+      </div>
+      <div className="grid content-start gap-6 xl:sticky xl:top-6 xl:self-start">
+        <Section title={t('certificates.design.courses')}>
+          <div className="grid gap-4">
+            <CoursePicker templateId={template?.id} value={courseIds} onChange={setCourseIds} />
+            <CheckboxField
+              label={t('certificates.fields.isDefault')}
+              checked={isDefault}
+              onChange={(e) => setIsDefault(e.target.checked)}
+            />
+          </div>
+        </Section>
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+/** Puts the template on courses without opening each course's settings. */
+function CoursePicker({
+  templateId,
+  value,
+  onChange,
+}: {
+  templateId: string | undefined;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const t = useTranslations('admin');
+  const courses = useQuery({
+    queryKey: ['admin', 'courses', 'certificate-picker'],
+    queryFn: () => listCourses({ pageSize: 100 }),
+  });
+  const templates = useQuery({ queryKey: KEY, queryFn: certificateTemplatesApi.list });
+  if (courses.isPending) return <LoadingState />;
+  if (courses.error) return <ErrorState error={courses.error} onRetry={() => courses.refetch()} />;
+  const otherTemplate = (id: string | null) =>
+    id && id !== templateId ? templates.data?.find((x) => x.id === id)?.name : undefined;
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="text-muted-foreground mb-3 text-sm">
+        {t('certificates.design.coursesHint')}
+      </legend>
+      {courses.data.items.length === 0 && (
+        <p className="text-sm">{t('certificates.design.noCourses')}</p>
+      )}
+      <div className="grid max-h-80 gap-2 overflow-y-auto">
+        {courses.data.items.map((c) => {
+          const other = otherTemplate(c.certificateTemplateId);
+          return (
+            <CheckboxField
+              key={c.id}
+              label={c.title}
+              hint={other && t('certificates.design.otherTemplate', { name: other })}
+              checked={value.includes(c.id)}
+              onChange={(e) =>
+                onChange(e.target.checked ? [...value, c.id] : value.filter((id) => id !== c.id))
+              }
+            />
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

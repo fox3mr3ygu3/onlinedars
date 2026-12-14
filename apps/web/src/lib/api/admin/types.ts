@@ -1,5 +1,6 @@
 import type {
   AdminStudentProfile,
+  CertificateTemplateItem,
   CourseLanguage,
   CourseLevel,
   CourseStatus,
@@ -223,14 +224,7 @@ export interface AdminExamConfig {
   attempts: number;
 }
 
-export interface AdminCertificateTemplate {
-  id: string;
-  name: string;
-  html: string;
-  backgroundImageUrl: string | null;
-  isDefault: boolean;
-  updatedAt?: string;
-}
+export type AdminCertificateTemplate = CertificateTemplateItem;
 
 // Response shapes owned by the API: use the shared types so the admin UI cannot drift from them.
 export type {

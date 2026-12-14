@@ -8,6 +8,7 @@ import { formatBytes, toEmbedUrl } from './content';
 import { DocumentViewer } from './DocumentViewer';
 import { ProtectedVideo } from './ProtectedVideo';
 import { RichText } from './RichText';
+import { VideoPlayer } from './VideoPlayer';
 
 function isSafeUrl(url: string | null): url is string {
   return !!url && /^https?:\/\//i.test(url);
@@ -95,9 +96,7 @@ export function LessonMaterial({
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             ) : (
-              <video src={m.videoUrl} controls preload="metadata" className="size-full">
-                {t('videoUnsupported')}
-              </video>
+              <VideoPlayer sources={[{ src: m.videoUrl, quality: null }]} title={m.title} />
             )}
           </div>
           {m.title ? (

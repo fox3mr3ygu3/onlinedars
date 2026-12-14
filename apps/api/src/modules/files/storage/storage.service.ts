@@ -6,7 +6,7 @@
  * Inject `StorageService`; never depend on a concrete driver.
  */
 import type { Readable } from 'node:stream';
-import { VIDEO_KEY_RE } from '@onlinedars/shared';
+import { VIDEO_KEY_RE, type VideoQuality } from '@onlinedars/shared';
 
 export interface StoredObject {
   body: Buffer;
@@ -60,9 +60,23 @@ export const PREVIEW_KEY_RE = /^previews\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.pdf$/;
 export const previewKeyFor = (uploadKey: string): string =>
   uploadKey.replace(/^uploads\//, 'previews/').replace(/\.[a-z0-9]+$/, '.pdf');
 
-/** Public uploads (`uploads/…`), private videos, previews or certificate PDFs; nothing else. */
+/** A smaller copy of a lesson video. Private, like the video: only read through GET /media/materials/:id. */
+export const RENDITION_KEY_RE =
+  /^renditions\/\d{4}\/\d{2}\/[a-z0-9]{16,64}-(360|480|720|1080)\.mp4$/;
+
+/** `videos/2026/12/x.webm`, 720 → `renditions/2026/12/x-720.mp4`. */
+export const renditionKeyFor = (videoKey: string, quality: VideoQuality): string =>
+  videoKey.replace(/^videos\//, 'renditions/').replace(/\.[a-z0-9]+$/, `-${quality}.mp4`);
+
+/** Public uploads (`uploads/…`), private videos and their copies, previews or certificate PDFs; nothing else. */
 export function assertValidKey(key: string): void {
-  const known = [STORAGE_KEY_RE, VIDEO_KEY_RE, PREVIEW_KEY_RE, CERTIFICATE_KEY_RE];
+  const known = [
+    STORAGE_KEY_RE,
+    VIDEO_KEY_RE,
+    RENDITION_KEY_RE,
+    PREVIEW_KEY_RE,
+    CERTIFICATE_KEY_RE,
+  ];
   if (!known.some((re) => re.test(key))) {
     throw new Error(`Invalid storage key: ${key}`);
   }

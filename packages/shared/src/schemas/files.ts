@@ -124,6 +124,32 @@ export const videoUploadQuerySchema = z.object({
  */
 export const VIDEO_KEY_RE = /^videos\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.(mp4|webm)$/;
 
+/** Smaller copies the server makes of an uploaded video, lowest first (H.264 mp4). */
+export const VIDEO_QUALITIES = [360, 480, 720, 1080] as const;
+export type VideoQuality = (typeof VIDEO_QUALITIES)[number];
+
+export function isVideoQuality(q: number): q is VideoQuality {
+  return (VIDEO_QUALITIES as readonly number[]).includes(q);
+}
+
+/**
+ * The "720p" style name of a picture size. Like on YouTube it follows the 16:9 frame the picture
+ * fits in, so 1920×800 (cinema) and 1080×1920 (phone) are both 1080p.
+ */
+export function videoQualityOf(width: number, height: number): number {
+  return Math.max(Math.min(width, height), Math.round((Math.max(width, height) * 9) / 16));
+}
+
+/** GET /media/materials/:id/video: which sizes of a lesson video can be played now. */
+export interface VideoStatus {
+  /** Quality of the uploaded file itself (the stream URL without `?q=`); null until measured. */
+  source: number | null;
+  /** Copies that are ready, lowest first: add `?q=<quality>` to the stream URL. */
+  qualities: number[];
+  /** PREPARING: more qualities will follow. FAILED: only the uploaded file can be played. */
+  state: DocumentState;
+}
+
 /**
  * MIME type by file extension, for every type an upload endpoint accepts. Browsers take
  * `File.type` from the OS, which may not know .pptx or may report .zip and .csv as something else.

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ErrorCode, MB } from '@onlinedars/shared';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VideoQualityQueue } from '../../jobs/video-quality.queue';
 import type { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
 import { errorOf } from '../courses/testing/prisma-mock';
 import { AppConfig } from '../../config/app-config';
@@ -31,7 +32,11 @@ describe('FilesService.upload', () => {
   beforeEach(() => {
     previews = { request: vi.fn(async () => 'PREPARING') };
     storage = new MemoryStorageService('http://api/files');
-    service = new FilesService(storage, previews as unknown as DocumentPreviewQueue);
+    service = new FilesService(
+      storage,
+      previews as unknown as DocumentPreviewQueue,
+      {} as VideoQualityQueue,
+    );
   });
 
   it('stores a valid image and returns {id, url}', async () => {

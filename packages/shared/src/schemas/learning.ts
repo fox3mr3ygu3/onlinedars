@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import type { CourseLanguage, ExamAttemptStatus, QuestionType } from '../enums';
+import type { CertificateLayout } from '../certificate-layout';
 import { MAX_WATCH_REPORT_SECONDS } from '../constants';
 import { fullNameSchema, passwordSchema } from './auth';
 import { idSchema, paginationQuerySchema } from './common';
@@ -413,9 +414,12 @@ export interface CertificateTemplateItem {
   id: string;
   name: string;
   html: string;
+  /** Null for a template written as HTML. */
+  layout: CertificateLayout | null;
   backgroundImageUrl: string | null;
   isDefault: boolean;
   courseCount: number;
+  courseIds: string[];
   createdAt: string;
   updatedAt: string;
 }
