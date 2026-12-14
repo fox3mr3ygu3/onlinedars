@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
 ### Added
 
 - Certificate templates from a PDF now have a form: the platform finds the texts of the PDF, and each field (name, course, dates, hours, number, QR code) is connected by clicking its text. The sample text disappears from the design and the field takes over its place, size, colour, alignment and the closest font. Matches are suggested in Uzbek, Russian and English.

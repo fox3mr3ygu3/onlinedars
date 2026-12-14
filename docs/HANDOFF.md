@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-14 — coordinator — chore/release-v1.7.0
+
+- Done: changelog for v1.7.0 (certificate templates from a PDF with a form, PR #59 is merged). The user
+  asked for the release.
+- Deploy: no migration, no new env. There is no staging server (`STAGING_HOST` is not set), so this
+  version was not tried on a server before.
+- Next: the user approves the `production` deployment of tag `v1.7.0`. After it: make a template from a
+  real PDF of the academy with no course ticked and "Standart shablon" off, look at it, then tick the
+  courses.
+- Blockers / questions: content managers see "Sertifikat shablonlari" in the menu, but the API allows
+  only ADMIN.
+
 ## 2026-12-14 — coordinator — feat/certificate-form-fields
 
 - Done (asked by the user): certificate templates from a PDF with a form. The PDF's texts are found and
