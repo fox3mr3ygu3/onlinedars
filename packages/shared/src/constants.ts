@@ -13,6 +13,8 @@ export const MAX_TEST_TRIES = 3;
 
 /** Share of a lesson's length a student has to spend on it before it counts as watched. */
 export const MIN_WATCH_RATIO = 0.75;
+/** Fastest speed of the video player. A video at this speed counts this much faster as watched. */
+export const MAX_PLAYBACK_SPEED = 2;
 /** Most seconds one watch report may add. */
 export const MAX_WATCH_REPORT_SECONDS = 300;
 

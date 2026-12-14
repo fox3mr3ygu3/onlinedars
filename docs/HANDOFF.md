@@ -22,7 +22,7 @@ Newest entry first. Each session adds one entry before ending, so work can conti
   extra disk and worker CPU.
 - Next: merge the PR and release, when the user says so. Then open the live videos once, so their
   copies are made.
-- Open question for the user: speed does not shorten the 75 % watch time. Keep it so?
+- Decided by the user: playback speed counts towards the 75 % watch time (up to 2×).
 - Local Redis: db 5 belongs to the `academy` worktree. Check `INFO keyspace` before taking a number.
 
 ## 2026-12-13 — coordinator — chore/release-v1.5.1

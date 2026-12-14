@@ -174,7 +174,8 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
   gacha) o'zi tanlaydi. Yuklangan fayl sifatidan yuqori sifat bo'lmaydi. Kichik sifatlar yuklashdan
   keyin fonda tayyorlanadi; uzun videoda bu ancha vaqt oladi, ungacha video asl sifatda ko'rinadi.
   Ilgari yuklangan videolar uchun ular video birinchi marta ochilganda tayyorlana boshlaydi.
-- Video tez ko'rilsa ham, darsda bo'lish uchun talab qilingan vaqt (dars uzunligining 75 foizi) qisqarmaydi.
+- Video tezroq ko'rilsa, darsning eng kam vaqti ham tezroq to'ladi: 2× tezlikda 23 daqiqa o'rniga 11,5
+  daqiqa yetadi. YouTube va Vimeo videolarida tezlik hisobga olinmaydi.
 - YouTube va Vimeo videolarida shu saytlarning o'z sozlamalari ishlaydi.
 - Ekrandan yozib olishni hech bir tizim to'liq to'xtata olmaydi.
 

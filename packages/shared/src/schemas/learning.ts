@@ -209,7 +209,8 @@ export interface LessonProgressState {
   requiredSeconds: number;
 }
 
-/** POST /me/lessons/:lessonId/watch: seconds the page was open since the last report. */
+/** POST /me/lessons/:lessonId/watch: lesson time since the last report:
+ * seconds the page was open, or at 2× twice the seconds a video played. */
 export const lessonWatchSchema = z.object({
   seconds: z.number().int().min(0).max(MAX_WATCH_REPORT_SECONDS),
 });

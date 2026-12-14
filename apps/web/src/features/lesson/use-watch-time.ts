@@ -1,4 +1,4 @@
-import { MAX_WATCH_REPORT_SECONDS } from '@onlinedars/shared';
+import { MAX_PLAYBACK_SPEED, MAX_WATCH_REPORT_SECONDS } from '@onlinedars/shared';
 import { useEffect, useState } from 'react';
 import { learningApi } from '@/lib/api/learning';
 
@@ -7,17 +7,19 @@ export const WATCH_REPORT_SECONDS = 20;
 /** A longer gap between two ticks means the computer slept or the browser froze the page. */
 const MAX_TICK_MS = 5_000;
 
-/** The student is on the page, or a video of the lesson plays while they look at another tab. */
-function isWatching(): boolean {
-  return (
-    document.visibilityState === 'visible' ||
-    [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended)
-  );
+/**
+ * How fast the lesson time runs now. 0: the student is in another tab and no video plays. 1: the
+ * page is open. A video played faster counts faster; a slow one counts like normal speed.
+ */
+function watchSpeed(): number {
+  const playing = [...document.querySelectorAll('video')].filter((v) => !v.paused && !v.ended);
+  if (playing.length === 0) return document.visibilityState === 'visible' ? 1 : 0;
+  return Math.min(MAX_PLAYBACK_SPEED, Math.max(1, ...playing.map((v) => v.playbackRate)));
 }
 
 /**
  * Counts the time the lesson is open and reports it. The server has the last word: it credits no
- * more than the time that really passed, so `isEnough` turns true only on its answer.
+ * more than the player's top speed allows, so `isEnough` turns true only on its answer.
  */
 export function useWatchTime(
   lessonId: string,
@@ -66,7 +68,7 @@ export function useWatchTime(
     let last = Date.now();
     const timer = setInterval(() => {
       const now = Date.now();
-      if (isWatching()) pendingMs += Math.min(now - last, MAX_TICK_MS);
+      pendingMs += Math.min(now - last, MAX_TICK_MS) * watchSpeed();
       last = now;
       const seconds = Math.floor(pendingMs / 1000);
       setPending(seconds);

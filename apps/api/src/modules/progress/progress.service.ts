@@ -1,5 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ErrorCode, MAX_TEST_TRIES, requiredWatchSeconds } from '@onlinedars/shared';
+import {
+  ErrorCode,
+  MAX_PLAYBACK_SPEED,
+  MAX_TEST_TRIES,
+  requiredWatchSeconds,
+} from '@onlinedars/shared';
 import type {
   LessonProgressState,
   LessonViewedResult,
@@ -276,9 +281,10 @@ export class ProgressService {
   }
 
   /**
-   * Adds the time the student's lesson page was open since its last report. The server credits no
-   * more than the time that really passed since then, so neither a script nor a second tab can
-   * make the clock run faster. The first report of a visit starts the clock.
+   * Adds the lesson time since the page's last report. The server credits no more than the time
+   * that really passed since then, or twice that in a lesson with a video, which can be played at
+   * 2×. So neither a script nor a second tab can make the clock run faster than the player does.
+   * The first report of a visit starts the clock.
    */
   async watch(userId: string, lessonId: string, seconds: number): Promise<LessonWatchResult> {
     const key = { userId_lessonId: { userId, lessonId } };
@@ -292,6 +298,7 @@ export class ProgressService {
             durationMinutes: true,
             isPublished: true,
             module: { select: { courseId: true } },
+            materials: { where: { type: 'VIDEO' }, select: { id: true }, take: 1 },
           },
         },
       },
@@ -312,9 +319,10 @@ export class ProgressService {
     if (!row.lesson.isPublished) throw AppException.notFound();
     await this.state.assertEnrolled(userId, row.lesson.module.courseId);
     const elapsedMs = Math.max(0, now.getTime() - row.lastWatchAt.getTime());
-    const credit = Math.min(seconds, Math.floor(elapsedMs / 1000));
+    const maxSpeed = row.lesson.materials.length > 0 ? MAX_PLAYBACK_SPEED : 1;
+    const credit = Math.min(seconds, Math.floor((elapsedMs * maxSpeed) / 1000));
     // The rest of a second counts next time, or every report would lose some time.
-    const carryMs = Math.min(999, elapsedMs - credit * 1000);
+    const carryMs = Math.min(999, elapsedMs - Math.ceil((credit * 1000) / maxSpeed));
     // Matching lastWatchAt: of two reports at the same moment only one is credited.
     const { count } = await this.prisma.lessonProgress.updateMany({
       where: { userId, lessonId, lastWatchAt: row.lastWatchAt },

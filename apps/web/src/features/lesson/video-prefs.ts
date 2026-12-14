@@ -1,5 +1,6 @@
 /** Speed and quality of the video player, and how they are remembered. */
 
+/** The fastest is `MAX_PLAYBACK_SPEED`: the server credits watch time up to it. */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 
 export interface VideoSource {
