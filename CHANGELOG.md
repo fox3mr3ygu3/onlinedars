@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added
 
 - Lesson videos have a quality menu (360p, 480p, 720p, 1080p, up to the quality of the uploaded file) and a speed menu (0.5× to 2×). The player remembers both. A video played faster also fills the lesson's minimum watch time faster (at 2×, twice as fast). The smaller copies are made in the background after an upload; for older videos, after they are first opened.
