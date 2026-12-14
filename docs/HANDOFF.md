@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-14 — coordinator — chore/release-v1.6.0
+
+- Done: changelog for v1.6.0 (video quality and speed, certificate templates from a PDF, speed counts
+  towards the watch time; PR #57 is merged). The user asked for the release.
+- Deploy: migration `0012_video_qualities_certificate_layout` runs by itself after the backup. No new env.
+  The worker image now has ffmpeg. Check the free disk space of the server first: video copies need room.
+- Next: the user approves the `production` deployment of tag `v1.6.0`. After it: open each older video
+  once so its copies are made, and check the countdown of a lesson at 2×.
+- Blockers / questions: none.
+
 ## 2026-12-14 — coordinator — feat/video-quality-certificate-pdf
 
 - Done (asked by the user): quality (360p–1080p) and speed (0.5×–2×) menus for uploaded lesson videos;
