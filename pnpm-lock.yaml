@@ -38,6 +38,33 @@ importers:
 
   apps/api:
     dependencies:
+      '@fontsource/arimo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/carlito':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cormorant-garamond':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/great-vibes':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/marck-script':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/montserrat':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/roboto':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/tinos':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@nestjs/common':
         specifier: ^11.1.6
         version: 11.2.11(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -168,6 +195,33 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/arimo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/carlito':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cormorant-garamond':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/great-vibes':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/marck-script':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/montserrat':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/roboto':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/tinos':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.9.2(@standard-schema/spec@1.1.0)(ajv@8.20.0)(effect@3.22.5)(react-hook-form@7.92.0(@types/react@19.2.18)(react@19.2.9))(zod@4.6.7)
@@ -208,7 +262,7 @@ importers:
         specifier: ^4.3.12
         version: 4.15.3(@types/react@19.2.18)(next@15.5.29(@babel/core@7.29.17)(@opentelemetry/api@1.9.1)(@playwright/test@1.56.1)(@types/node@22.20.5)(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(react@19.2.9)
       pdfjs-dist:
-        specifier: ^5
+        specifier: 5.7.284
         version: 5.7.284
       react:
         specifier: ~19.2.0
@@ -703,6 +757,33 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource/arimo@5.3.1':
+    resolution: {integrity: sha512-lmRWOGRXT8x7GdxZF0OGdxVNyRdwhXWn9ovwkW5qiFacvBSbNqOdvdyaZU7T4OtTNEBctjoowK49ZNoyqWsOMA==}
+
+  '@fontsource/carlito@5.3.1':
+    resolution: {integrity: sha512-mKfNBvuexGg2pQ67sQQf5TdlIk3K9+MoVh/p/6Rnp8h28tl/C/0FO8nDbfTEWRPnXy3wWXYZ2RTTgmZ4L/I4mQ==}
+
+  '@fontsource/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
+
+  '@fontsource/great-vibes@5.3.1':
+    resolution: {integrity: sha512-5EebbH7ArbGPjQUjbrJso1LmLyVC/ONpDKc3+C3GT3mfgfWfMu94KbuoyEcnbRCx2ti/LkksmSCHnri3ZhE27A==}
+
+  '@fontsource/marck-script@5.3.1':
+    resolution: {integrity: sha512-SjfxAE6wYSLUpckaW4TL4Hlun2/otkETz/7ej6gfiNSK2jv4D6q2ZQoIQmfnZt4kZEfYFDEsLKSO+qxqYpDovg==}
+
+  '@fontsource/montserrat@5.3.1':
+    resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
+
+  '@fontsource/playfair-display@5.3.1':
+    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
+
+  '@fontsource/roboto@5.3.1':
+    resolution: {integrity: sha512-tkzW42hwQnrcWdr3yjZldgTslD3z9l8z93BE478r/hAWTDKoq4fZR6tgAaGVheYH8j+M/ffa8R8iaDPsau2fyw==}
+
+  '@fontsource/tinos@5.3.1':
+    resolution: {integrity: sha512-bXnM8Sg4+g2ooAqgxq4MJOypjiYuI0vxNUFdw1pMXHDrAynqwDi+oaRRGDMbe0FidsGO51dg65LqhLXsNngdAA==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -5824,6 +5905,24 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource/arimo@5.3.1': {}
+
+  '@fontsource/carlito@5.3.1': {}
+
+  '@fontsource/cormorant-garamond@5.3.1': {}
+
+  '@fontsource/great-vibes@5.3.1': {}
+
+  '@fontsource/marck-script@5.3.1': {}
+
+  '@fontsource/montserrat@5.3.1': {}
+
+  '@fontsource/playfair-display@5.3.1': {}
+
+  '@fontsource/roboto@5.3.1': {}
+
+  '@fontsource/tinos@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 

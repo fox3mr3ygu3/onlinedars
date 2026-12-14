@@ -26,12 +26,16 @@ export async function drawPage(
   canvas: HTMLCanvasElement,
   scale: number,
   removed?: RemovedGlyphs,
+  isLayerVisible?: (group: unknown) => boolean,
 ): Promise<TextCollector> {
   const viewport = page.getViewport({ scale });
   canvas.width = Math.round(viewport.width);
   canvas.height = Math.round(viewport.height);
-  const text = new TextCollector(ops, page.getViewport({ scale: 1 }).transform as never, (id) =>
-    page.commonObjs.has(id) ? (page.commonObjs.get(id) as PdfFont) : null,
+  const text = new TextCollector(
+    ops,
+    page.getViewport({ scale: 1 }).transform as never,
+    (id) => (page.commonObjs.has(id) ? (page.commonObjs.get(id) as PdfFont) : null),
+    isLayerVisible,
   );
   let list: OperatorList | null = null;
   let done = -1;

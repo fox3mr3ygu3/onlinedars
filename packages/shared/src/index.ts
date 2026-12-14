@@ -4,4 +4,6 @@ export * from './errors';
 export * from './schemas';
 export * from './types';
 export * from './certificate-template';
+export * from './certificate-fit';
+export * from './certificate-fonts';
 export * from './certificate-layout';

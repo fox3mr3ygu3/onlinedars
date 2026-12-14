@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  type CertificateLayout,
-  certificateTemplateInputSchema,
-  certificateVerifyPath,
-  defaultCertificateFields,
-} from '@onlinedars/shared';
+import { certificateTemplateInputSchema, certificateVerifyPath } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -18,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { listCourses } from '@/lib/api/admin/content';
 import { certificateTemplatesApi } from '@/lib/api/admin/management';
 import type { AdminCertificateTemplate } from '@/lib/api/admin/types';
+import { cn } from '@/lib/utils';
 import { ConfirmButton, FileUploadField } from '../common/controls';
 import { formatDate } from '../common/format';
 import { useApiErrorMessage, useValidationMessage } from '../common/useApiErrorMessage';
@@ -43,15 +39,10 @@ import {
   renderCertificatePreview,
 } from './preview';
 import { CertificateDesigner } from './CertificateDesigner';
+import { layoutToSave, unfinishedRows } from './design';
+import { useCertificateDesign } from './useCertificateDesign';
 
 const KEY = ['admin', 'certificate-templates'] as const;
-
-const A4 = { width: 297, height: 210 };
-const newLayout = (): CertificateLayout => ({
-  page: A4,
-  font: 'serif',
-  fields: defaultCertificateFields(A4),
-});
 
 export function CertificateTemplatesList() {
   const t = useTranslations('admin');
@@ -143,7 +134,8 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   const [name, setName] = useState(template?.name ?? '');
   // Templates written as HTML before stay so; new ones start from a PDF.
   const [mode, setMode] = useState<'pdf' | 'html'>(template && !template.layout ? 'html' : 'pdf');
-  const [layout, setLayout] = useState<CertificateLayout>(template?.layout ?? newLayout);
+  const editor = useCertificateDesign(template);
+  const [showMissing, setShowMissing] = useState(false);
   const [courseIds, setCourseIds] = useState<string[]>(template?.courseIds ?? []);
   const [html, setHtml] = useState(template?.html ?? DEFAULT_CERTIFICATE_HTML);
   const [bg, setBg] = useState(template?.backgroundImageUrl ?? '');
@@ -173,24 +165,46 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   );
   const missing = missingPlaceholders(html);
 
+  const isPdf = mode === 'pdf';
+  const unfinished = isPdf && editor.background ? unfinishedRows(editor.design) : [];
+  const unfinishedNames = [
+    ...new Set(
+      unfinished.map((r) =>
+        r.key === 'text'
+          ? t('certificates.design.ownText')
+          : t(`certificates.design.fieldNames.${r.key}`),
+      ),
+    ),
+  ].join(', ');
+
+  const refuse = (issues: { path: PropertyKey[]; message: string }[]) => {
+    const e: Record<string, string> = {};
+    for (const i of issues) e[String(i.path[0])] ??= i.message;
+    setErrors(e);
+    toast.error(vmsg(issues[0]?.message) ?? t('common.invalid'));
+  };
+
   const save = async () => {
-    const parsed = certificateTemplateInputSchema.safeParse({
+    const input = {
       name: name.trim(),
-      ...(mode === 'pdf' ? { layout } : { html, layout: null }),
+      ...(isPdf ? { layout: layoutToSave(editor.design) } : { html, layout: null }),
       courseIds,
-      backgroundImageUrl: bg || null,
+      backgroundImageUrl: (isPdf ? editor.background : bg) || null,
       isDefault,
-    });
-    if (!parsed.success) {
-      const e: Record<string, string> = {};
-      for (const i of parsed.error.issues) e[String(i.path[0])] ??= i.message;
-      setErrors(e);
-      toast.error(vmsg(parsed.error.issues[0]?.message) ?? t('common.invalid'));
-      return;
-    }
+    };
+    setShowMissing(unfinished.length > 0);
+    let parsed = certificateTemplateInputSchema.safeParse(input);
+    if (!parsed.success) return refuse(parsed.error.issues);
+    if (unfinished.length > 0) return;
     setErrors({});
     setBusy(true);
     try {
+      if (isPdf) {
+        // The background is uploaded only now, without the texts the fields took the place of.
+        const design = await editor.upload();
+        parsed = certificateTemplateInputSchema.safeParse({ ...input, ...design });
+        if (!parsed.success) return refuse(parsed.error.issues);
+      }
       if (template) {
         await certificateTemplatesApi.update(template.id, parsed.data);
         toast.success(t('common.saved'));
@@ -229,7 +243,7 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
   );
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className={cn('grid gap-6', !isPdf && 'xl:grid-cols-[minmax(0,1fr)_22rem]')}>
       <div className="grid min-w-0 content-start gap-6">
         <Section>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -250,16 +264,17 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
             </Field>
           </div>
         </Section>
-        {mode === 'pdf' ? (
+        {isPdf ? (
           <CertificateDesigner
-            layout={layout}
-            background={bg}
+            design={editor.design}
+            background={editor.background}
+            source={editor.source}
+            isOpening={editor.isOpening}
             sample={sample}
-            error={vmsg(errors.backgroundImageUrl ?? errors.layout)}
-            onChange={(next, background) => {
-              setLayout(next);
-              setBg(background);
-            }}
+            error={editor.background ? undefined : vmsg(errors.backgroundImageUrl)}
+            showMissing={showMissing}
+            onDesign={editor.setDesign}
+            onFile={editor.readFile}
           />
         ) : (
           <>
@@ -329,6 +344,14 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
             </div>
           </div>
         </Section>
+        {unfinishedNames && (
+          <p
+            role={showMissing ? 'alert' : undefined}
+            className={cn('text-sm sm:text-right', showMissing && 'text-destructive')}
+          >
+            {t('certificates.design.missingFields', { list: unfinishedNames })}
+          </p>
+        )}
         {actions}
       </div>
     </div>

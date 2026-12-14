@@ -797,11 +797,13 @@
       "sample": {
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python dasturlash asoslari",
-        "certificateId": "OD-2026-000123"
+        "certificateId": "OD-2026-000123",
+        "longFullName": "Abdurahmonxo'jayeva Muhabbatxon Sayfiddinxo'ja qizi Nurmuhammadova-Abdullaxo'jayeva Gulchehraxon Tursunxo'ja G'aniyevna",
+        "longCourseTitle": "Tibbiyot muassasalarida yaxshi ishlab chiqarish va saqlash amaliyoti (GMP, GDP, GPN) bo'yicha malaka oshirish kursi: nazariya, amaliyot, hujjatlar yuritish va ichki nazorat"
       },
       "design": {
         "file": "Sertifikat fayli (PDF)",
-        "fileHint": "Tayyor dizaynni yuklang: ism, raqam va QR uchun joyi bo'sh bo'lsin. PDF (birinchi sahifasi olinadi), JPG yoki PNG.",
+        "fileHint": "Tayyor sertifikatni PDF qilib yuklang: namuna matnlari turaversin. Platforma matnlarni o'zi topadi. JPG yoki PNG ham bo'ladi, lekin undagi matnni bosib bo'lmaydi.",
         "chooseFile": "PDF yuklash",
         "replaceFile": "Boshqa fayl yuklash",
         "readingFile": "Fayl tayyorlanmoqda…",
@@ -810,12 +812,10 @@
         "modePdf": "PDF asosida",
         "modeHtml": "HTML (mutaxassislar uchun)",
         "mode": "Shablon turi",
-        "place": "Maydonlarni joylashtirish",
-        "placeHint": "Maydonni sichqoncha yoki barmoq bilan suring. Aniq joylash uchun strelka tugmalaridan foydalaning.",
+        "place": "Maydonlarni ulash",
+        "placeHint": "Maydonni tanlab, sertifikatdagi matnni bosing. Maydonni surish va burchagidan tortib kattalashtirish mumkin. Strelkalar suradi, Alt + strelka o'lchamini o'zgartiradi.",
         "noFile": "Boshlash uchun sertifikat faylini yuklang",
-        "shown": "Sertifikatda ko'rinadigan maydonlar",
         "alwaysShown": "Doim chiqadi",
-        "selected": "Tanlangan maydon: {field}",
         "size": "Harf o'lchami (pt)",
         "qrSize": "QR o'lchami (mm)",
         "width": "Kengligi (mm)",
@@ -827,8 +827,6 @@
         "uppercase": "BOSH HARFLAR",
         "color": "Rangi",
         "font": "Shrift",
-        "fontSerif": "Times New Roman",
-        "fontSans": "Arial",
         "fieldNames": {
           "fullName": "Talabaning ismi",
           "courseTitle": "Kurs nomi",
@@ -843,7 +841,61 @@
         "noCourses": "Hali kurs yo'q",
         "otherTemplate": "hozir: {name}",
         "courseCount": "{count, plural, other {# ta kurs}}",
-        "usedBy": "Kurslar"
+        "usedBy": "Kurslar",
+        "fileErrors": {
+          "size": "Fayl juda katta: PDF 20 MB dan oshmasin.",
+          "pages": "PDF juda ko'p sahifali. Faqat sertifikat sahifasi bor fayl yuklang."
+        },
+        "firstPageOnly": "Faylda bir nechta sahifa bor. Sertifikat uchun birinchi sahifasi olinadi.",
+        "noText": "Bu faylda bosiladigan matn yo'q: u skaner qilingan yoki matni shaklga aylantirilgan. Maydonlar joyini o'zingiz belgilang. Eski namuna matni rasmda qoladi, shuning uchun ism, kurs va raqam joyi bo'sh fayl yuklagan ma'qul.",
+        "openingFile": "Asl fayl ochilmoqda…",
+        "example": "namuna",
+        "switch": "{field}: sertifikatda chiqsin",
+        "placed": "Joylashgan",
+        "notPlaced": "Hali joylashmagan",
+        "choose": "Sertifikatdan tanlash",
+        "chooseOther": "Boshqa joyni tanlash",
+        "chooseFor": "{field}: sertifikatdan tanlash",
+        "cancelChoose": "Bekor qilish",
+        "suggestion": "Topildi: «{text}». Maydon shu yerga qo'yilsinmi?",
+        "useSuggestion": "Ha, shu yerga",
+        "choosing": {
+          "text": "«{field}» uchun sertifikatdagi matnni bosing",
+          "words": "«{field}» uchun bir yoki bir nechta so'zni bosing",
+          "area": "«{field}» uchun joyni sichqoncha yoki barmoq bilan belgilang"
+        },
+        "modes": {
+          "text": "Butun matn",
+          "words": "Alohida so'zlar",
+          "area": "Joyni belgilash"
+        },
+        "useWords": "{count, plural, other {Tanlangan # ta so'zni ulash}}",
+        "whichField": "«{text}» o'rniga qaysi maydon chiqsin?",
+        "pieceLabel": "Matn: {text}",
+        "areaLabel": "Maydon uchun joy: belgilang yoki Enter bosing",
+        "sample": "Namuna",
+        "sampleHint": "Faqat shu yerda ko'rinadi, haqiqiy sertifikatga chiqmaydi.",
+        "qrMade": "QR kodni platforma har bir sertifikat uchun o'zi yaratadi. Bu yerda faqat joyi va o'lchami tanlanadi.",
+        "numberMade": "Raqamni platforma har bir sertifikat uchun o'zi yaratadi. Ko'rinib turgani namuna: {example}",
+        "ownText": "O'z matningiz",
+        "ownTextName": "O'z matningiz {number}",
+        "ownTextHint": "Shu shablondagi barcha sertifikatlarda bir xil chiqadi, masalan direktor ismi yoki shahar.",
+        "ownTextEmpty": "Matn",
+        "addOwnText": "O'z matningizni qo'shish",
+        "removeOwnText": "{field}: o'chirish",
+        "more": "Ko'rinishi",
+        "height": "Balandligi (mm)",
+        "italic": "Kursiv",
+        "fontNoCyrillic": "Bu shriftda қ, ғ, ҳ harflari yo'q: ular boshqa shriftda chiqadi.",
+        "longText": "Uzun matn bilan tekshirish",
+        "longTextHint": "Juda uzun ism va kurs nomi qanday sig'ishini ko'rsatadi.",
+        "missingFields": "Saqlash uchun bularni tugating: {list}",
+        "warnings": {
+          "small": "Matn juda kichrayib ketdi ({size} pt). Maydonni kattalashtiring.",
+          "overlap": "Maydon boshqa matn ustiga tushgan. Uni suring yoki kichraytiring.",
+          "notPlaced": "Bu maydonni sertifikatga joylashtiring.",
+          "noText": "Matnni yozing."
+        }
       }
     },
     "students": {
@@ -1076,7 +1128,8 @@
     "certificateFile": "Sertifikat faylini yuklang",
     "certificateFields": "Ism, sertifikat raqami va QR kod majburiy",
     "certificateQr": "QR kod kamida 15 mm bo'lsin",
-    "certificateOutside": "Maydon sahifadan tashqariga chiqib ketgan"
+    "certificateOutside": "Maydon sahifadan tashqariga chiqib ketgan",
+    "certificateOwnText": "O'z matningizni yozing va sertifikatga joylashtiring"
   },
   "errors": {
     "INTERNAL_ERROR": "Kutilmagan xatolik. Birozdan so'ng qayta urinib ko'ring.",

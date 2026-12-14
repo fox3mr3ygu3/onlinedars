@@ -797,11 +797,13 @@
       "sample": {
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python programming basics",
-        "certificateId": "OD-2026-000123"
+        "certificateId": "OD-2026-000123",
+        "longFullName": "Abdurahmonxo'jayeva Muhabbatxon Sayfiddinxo'ja qizi Nurmuhammadova-Abdullaxo'jayeva Gulchehraxon Tursunxo'ja G'aniyevna",
+        "longCourseTitle": "Professional development course on good manufacturing and distribution practice (GMP, GDP, GPN) in medical institutions: theory, practice, documentation and internal control"
       },
       "design": {
         "file": "Certificate file (PDF)",
-        "fileHint": "Upload your finished design with empty space for the name, number and QR code. PDF (the first page is used), JPG or PNG.",
+        "fileHint": "Upload the finished certificate as a PDF and leave its sample texts in. The platform finds the texts itself. JPG or PNG works too, but text in a picture can't be clicked.",
         "chooseFile": "Upload PDF",
         "replaceFile": "Upload another file",
         "readingFile": "Preparing the file…",
@@ -810,12 +812,10 @@
         "modePdf": "From a PDF",
         "modeHtml": "HTML (for specialists)",
         "mode": "Template type",
-        "place": "Place the fields",
-        "placeHint": "Drag a field with the mouse or a finger. Use the arrow keys for exact placement.",
+        "place": "Connect the fields",
+        "placeHint": "Choose a field, then click its text on the certificate. A field can be moved, and resized by its corner. Arrow keys move it, Alt + arrow keys resize it.",
         "noFile": "Upload the certificate file to start",
-        "shown": "Fields on the certificate",
         "alwaysShown": "Always printed",
-        "selected": "Selected field: {field}",
         "size": "Text size (pt)",
         "qrSize": "QR size (mm)",
         "width": "Width (mm)",
@@ -827,8 +827,6 @@
         "uppercase": "UPPERCASE",
         "color": "Color",
         "font": "Font",
-        "fontSerif": "Times New Roman",
-        "fontSans": "Arial",
         "fieldNames": {
           "fullName": "Student name",
           "courseTitle": "Course name",
@@ -843,7 +841,61 @@
         "noCourses": "No courses yet",
         "otherTemplate": "now: {name}",
         "courseCount": "{count, plural, one {# course} other {# courses}}",
-        "usedBy": "Courses"
+        "usedBy": "Courses",
+        "fileErrors": {
+          "size": "The file is too large: a PDF can be up to 20 MB.",
+          "pages": "The PDF has too many pages. Upload a file with only the certificate page."
+        },
+        "firstPageOnly": "The file has several pages. The first one is used for the certificate.",
+        "noText": "This file has no text to click: it is a scan, or its text was saved as shapes. Mark the places for the fields yourself. The old sample text stays in the picture, so a file with empty places for the name, course and number works better.",
+        "openingFile": "Opening the original file…",
+        "example": "example",
+        "switch": "{field}: show on the certificate",
+        "placed": "Placed",
+        "notPlaced": "Not placed yet",
+        "choose": "Choose on certificate",
+        "chooseOther": "Choose another place",
+        "chooseFor": "{field}: choose on certificate",
+        "cancelChoose": "Cancel",
+        "suggestion": "Found: “{text}”. Put the field here?",
+        "useSuggestion": "Yes, here",
+        "choosing": {
+          "text": "Click the text for “{field}” on the certificate",
+          "words": "Click one or more words for “{field}”",
+          "area": "Drag over the place for “{field}” with the mouse or a finger"
+        },
+        "modes": {
+          "text": "Whole text",
+          "words": "Single words",
+          "area": "Mark an area"
+        },
+        "useWords": "{count, plural, one {Connect # word} other {Connect # words}}",
+        "whichField": "Which field should replace “{text}”?",
+        "pieceLabel": "Text: {text}",
+        "areaLabel": "Place for the field: drag, or press Enter",
+        "sample": "Sample",
+        "sampleHint": "Shown only here, never printed on a real certificate.",
+        "qrMade": "The platform makes the QR code for every certificate. Here you only choose its place and size.",
+        "numberMade": "The platform makes the number for every certificate. This one is an example: {example}",
+        "ownText": "Your own text",
+        "ownTextName": "Your own text {number}",
+        "ownTextHint": "Prints the same on every certificate of this template, for example the director's name or a city.",
+        "ownTextEmpty": "Text",
+        "addOwnText": "Add your own text",
+        "removeOwnText": "{field}: delete",
+        "more": "More",
+        "height": "Height (mm)",
+        "italic": "Italic",
+        "fontNoCyrillic": "This font has no қ, ғ, ҳ: they print in another font.",
+        "longText": "Check with long text",
+        "longTextHint": "Shows how a very long name and course name fit.",
+        "missingFields": "Finish these before saving: {list}",
+        "warnings": {
+          "small": "The text got too small ({size} pt). Make the field bigger.",
+          "overlap": "The field covers other text. Move it or make it smaller.",
+          "notPlaced": "Place this field on the certificate.",
+          "noText": "Type the text."
+        }
       }
     },
     "students": {
@@ -1076,7 +1128,8 @@
     "certificateFile": "Upload the certificate file",
     "certificateFields": "Name, certificate number and QR code are required",
     "certificateQr": "The QR code must be at least 15 mm",
-    "certificateOutside": "A field is outside the page"
+    "certificateOutside": "A field is outside the page",
+    "certificateOwnText": "Type your own text and place it on the certificate"
   },
   "errors": {
     "INTERNAL_ERROR": "Unexpected error. Please try again later.",

@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { closestCertificateFont } from './certificate-fonts';
 import {
   buildCertificateHtml,
+  CERTIFICATE_FONTS_SLOT,
   type CertificateField,
   type CertificateLayout,
   certificateLayoutSchema,
@@ -55,6 +58,114 @@ describe('certificate layout', () => {
       expect(html).toContain(`>{{${key}}}</div>`);
     }
     expect(html).not.toContain('{{hours}}');
+  });
+});
+
+describe('layouts saved before fields had boxes', () => {
+  it('give exactly the HTML they gave in v1.6.0', () => {
+    const all = [A4, { width: 210, height: 297 }].flatMap((page) =>
+      (['serif', 'sans'] as const).map((font) => {
+        const fields = defaultCertificateFields(page).map((f) =>
+          f.key === 'courseTitle' ? { ...f, uppercase: true, color: '#aa1122' } : f,
+        );
+        return buildCertificateHtml(certificateLayoutSchema.parse({ page, font, fields }));
+      }),
+    );
+    expect(createHash('sha256').update(all.join('\n')).digest('hex')).toBe(
+      '3947f86cc241d947341dc7c43227549d1be74a30c3b7930bf0fa718961bfca91',
+    );
+  });
+});
+
+describe('fields with a box, and own texts', () => {
+  const own = (change: Partial<CertificateField> = {}): CertificateField => ({
+    key: 'text',
+    id: 't1',
+    text: 'Toshkent',
+    x: 20,
+    y: 150,
+    width: 60,
+    height: 8,
+    fontSize: 12,
+    align: 'left',
+    bold: false,
+    uppercase: false,
+    color: '#111111',
+    ...change,
+  });
+  const parse = (...fields: CertificateField[]) =>
+    certificateLayoutSchema.parse(layout((f) => [...f, ...fields]));
+
+  it('puts the box, the font and the size to fit into the HTML', () => {
+    const html = buildCertificateHtml(
+      parse(own({ font: 'great-vibes', italic: true, height: 8, fontSize: 18 })),
+    );
+    expect(html).toContain('data-fit="18"');
+    expect(html).toContain("font-family:'Great Vibes'");
+    expect(html).toContain('height:8mm');
+    expect(html).toContain(CERTIFICATE_FONTS_SLOT);
+  });
+
+  it('several own texts print as typed, escaped and never as a placeholder', () => {
+    const html = buildCertificateHtml(
+      parse(
+        own({ text: '<script>alert(1)</script> & "x"' }),
+        own({ id: 't2', y: 170, text: '{{fullName}} {{ qrCode }}' }),
+      ),
+    );
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&#60;script&#62;alert(1)&#60;/script&#62; &#38; &#34;x&#34;');
+    // Only the real field is a placeholder.
+    expect(html.match(/\{\{\s*fullName\s*\}\}/g)).toHaveLength(1);
+    expect(html.match(/\{\{\s*qrCode\s*\}\}/g)).toHaveLength(1);
+    expect(html).toContain('&#123;&#123;fullName&#125;&#125;');
+  });
+
+  it('an own text needs words, an id of its own and a box', () => {
+    const errors = (f: CertificateField) => errorsOf(layout((fields) => [...fields, f]));
+    expect(errors(own())).toEqual([]);
+    expect(errors(own({ text: undefined }))).toContain('validation.certificateOwnText');
+    expect(errors(own({ text: '   ' }))).not.toEqual([]);
+    expect(errors(own({ id: undefined }))).toContain('validation.certificateOwnText');
+    expect(errors(own({ height: undefined }))).toContain('validation.certificateOwnText');
+    expect(errorsOf(layout((f) => [...f, own(), own()]))).toContain('validation.invalid');
+  });
+
+  it('a box must stay on the page', () => {
+    expect(errorsOf(layout((f) => [...f, own({ y: 205 })]))).toEqual([
+      'validation.certificateOutside',
+    ]);
+  });
+
+  it.each(['certificateId', 'qrCode', 'fullName'])(
+    'refuses a text for %s and drops any other value sent with it',
+    (key) => {
+      const withValue = (extra: object) =>
+        layout((f) => f.map((x) => (x.key === key ? { ...x, ...extra } : x)));
+      expect(errorsOf(withValue({ text: 'OD-MINE' }))).toContain('validation.invalid');
+      const parsed = certificateLayoutSchema.parse(
+        withValue({ value: 'OD-MINE', sample: 'OD-MINE' }),
+      );
+      expect(JSON.stringify(parsed)).not.toContain('OD-MINE');
+      expect(buildCertificateHtml(parsed)).not.toContain('OD-MINE');
+    },
+  );
+});
+
+describe('closest font', () => {
+  it.each([
+    ['TimesNewRomanPS-BoldMT', true, 'times'],
+    ['ArialMT', false, 'arial'],
+    ['Calibri', false, 'calibri'],
+    ['Montserrat-SemiBold', false, 'montserrat'],
+    ['GreatVibes-Regular', false, 'great-vibes'],
+    ['PlayfairDisplay-Bold', true, 'playfair'],
+    ['OpenSans', false, 'roboto'],
+    ['Cambria', false, 'times'],
+    ['ABCDEE', true, 'times'],
+    ['ABCDEE', false, 'arial'],
+  ])('%s (serif: %s) → %s', (name, isSerif, font) => {
+    expect(closestCertificateFont(name, isSerif)).toBe(font);
   });
 });
 

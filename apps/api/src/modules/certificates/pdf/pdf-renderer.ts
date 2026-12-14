@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { CERTIFICATE_FIT_SCRIPT } from '@onlinedars/shared';
 
 /** Renders an HTML document to a PDF. Abstract class = Nest DI token; tests provide a fake. */
 export abstract class PdfRenderer {
@@ -12,6 +13,7 @@ interface BrowserLike {
       html: string,
       opts: { waitUntil: 'networkidle0' | 'load'; timeout: number },
     ): Promise<void>;
+    evaluate(script: string): Promise<unknown>;
     pdf(opts: Record<string, unknown>): Promise<Uint8Array>;
     close(): Promise<void>;
   }>;
@@ -66,6 +68,8 @@ export class PuppeteerPdfRenderer extends PdfRenderer implements OnModuleDestroy
     const page = await browser.newPage();
     try {
       await page.setContent(html, { waitUntil: 'networkidle0', timeout: 30_000 });
+      // Fields with a box: the same fitting as in the admin's preview.
+      if (html.includes('data-fit=')) await page.evaluate(CERTIFICATE_FIT_SCRIPT);
       const pdf = await page.pdf({
         format: 'A4',
         landscape: true,
