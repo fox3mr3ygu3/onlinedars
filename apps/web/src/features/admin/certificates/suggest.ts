@@ -13,7 +13,7 @@ const DATE_LABEL =
 const HOURS_LABEL =
   /^(?:(?:academic |total |number of |credit )?hours?|duration|(?:akademik |jami )?soat(?:lar)?(?: ?(?:soni|hajmi))?|davomiyligi|(?:академ\S* |всего |количество |кол-во )?час(?:ы|ов|а)?|объ[её]м|соат(?:лар)?)$/iu;
 const NUMBER_LABEL =
-  /^(?:№|n[o°]|no|(?:certificate|serial|registration|reg|id|cert)\.? ?(?:number|no|id|№|#)?|(?:sertifikat |ro.?yxat |qayd )?(?:raqam|tartib)\S*(?: ?raqam\S*)?|(?:номер|рег\S* ?номер)(?: сертификата)?|сертификат ?№|(?:сертификат )?рақами?)$/iu;
+  /^(?:№|n[o°]\.?|(?:certificate|serial|registration|reg|id|cert)\.? ?(?:number|no|id|№|#)?|(?:sertifikat |ro.?yxat |qayd )?(?:raqam|tartib)\S*(?: ?raqam\S*)?|(?:номер|рег\S* ?номер)(?: сертификата)?|сертификат ?№|(?:сертификат )?рақами?)$/iu;
 const QR = /^(?:qr(?:[ -]?(?:code|kod|код))?)$/iu;
 
 const DATE_VALUE =
@@ -112,7 +112,9 @@ export function suggestFields(pieces: TextPiece[]): Suggestion[] {
     add('certificateId', valueOrLabel(label, NUMBER_VALUE));
   add(
     'certificateId',
-    matches(NUMBER_LABEL).find((p) => !/[:№]\s*$/.test(p.text) && clean(p.text).length > 8),
+    matches(NUMBER_LABEL).find(
+      (p) => /number|raqam|номер|рақам|\b(?:no|id)\b/iu.test(p.text) && clean(p.text).length > 8,
+    ),
   );
   return [...found].map(([key, piece]) => ({ key, piece }));
 }

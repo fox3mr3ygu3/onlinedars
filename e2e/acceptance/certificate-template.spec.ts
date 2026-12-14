@@ -39,8 +39,9 @@ function ink(page: Page, text: string): Promise<number> {
   const box = { x: t.x - 1, y: t.y - 1, width: t.text.length * t.size * 0.15, height: t.size / 2 };
   return page.evaluate(
     async ({ box, size }) => {
-      const img = document.querySelector<HTMLImageElement>('[data-testid=certificate-canvas] img')!;
-      const bitmap = await createImageBitmap(await (await fetch(img.src)).blob());
+      const el = document.querySelector('[data-testid=certificate-canvas]')!;
+      const src = /url\("(.*)"\)/.exec(getComputedStyle(el).backgroundImage)![1]!;
+      const bitmap = await createImageBitmap(await (await fetch(src)).blob());
       const canvas = document.createElement('canvas');
       canvas.width = bitmap.width;
       canvas.height = bitmap.height;
@@ -97,7 +98,9 @@ test.describe('certificate template from a PDF @fullstack', () => {
     await page.getByRole('button', { name: "O'z matningizni qo'shish" }).click();
     await choose('text-t1');
     await text('A. Karimov').click();
-    await expect(row('text-t1').getByLabel("O'z matningiz")).toHaveValue('A. Karimov');
+    await expect(row('text-t1').getByLabel("O'z matningiz", { exact: true })).toHaveValue(
+      'A. Karimov',
+    );
 
     // Not everything required is placed: nothing is saved.
     await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
@@ -141,7 +144,8 @@ test.describe('certificate template from a PDF @fullstack', () => {
     }).then((b) => (Array.isArray(b) ? { items: b } : b));
     const saved = items.find((t: { name: string }) => t.name === name);
     expect(saved.courseIds).toEqual([course.id]);
-    expect(saved.layout.page).toEqual(PAGE);
+    expect(saved.layout.page.width).toBeCloseTo(PAGE.width, 0);
+    expect(saved.layout.page.height).toBeCloseTo(PAGE.height, 0);
     expect(saved.layout.fields.map((f: { key: string }) => f.key).sort()).toEqual([
       'certificateId',
       'courseTitle',

@@ -147,6 +147,19 @@ describe('suggested fields', () => {
     });
   });
 
+  it.each(['CERTIFICATE', 'Certificate', 'СЕРТИФИКАТ', 'SERTIFIKAT'])(
+    'the title %s is not the number',
+    (title) => {
+      expect(found([title], ['No. 000123'])).toEqual({ certificateId: '000123' });
+      expect(found([title])).toEqual({});
+    },
+  );
+
+  it('a sample text for the number is found without a value', () => {
+    expect(found(['Certificate Number'])).toEqual({ certificateId: 'Certificate Number' });
+    expect(found(['Sertifikat raqami'])).toEqual({ certificateId: 'Sertifikat raqami' });
+  });
+
   it('ordinary sentences and years are left alone', () => {
     expect(
       found(

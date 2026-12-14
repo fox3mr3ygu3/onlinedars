@@ -797,7 +797,7 @@
       "sample": {
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python dasturlash asoslari",
-        "certificateId": "OD-2026-000123",
+        "certificateId": "OD-0000-0000-0000",
         "longFullName": "Abdurahmonxo'jayeva Muhabbatxon Sayfiddinxo'ja qizi Nurmuhammadova-Abdullaxo'jayeva Gulchehraxon Tursunxo'ja G'aniyevna",
         "longCourseTitle": "Tibbiyot muassasalarida yaxshi ishlab chiqarish va saqlash amaliyoti (GMP, GDP, GPN) bo'yicha malaka oshirish kursi: nazariya, amaliyot, hujjatlar yuritish va ichki nazorat"
       },
@@ -895,7 +895,8 @@
           "overlap": "Maydon boshqa matn ustiga tushgan. Uni suring yoki kichraytiring.",
           "notPlaced": "Bu maydonni sertifikatga joylashtiring.",
           "noText": "Matnni yozing."
-        }
+        },
+        "reopenFailed": "Asl faylni ochib bo'lmadi. Shablon ishlayveradi, lekin boshqa matnni tanlash uchun faylni qayta yuklang."
       }
     },
     "students": {

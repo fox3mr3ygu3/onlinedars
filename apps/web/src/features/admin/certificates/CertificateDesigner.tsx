@@ -290,6 +290,7 @@ export function CertificateDesigner({
           )}
           {source && source.pageCount > 1 && <Note>{t('firstPageOnly')}</Note>}
           {(isPicture || (source && pieces.length === 0)) && <Note>{t('noText')}</Note>}
+          {!source && !isOpening && design.layout.pdfUrl && <Note>{t('reopenFailed')}</Note>}
           <Note icon={ShieldCheck}>{t('uniqueHint')}</Note>
         </div>
       </Section>

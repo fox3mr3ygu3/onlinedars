@@ -225,6 +225,13 @@ describe('certificate editor', () => {
     expect(content.uploadFile).toHaveBeenCalledTimes(1);
   });
 
+  it('says so when the saved PDF can not be opened again', async () => {
+    api.get.mockResolvedValue({ ...template, layout: { ...template.layout, pdfUrl: PDF } });
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    expect(await screen.findByText(/Asl faylni ochib bo'lmadi/)).toBeInTheDocument();
+    expect(screen.getByTestId('certificate-canvas')).toBeInTheDocument();
+  });
+
   it('switching a field off gives its text back', async () => {
     renderWithProviders(<CertificateTemplateEditor />);
     await upload();
