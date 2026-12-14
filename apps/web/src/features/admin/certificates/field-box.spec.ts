@@ -87,7 +87,9 @@ describe('a field in place of a text', () => {
     for (const p of [name, course, date]) {
       const f = make('fullName', p);
       const middle = f.y + f.height! / 2;
-      expect(middle + baselineOffset(f.font!, f.fontSize)).toBeCloseTo(p.baseline, 0);
+      expect(Math.abs(middle + baselineOffset(f.font!, f.fontSize) - p.baseline)).toBeLessThan(
+        0.11,
+      );
     }
   });
 

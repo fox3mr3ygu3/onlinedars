@@ -21,10 +21,20 @@ export const round = (n: number) => Math.round(n * 10) / 10;
 const clamp = (n: number, min: number, max: number) =>
   Math.min(Math.max(n, min), Math.max(min, max));
 
-/** From the middle of a line of text down to its baseline, in mm. */
+const PX_TO_PT = 72 / 96;
+/**
+ * From the middle of a line of text down to its baseline, in mm, the way Chrome lays it out: the
+ * font's ascent and descent and the space above the line are whole pixels. Without this, a date
+ * stands visibly higher than the label before it.
+ */
 export function baselineOffset(font: CertificateFontId, sizePt: number): number {
   const { ascent, descent } = CERTIFICATE_FONT_LIST[font];
-  return ((ascent - descent) / 2) * sizePt * PT_TO_MM;
+  const px = sizePt / PX_TO_PT;
+  const line = px * CERTIFICATE_LINE_HEIGHT;
+  const up = Math.round(ascent * px);
+  const down = Math.round(descent * px);
+  const baseline = Math.floor((line - up - down) / 2) + up;
+  return (baseline - line / 2) * PX_TO_PT * PT_TO_MM;
 }
 
 export function boxOf(f: CertificateField): Box {

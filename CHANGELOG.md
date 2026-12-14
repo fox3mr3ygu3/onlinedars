@@ -10,6 +10,17 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Certificate templates from a PDF now have a form: the platform finds the texts of the PDF, and each field (name, course, dates, hours, number, QR code) is connected by clicking its text. The sample text disappears from the design and the field takes over its place, size, colour, alignment and the closest font. Matches are suggested in Uzbek, Russian and English.
+- Own texts on a certificate template, such as the director's name or a city: typed once, printed on every certificate of the template.
+- Every certificate field has a box. A long name or course name goes to a second line, then gets smaller, and never covers other text. The editor has a "long text" check and warns when text gets too small or covers something.
+- Nine certificate fonts, including handwriting ones.
+
+### Changed
+
+- A certificate template can't be saved while the name, the number or the QR code has no place; the page says which one is missing. Templates made before keep printing exactly as they did.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added

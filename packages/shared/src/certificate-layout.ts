@@ -165,6 +165,13 @@ export function defaultCertificateFields(page: CertificateLayout['page']): Certi
   ];
 }
 
+/** Fields that may use more than one line. */
+const CERTIFICATE_LONG_FIELDS: CertificateField['key'][] = [
+  'fullName',
+  'courseTitle',
+  CERTIFICATE_OWN_TEXT,
+];
+
 /** Inline style of a field with a box; the editor's preview uses the same one. */
 export function certificateBoxStyle(f: CertificateField, font: CertificateLayout['font']) {
   return {
@@ -179,6 +186,8 @@ export function certificateBoxStyle(f: CertificateField, font: CertificateLayout
     'font-weight': String(f.bold ? 700 : 400),
     'font-style': f.italic ? 'italic' : 'normal',
     'text-transform': f.uppercase ? 'uppercase' : 'none',
+    // A number or a date never breaks at its hyphens: it gets smaller instead.
+    'white-space': CERTIFICATE_LONG_FIELDS.includes(f.key) ? 'normal' : 'nowrap',
   } as const;
 }
 

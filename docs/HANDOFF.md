@@ -9,6 +9,21 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-14 — coordinator — feat/certificate-form-fields
+
+- Done (asked by the user): certificate templates from a PDF with a form. The PDF's texts are found and
+  clickable, each field is connected by a click, the sample text leaves the design, own texts, boxes
+  that fit long text, suggestions in uz/ru/en, saving blocked while a required field has no place.
+  Why and how: `docs/DECISIONS.md` (2026-12-14); for admins: `docs/ADMIN_GUIDE_uz.md`, section 11.
+- Tests: unit, API e2e (also: two certificates of one template have their own number and QR code),
+  Playwright `e2e/acceptance/certificate-template.spec.ts`. Looked at PDFs from the worker image:
+  landscape, portrait, a 120-character name, a very long course name, Uzbek Cyrillic.
+- Deploy: no migration, no new env. Nine `@fontsource` packages in web and api.
+- Next: the user merges and releases when they say so. Try a real certificate PDF of the academy: only
+  self-made samples were used so far.
+- Questions: content managers see "Sertifikat shablonlari" in the menu, but the API allows only ADMIN.
+  Hide the menu item, or allow them?
+
 ## 2026-12-14 — coordinator — chore/release-v1.6.0
 
 - Done: changelog for v1.6.0 (video quality and speed, certificate templates from a PDF, speed counts

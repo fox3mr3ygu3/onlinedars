@@ -255,17 +255,43 @@ Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 ## 11. Sertifikat shablonlari
 
 1. **Sertifikat shablonlari** → **Yangi shablon** → **Shablon nomi**ni yozing.
-2. **PDF asosida** turida **PDF yuklash**ni bosing va tayyor dizaynni tanlang (PDF, JPG yoki PNG).
-   Dizaynda ism, raqam va QR kod uchun joy bo'sh bo'lsin. PDFning faqat birinchi sahifasi olinadi.
-3. Maydonlarni (ism, kurs nomi, sanalar, sertifikat raqami, QR kod) kerakli joyga suring. Tanlangan
-   maydonning o'lchami, shrifti, rangi va tekislanishini o'zgartirish mumkin.
-4. **Qaysi kurslar uchun** ro'yxatida shu sertifikatni beradigan kurslarni belgilang. Belgilanmagan
+2. **PDF asosida** turida **PDF yuklash**ni bosing va tayyor sertifikatni tanlang. Namuna matnlari
+   («Ism Familiya», «Kurs nomi», «01.01.2026») o'z joyida **turaversin**: platforma ularni topadi.
+   PDF 20 MB gacha bo'lsin; faqat birinchi sahifasi olinadi.
+3. Platforma mos matnni topsa, maydon yonida «Topildi: …» deb taklif qiladi. To'g'ri bo'lsa, **Ha, shu
+   yerga**ni bosing. Siz tasdiqlamaguningizcha hech narsa almashtirilmaydi.
+4. Taklif bo'lmasa yoki noto'g'ri bo'lsa: **Sertifikatdan tanlash** → sertifikatdagi matnni bosing.
+   Namuna matni yo'qoladi va o'rniga maydon o'sha o'lcham, rang va tekislanish bilan, eng yaqin
+   shriftda chiqadi.
+   - Matnning bir qismi kerak bo'lsa yoki matn bo'laklarga bo'lingan bo'lsa — **Alohida so'zlar**.
+   - Matn yo'q joyga, masalan QR kodga — **Joyni belgilash**: joyni sichqoncha yoki barmoq bilan chizing.
+5. Kerak bo'lmagan maydonni belgisini olib o'chiring: eski matn joyiga qaytadi. Talaba ismi, sertifikat
+   raqami va QR kod majburiy, ularni o'chirib bo'lmaydi.
+6. **O'z matningizni qo'shish** — barcha sertifikatlarda bir xil chiqadigan matn, masalan direktor ismi
+   yoki shahar. Bir nechta qo'shish mumkin.
+7. **Ko'rinishi** bo'limida o'lcham, shrift, rang, tekislanish va qalinlik o'zgartiriladi. Maydonni
+   surish yoki burchagidan tortib kattalashtirish mumkin. Klaviaturada strelkalar suradi, Alt + strelka
+   o'lchamini o'zgartiradi.
+8. **Uzun matn bilan tekshirish**ni belgilang: juda uzun ism va kurs nomi qanday sig'ishi ko'rinadi.
+   Matn avval ikkinchi qatorga o'tadi, keyin kichrayadi, lekin maydonidan chiqmaydi. Juda kichrayib
+   ketsa, ogohlantirish chiqadi — maydonni kattalashtiring.
+9. **Qaysi kurslar uchun** ro'yxatida shu sertifikatni beradigan kurslarni belgilang. Belgilanmagan
    kurslar **Standart shablon**dan foydalanadi. Kursning o'zida (6-bo'lim) ham shablon tanlash mumkin.
-5. **Saqlash**ni bosing. Berib bo'lingan sertifikatlar o'zgarmaydi.
+10. **Saqlash**ni bosing. Majburiy maydon joylashmagan bo'lsa, shablon saqlanmaydi va qaysi biri
+    qolgani ko'rsatiladi. Berib bo'lingan sertifikatlar o'zgarmaydi.
+
+**Namuna** maydoniga yozilgan ism yoki kurs faqat shu sahifada ko'rinadi, haqiqiy sertifikatga chiqmaydi.
+
+**Matnni bosib bo'lmasa**, fayl skaner qilingan yoki matni shaklga (rasmga) aylantirilgan. Maydonlar
+joyini o'zingiz belgilang. Bunda eski namuna matni rasmda qoladi, shuning uchun ism, kurs va raqam joyi
+bo'sh faylni yuklang yoki dizaynerdan matni saqlangan PDF so'rang. JPG va PNG ham shunday ishlaydi.
+
+**Shriftlar.** «Great Vibes», «Marck Script» va «Playfair Display» shriftlarida қ, ғ, ҳ harflari yo'q.
+Ismlar o'zbek kirillida yozilsa, boshqa shrift tanlang.
 
 **Sertifikat raqami va QR kodni platforma o'zi qo'yadi.** Ular har bir sertifikatda boshqacha va hech
-qachon takrorlanmaydi. QR kod shu sertifikatni tekshirish sahifasini ochadi. Talaba ismi, raqam va QR
-kodni shablondan olib tashlab bo'lmaydi.
+qachon takrorlanmaydi. QR kod shu sertifikatni tekshirish sahifasini ochadi. Shablonda ularning faqat
+joyi va ko'rinishi tanlanadi; ko'rinib turgani — namuna.
 
 ### HTML shablon (mutaxassislar uchun)
 

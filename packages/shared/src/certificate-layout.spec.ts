@@ -4,6 +4,7 @@ import { closestCertificateFont } from './certificate-fonts';
 import {
   buildCertificateHtml,
   CERTIFICATE_FONTS_SLOT,
+  certificateBoxStyle,
   type CertificateField,
   type CertificateLayout,
   certificateLayoutSchema,
@@ -104,6 +105,20 @@ describe('fields with a box, and own texts', () => {
     expect(html).toContain("font-family:'Great Vibes'");
     expect(html).toContain('height:8mm');
     expect(html).toContain(CERTIFICATE_FONTS_SLOT);
+  });
+
+  it('names and own texts may use more lines, a number or a date stays on one', () => {
+    const boxed = certificateLayoutSchema.parse(
+      layout((f) => [
+        ...f.map((x) => (x.key === 'qrCode' ? x : { ...x, height: 10 })),
+        own({ y: 190 }),
+      ]),
+    );
+    for (const f of boxed.fields.filter((x) => x.key !== 'qrCode')) {
+      expect(certificateBoxStyle(f, 'serif')['white-space'], f.key).toBe(
+        ['fullName', 'courseTitle', 'text'].includes(f.key) ? 'normal' : 'nowrap',
+      );
+    }
   });
 
   it('several own texts print as typed, escaped and never as a placeholder', () => {
