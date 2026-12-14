@@ -275,7 +275,12 @@ export function VideoPlayer({
           data-player-menu
           role="menu"
           aria-label={t('settings')}
-          className="absolute bottom-14 right-2 max-h-[calc(100%-4rem)] w-56 overflow-y-auto rounded-xl bg-black/90 p-1 text-sm shadow-lg"
+          className={cn(
+            'absolute bottom-14 right-2 z-10 max-h-[calc(100%-4rem)] w-56 overflow-y-auto rounded-xl bg-black/90 p-1 text-sm shadow-lg',
+            // A phone's player is too low for a list: the choices take its whole width instead.
+            menu !== 'main' &&
+              'max-sm:bottom-2 max-sm:left-2 max-sm:max-h-[calc(100%-1rem)] max-sm:w-auto',
+          )}
         >
           {menu === 'main' ? (
             <>
@@ -305,26 +310,28 @@ export function VideoPlayer({
                 type="button"
                 role="menuitem"
                 onClick={() => setMenu('main')}
-                className="mb-1 flex h-10 w-full items-center gap-2 border-b border-white/20 px-2 font-semibold"
+                className="mb-1 flex h-10 w-full items-center gap-2 border-b border-white/20 px-2 font-semibold max-sm:h-8"
               >
                 <ChevronLeft className="size-4" aria-hidden />
                 {menu === 'speed' ? t('speed') : t('quality')}
               </button>
-              {menu === 'speed'
-                ? SPEEDS.map((s) => (
-                    <Choice key={s} checked={s === speed} onClick={() => chooseSpeed(s)}>
-                      {speedName(s)}
-                    </Choice>
-                  ))
-                : sources.map((s) => (
-                    <Choice
-                      key={s.src}
-                      checked={s.src === current.src}
-                      onClick={() => chooseQuality(s)}
-                    >
-                      {qualityName(s)}
-                    </Choice>
-                  ))}
+              <div role="group" className="max-sm:grid max-sm:grid-cols-3">
+                {menu === 'speed'
+                  ? SPEEDS.map((s) => (
+                      <Choice key={s} checked={s === speed} onClick={() => chooseSpeed(s)}>
+                        {speedName(s)}
+                      </Choice>
+                    ))
+                  : sources.map((s) => (
+                      <Choice
+                        key={s.src}
+                        checked={s.src === current.src}
+                        onClick={() => chooseQuality(s)}
+                      >
+                        {qualityName(s)}
+                      </Choice>
+                    ))}
+              </div>
             </>
           )}
         </div>
@@ -368,7 +375,10 @@ export function VideoPlayer({
             aria-label={t('volume')}
             className="mr-2 hidden h-1 w-20 cursor-pointer accent-white sm:block"
           />
-          <span className="text-xs tabular-nums sm:text-sm" data-testid="video-time">
+          <span
+            className="whitespace-nowrap text-xs tabular-nums sm:text-sm"
+            data-testid="video-time"
+          >
             {formatTime(time)} / {formatTime(duration)}
           </span>
           <span className="ml-auto flex items-center">
@@ -483,9 +493,12 @@ function Choice({
       role="menuitemradio"
       aria-checked={checked}
       onClick={onClick}
-      className="flex h-10 w-full items-center gap-2 rounded-lg px-3 tabular-nums hover:bg-white/15"
+      className={cn(
+        'flex h-10 w-full items-center gap-2 rounded-lg px-3 tabular-nums hover:bg-white/15 max-sm:h-9 max-sm:justify-center max-sm:px-1',
+        checked && 'max-sm:bg-white/25 max-sm:font-semibold',
+      )}
     >
-      <Check className={cn('size-4', !checked && 'invisible')} aria-hidden />
+      <Check className={cn('size-4 max-sm:hidden', !checked && 'invisible')} aria-hidden />
       {children}
     </button>
   );

@@ -319,11 +319,14 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
         <Section title={t('certificates.design.courses')}>
           <div className="grid gap-4">
             <CoursePicker templateId={template?.id} value={courseIds} onChange={setCourseIds} />
-            <CheckboxField
-              label={t('certificates.fields.isDefault')}
-              checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-            />
+            {/* Set apart, so it does not read as one more course. */}
+            <div className="border-border border-t pt-4">
+              <CheckboxField
+                label={t('certificates.fields.isDefault')}
+                checked={isDefault}
+                onChange={(e) => setIsDefault(e.target.checked)}
+              />
+            </div>
           </div>
         </Section>
         {actions}
