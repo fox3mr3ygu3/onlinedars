@@ -798,6 +798,52 @@
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python dasturlash asoslari",
         "certificateId": "OD-2026-000123"
+      },
+      "design": {
+        "file": "Sertifikat fayli (PDF)",
+        "fileHint": "Tayyor dizaynni yuklang: ism, raqam va QR uchun joyi bo'sh bo'lsin. PDF (birinchi sahifasi olinadi), JPG yoki PNG.",
+        "chooseFile": "PDF yuklash",
+        "replaceFile": "Boshqa fayl yuklash",
+        "readingFile": "Fayl tayyorlanmoqda…",
+        "fileFailed": "Faylni o'qib bo'lmadi. Parolsiz PDF, JPG yoki PNG yuklang.",
+        "uniqueHint": "Sertifikat raqami va QR kodni platforma har bir talaba uchun o'zi yaratadi. Ular hech qachon takrorlanmaydi; QR kod sertifikatni tekshirish sahifasini ochadi.",
+        "modePdf": "PDF asosida",
+        "modeHtml": "HTML (mutaxassislar uchun)",
+        "mode": "Shablon turi",
+        "place": "Maydonlarni joylashtirish",
+        "placeHint": "Maydonni sichqoncha yoki barmoq bilan suring. Aniq joylash uchun strelka tugmalaridan foydalaning.",
+        "noFile": "Boshlash uchun sertifikat faylini yuklang",
+        "shown": "Sertifikatda ko'rinadigan maydonlar",
+        "alwaysShown": "Doim chiqadi",
+        "selected": "Tanlangan maydon: {field}",
+        "size": "Harf o'lchami (pt)",
+        "qrSize": "QR o'lchami (mm)",
+        "width": "Kengligi (mm)",
+        "align": "Tekislash",
+        "alignLeft": "Chapga",
+        "alignCenter": "Markazga",
+        "alignRight": "O'ngga",
+        "bold": "Qalin",
+        "uppercase": "BOSH HARFLAR",
+        "color": "Rangi",
+        "font": "Shrift",
+        "fontSerif": "Times New Roman",
+        "fontSans": "Arial",
+        "fieldNames": {
+          "fullName": "Talabaning ismi",
+          "courseTitle": "Kurs nomi",
+          "startDate": "Boshlanish sanasi",
+          "issueDate": "Berilgan sana",
+          "hours": "Soatlar soni",
+          "certificateId": "Sertifikat raqami",
+          "qrCode": "QR kod"
+        },
+        "courses": "Qaysi kurslar uchun",
+        "coursesHint": "Belgilangan kurslar shu sertifikatni beradi. Qolganlari asosiy shablondan foydalanadi. Berib bo'lingan sertifikatlar o'zgarmaydi.",
+        "noCourses": "Hali kurs yo'q",
+        "otherTemplate": "hozir: {name}",
+        "courseCount": "{count, plural, other {# ta kurs}}",
+        "usedBy": "Kurslar"
       }
     },
     "students": {
@@ -1026,7 +1072,11 @@
     "noBlanks": "Matnda '{{0}}' kabi bo'sh joy belgisi yo'q",
     "blankWithoutAnswer": "Har bir bo'sh joy uchun javob kiriting",
     "blankIndex": "Javob mavjud bo'sh joyga tegishli emas",
-    "video": "Videoni qaytadan yuklang"
+    "video": "Videoni qaytadan yuklang",
+    "certificateFile": "Sertifikat faylini yuklang",
+    "certificateFields": "Ism, sertifikat raqami va QR kod majburiy",
+    "certificateQr": "QR kod kamida 15 mm bo'lsin",
+    "certificateOutside": "Maydon sahifadan tashqariga chiqib ketgan"
   },
   "errors": {
     "INTERNAL_ERROR": "Kutilmagan xatolik. Birozdan so'ng qayta urinib ko'ring.",
@@ -1132,7 +1182,23 @@
     "rewatchModule": "Modul testidagi urinishlar tugadi. Bu darsni qayta ko'ring.",
     "rewatchLessons": "Urinishlar tugadi. Quyidagi darslarni qayta ko'ring, shunda yana {tries} ta urinish ochiladi:",
     "practicesLocked": "Test darsni ko'rib bo'lganingizdan keyin ochiladi",
-    "triesLeft": "Qolgan urinishlar: {count}"
+    "triesLeft": "Qolgan urinishlar: {count}",
+    "player": {
+      "play": "Ijro etish",
+      "pause": "To'xtatib turish",
+      "mute": "Ovozni o'chirish",
+      "unmute": "Ovozni yoqish",
+      "volume": "Ovoz balandligi",
+      "seek": "Video vaqti",
+      "settings": "Sozlamalar",
+      "speed": "Tezlik",
+      "normal": "Oddiy",
+      "quality": "Sifat",
+      "original": "Asl nusxa",
+      "preparing": "Boshqa sifatlar tayyorlanmoqda",
+      "fullscreen": "To'liq ekran",
+      "exitFullscreen": "To'liq ekrandan chiqish"
+    }
   },
   "practice": {
     "back": "Darsga qaytish",

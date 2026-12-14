@@ -9,6 +9,22 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-14 — coordinator — feat/video-quality-certificate-pdf
+
+- Done (asked by the user): quality (360p–1080p) and speed (0.5×–2×) menus for uploaded lesson videos;
+  certificate templates from a PDF with the fields placed by dragging, number and QR put on by the
+  platform; courses ticked on the template page. Saving an edited template works again (the web app
+  sent PATCH, the API has PUT).
+- Tests: unit, API e2e, Playwright smoke. Checked by hand with the real worker image: a 1080p video
+  became 360/480/720p, the player at 1280 and 375 px, a landscape and a portrait certificate PDF.
+- Deploy: migration `0012_video_qualities_certificate_layout` (one nullable column, one table). No new
+  env on the server: ffmpeg is in the worker image, which grows by a few hundred MB. Video copies need
+  extra disk and worker CPU.
+- Next: merge the PR and release, when the user says so. Then open the live videos once, so their
+  copies are made.
+- Decided by the user: playback speed counts towards the 75 % watch time (up to 2×).
+- Local Redis: db 5 belongs to the `academy` worktree. Check `INFO keyspace` before taking a number.
+
 ## 2026-12-13 — coordinator — chore/release-v1.5.1
 
 - Done: changelog for v1.5.1 (admin exam page fix, PR #55). The user asked for the release.

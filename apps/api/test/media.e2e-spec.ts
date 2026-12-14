@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEMO_COURSE } from '../prisma/seed-data';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
+import { renditionKeyFor, StorageService } from '../src/modules/files/storage/storage.service';
 import { createUserAndLogin } from './users';
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -229,6 +230,41 @@ describe.skipIf(!hasDb)('private lesson video e2e', () => {
     expect(part.headers['content-length']).toBe('4');
 
     await http.get(streamUrl).set('Cookie', cookie).set('Range', 'bytes=9999-').expect(416);
+  });
+
+  it('lists the qualities and streams one, with the same access check', async () => {
+    const cookie = await mediaCookie('student');
+    await http.get(`${streamUrl}/video`).expect(401);
+    await http
+      .get(`${streamUrl}/video`)
+      .set('Cookie', await mediaCookie('outsider'))
+      .expect(403);
+    // The test video is only a file header, so nothing can be made from it.
+    const before = await http.get(`${streamUrl}/video`).set('Cookie', cookie).expect(200);
+    expect(before.body).toMatchObject({ source: null, qualities: [] });
+    await http.get(`${streamUrl}?q=480`).set('Cookie', cookie).expect(404);
+
+    const material = await prisma.lessonMaterial.findUniqueOrThrow({ where: { id: materialId } });
+    const videoKey = material.videoKey!;
+    const ready = { sourceQuality: 1080, qualities: [480], processedAt: new Date() };
+    await app
+      .get(StorageService)
+      .put(renditionKeyFor(videoKey, 480), Buffer.from('small copy'), 'video/mp4');
+    await prisma.videoAsset.upsert({
+      where: { videoKey },
+      create: { videoKey, ...ready },
+      update: ready,
+    });
+    const after = await http.get(`${streamUrl}/video`).set('Cookie', cookie).expect(200);
+    expect(after.body).toEqual({ source: 1080, qualities: [480], state: 'READY' });
+    const copy = await http
+      .get(`${streamUrl}?q=480`)
+      .set('Cookie', cookie)
+      .set('Range', 'bytes=0-4')
+      .expect(206);
+    expect(copy.headers['content-range']).toBe('bytes 0-4/10');
+    await http.get(`${streamUrl}?q=480`).expect(401);
+    await prisma.videoAsset.delete({ where: { videoKey } });
   });
 
   it('another account cannot watch, even with its own valid cookie', async () => {

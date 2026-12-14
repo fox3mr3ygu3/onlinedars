@@ -1,8 +1,9 @@
 import { toEmbedUrl } from '@/features/lesson/content';
+import { VideoPlayer } from '@/features/lesson/VideoPlayer';
 
 /**
  * Course promo video on the public course page. YouTube / Vimeo links are embedded with their
- * player (YouTube via youtube-nocookie); any other https link plays in the native player.
+ * player (YouTube via youtube-nocookie); any other https link plays in our own.
  */
 export function CourseIntroVideo({ url, title }: { url: string; title: string }) {
   if (!/^https?:\/\//i.test(url)) return null;
@@ -23,7 +24,7 @@ export function CourseIntroVideo({ url, title }: { url: string; title: string })
           referrerPolicy="strict-origin-when-cross-origin"
         />
       ) : (
-        <video src={url} controls preload="metadata" className="size-full" />
+        <VideoPlayer sources={[{ src: url, quality: null }]} title={title} />
       )}
     </div>
   );

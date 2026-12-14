@@ -4,11 +4,8 @@ import type { Queue } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentPreviewService } from '../modules/files/document-preview.service';
 import { MemoryStorageService } from '../modules/files/storage/memory-storage.service';
-import {
-  BullmqDocumentPreviewQueue,
-  type DocumentPreviewJobData,
-  InlineDocumentPreviewQueue,
-} from './document-preview.queue';
+import { BullmqDocumentPreviewQueue } from './document-preview.queue';
+import { type FileJobData, InlineFileJobQueue } from './file-job.queue';
 
 const UPLOAD = 'uploads/2026/12/0123456789abcdef0123456789abcdef.pptx';
 const PREVIEW = 'previews/2026/12/0123456789abcdef0123456789abcdef.pdf';
@@ -43,12 +40,12 @@ describe('DocumentPreviewService', () => {
   });
 });
 
-describe('InlineDocumentPreviewQueue', () => {
+describe('InlineFileJobQueue', () => {
   it('runs one conversion per file and remembers a failure', async () => {
     const generate = vi.fn(async () => {
       throw new Error('no LibreOffice');
     });
-    const queue = new InlineDocumentPreviewQueue({ generate });
+    const queue = new InlineFileJobQueue({ generate });
     expect(await queue.request(UPLOAD)).toBe('PREPARING');
     await vi.waitFor(async () => expect(await queue.request(UPLOAD)).toBe('FAILED'));
     expect(generate).toHaveBeenCalledTimes(1);
@@ -64,7 +61,7 @@ describe('BullmqDocumentPreviewQueue', () => {
     };
     const previews = new BullmqDocumentPreviewQueue(
       'redis://unused',
-      queue as unknown as Queue<DocumentPreviewJobData>,
+      queue as unknown as Queue<FileJobData>,
     );
     return { queue, remove, previews };
   }

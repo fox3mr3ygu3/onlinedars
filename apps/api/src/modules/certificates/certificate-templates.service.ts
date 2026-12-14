@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  CertificateTemplateInput,
-  CertificateTemplateItem,
-  CertificateTemplatePreviewInput,
-  Paginated,
-  PaginationQuery,
+import {
+  buildCertificateHtml,
+  type CertificateLayout,
+  type CertificateTemplateInput,
+  type CertificateTemplateItem,
+  type CertificateTemplatePreviewInput,
+  ErrorCode,
+  type Paginated,
+  type PaginationQuery,
 } from '@onlinedars/shared';
+import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -18,33 +22,47 @@ const select = {
   id: true,
   name: true,
   html: true,
+  layout: true,
   backgroundImageUrl: true,
   isDefault: true,
   createdAt: true,
   updatedAt: true,
-  _count: { select: { courses: true } },
+  courses: { select: { id: true } },
 } as const;
 
 type Row = {
   id: string;
   name: string;
   html: string;
+  layout: Prisma.JsonValue;
   backgroundImageUrl: string | null;
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
-  _count: { courses: number };
+  courses: { id: string }[];
 };
 
 const toItem = (r: Row): CertificateTemplateItem => ({
   id: r.id,
   name: r.name,
   html: r.html,
+  // Written only through certificateLayoutSchema.
+  layout: r.layout as CertificateLayout | null,
   backgroundImageUrl: r.backgroundImageUrl,
   isDefault: r.isDefault,
-  courseCount: r._count.courses,
+  courseCount: r.courses.length,
+  courseIds: r.courses.map((c) => c.id),
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
+});
+
+const templateData = (input: CertificateTemplateInput) => ({
+  name: input.name,
+  // The schema asks for a layout or HTML; a layout always wins, so the two can't drift apart.
+  html: input.layout ? buildCertificateHtml(input.layout) : input.html!,
+  layout: input.layout ?? Prisma.DbNull,
+  backgroundImageUrl: input.backgroundImageUrl ?? null,
+  isDefault: input.isDefault,
 });
 
 /** Admin CRUD for certificate templates. At most one template is the default. */
@@ -75,6 +93,7 @@ export class CertificateTemplatesService {
   }
 
   async create(input: CertificateTemplateInput): Promise<CertificateTemplateItem> {
+    const courses = await this.existingCourses(input.courseIds);
     const row = await this.prisma.$transaction(async (tx) => {
       if (input.isDefault) {
         await tx.certificateTemplate.updateMany({
@@ -84,10 +103,8 @@ export class CertificateTemplatesService {
       }
       return tx.certificateTemplate.create({
         data: {
-          name: input.name,
-          html: input.html,
-          backgroundImageUrl: input.backgroundImageUrl ?? null,
-          isDefault: input.isDefault,
+          ...templateData(input),
+          ...(courses && { courses: { connect: courses } }),
         },
         select,
       });
@@ -97,6 +114,7 @@ export class CertificateTemplatesService {
 
   async update(id: string, input: CertificateTemplateInput): Promise<CertificateTemplateItem> {
     await this.get(id);
+    const courses = await this.existingCourses(input.courseIds);
     const row = await this.prisma.$transaction(async (tx) => {
       if (input.isDefault) {
         await tx.certificateTemplate.updateMany({
@@ -107,15 +125,28 @@ export class CertificateTemplatesService {
       return tx.certificateTemplate.update({
         where: { id },
         data: {
-          name: input.name,
-          html: input.html,
-          backgroundImageUrl: input.backgroundImageUrl ?? null,
-          isDefault: input.isDefault,
+          ...templateData(input),
+          // Courses left out go back to the default template.
+          ...(courses && { courses: { set: courses } }),
         },
         select,
       });
     });
     return toItem(row);
+  }
+
+  /** Undefined when the caller did not send a course list. */
+  private async existingCourses(ids: string[] | undefined): Promise<{ id: string }[] | undefined> {
+    if (!ids) return undefined;
+    const unique = [...new Set(ids)];
+    const found = await this.prisma.course.findMany({
+      where: { id: { in: unique } },
+      select: { id: true },
+    });
+    if (found.length !== unique.length) {
+      throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'Unknown course in courseIds');
+    }
+    return found;
   }
 
   /**

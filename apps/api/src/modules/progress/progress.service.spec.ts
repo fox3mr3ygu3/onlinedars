@@ -270,7 +270,12 @@ describe('watch time', () => {
   const row = (over: Record<string, unknown> = {}) => ({
     watchedSeconds: 100,
     lastWatchAt: new Date(now.getTime() - 30_400),
-    lesson: { durationMinutes: 30, isPublished: true, module: { courseId: 'c1' } },
+    lesson: {
+      durationMinutes: 30,
+      isPublished: true,
+      module: { courseId: 'c1' },
+      materials: [] as { id: string }[],
+    },
     ...over,
   });
   const lesson = {
@@ -310,6 +315,22 @@ describe('watch time', () => {
       // Parts of a second are kept for the next report, the rest of the time is not.
       lastWatchAt: new Date(now.getTime() - carryMs),
     });
+  });
+
+  it.each([
+    // 30.4 s passed: at 2x that is at most 60 s of the video.
+    [300, 60, 400],
+    [45, 45, 999],
+  ])('with a video, a report of %d s is credited with %d s', async (seconds, credit, carryMs) => {
+    const base = row();
+    mock.lessonProgress.findUnique.mockResolvedValue({
+      ...base,
+      lesson: { ...base.lesson, materials: [{ id: 'mat1' }] },
+    });
+    expect((await progress.watch(USER, 'L1', seconds)).watchedSeconds).toBe(100 + credit);
+    expect(mock.lessonProgress.updateMany.mock.calls[0]![0].data.lastWatchAt).toEqual(
+      new Date(now.getTime() - carryMs),
+    );
   });
 
   it('two reports at the same moment are credited once', async () => {

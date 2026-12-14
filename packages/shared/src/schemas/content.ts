@@ -9,6 +9,7 @@ import {
 } from '../enums';
 import { MAX_QUESTIONS_PER_PRACTICE } from '../constants';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
+import { certificateLayoutSchema } from '../certificate-layout';
 import { VIDEO_KEY_RE } from './files';
 
 const title = z.string().trim().min(2).max(200);
@@ -317,12 +318,32 @@ export const examSubmitSchema = z.object({
 });
 export type ExamSubmitInput = z.infer<typeof examSubmitSchema>;
 
-export const certificateTemplateInputSchema = z.object({
-  name: title,
-  html: z.string().min(1).max(500000),
-  backgroundImageUrl: urlOrNull,
-  isDefault: z.boolean().default(false),
-});
+/**
+ * A template is either designed on top of an uploaded PDF (`layout` + the PDF's page as
+ * `backgroundImageUrl`; the server builds the HTML) or written by hand (`html`).
+ */
+export const certificateTemplateInputSchema = z
+  .object({
+    name: title,
+    html: z.string().min(1).max(500000).optional(),
+    layout: certificateLayoutSchema.nullable().optional(),
+    backgroundImageUrl: urlOrNull,
+    isDefault: z.boolean().default(false),
+    /** The courses that use this template. Left out: the courses stay as they are. */
+    courseIds: z.array(idSchema).max(1000).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.layout && !v.html) {
+      ctx.addIssue({ code: 'custom', path: ['html'], message: 'validation.required' });
+    }
+    if (v.layout && !v.backgroundImageUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['backgroundImageUrl'],
+        message: 'validation.certificateFile',
+      });
+    }
+  });
 export type CertificateTemplateInput = z.infer<typeof certificateTemplateInputSchema>;
 
 export const certificateVerifySchema = z.object({

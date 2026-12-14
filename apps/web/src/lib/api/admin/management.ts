@@ -82,6 +82,12 @@ export const deleteExamQuestion = (courseId: string, id: string) =>
 export const certificateTemplatesApi = {
   ...crud<AdminCertificateTemplate, CertificateTemplateInput>('/admin/certificate-templates'),
   get: (id: string) => adminFetch<AdminCertificateTemplate>(`/admin/certificate-templates/${id}`),
+  /** The API replaces the whole template (PUT), unlike the other resources (PATCH). */
+  update: (id: string, body: CertificateTemplateInput) =>
+    adminFetch<AdminCertificateTemplate>(`/admin/certificate-templates/${id}`, {
+      method: 'PUT',
+      body,
+    }),
 };
 
 // ---------- dashboard & reports ----------

@@ -69,7 +69,7 @@ platform/
 │       │   │   ├── progress/  exams/  certificates/
 │       │   │   ├── access-requests/      # student requests, admin approve/reject
 │       │   │   ├── files/  reports/  settings/  audit/  notifications/
-│       │   ├── jobs/                     # BullMQ processors (certificate-pdf, notify)
+│       │   ├── jobs/                     # BullMQ processors (certificate-pdf, document-preview, video-quality)
 │       │   └── templates/certificate/    # HTML template for PDF
 │       └── test/                         # e2e (supertest)
 ├── packages/

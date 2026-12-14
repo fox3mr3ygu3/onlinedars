@@ -1,7 +1,9 @@
+import { MAX_PLAYBACK_SPEED } from '@onlinedars/shared';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { learningApi } from '@/lib/api/learning';
 import { formatClock, useWatchTime } from './use-watch-time';
+import { SPEEDS } from './video-prefs';
 
 vi.mock('@/lib/api/learning', () => ({ learningApi: { watch: vi.fn() } }));
 const watch = vi.mocked(learningApi.watch);
@@ -56,6 +58,25 @@ describe('useWatchTime', () => {
     expect(result.current.remaining).toBe(45);
   });
 
+  it.each([
+    [2, 40],
+    [1.5, 45],
+    // Slower than normal is not held against the student; faster than the player is not counted.
+    [0.5, 50],
+    [8, 40],
+  ])('a video at %d× leaves %d of 60 s after 10 s', async (rate, left) => {
+    const { result } = open();
+    const video = document.body.appendChild(document.createElement('video'));
+    const paused = vi.spyOn(video, 'paused', 'get').mockReturnValue(false);
+    video.playbackRate = rate;
+    await pass(10);
+    expect(result.current.remaining).toBe(left);
+    // A paused video: the page is open, so normal time goes on.
+    paused.mockReturnValue(true);
+    await pass(5);
+    expect(result.current.remaining).toBe(left - 5);
+  });
+
   it('sends the same seconds again when a report failed', async () => {
     const { result } = open();
     await pass(1);
@@ -78,6 +99,10 @@ describe('useWatchTime', () => {
     open(false);
     await pass(30);
     expect(watch).not.toHaveBeenCalled();
+  });
+
+  it('the server credits the fastest speed of the player', () => {
+    expect(Math.max(...SPEEDS)).toBe(MAX_PLAYBACK_SPEED);
   });
 
   it('formats the time left', () => {

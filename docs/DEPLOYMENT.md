@@ -50,7 +50,7 @@ push tag v* ──► images built from the tagged commit, tagged :<sha>, :v1.2.
 - The workflow uploads `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile` and `infra/scripts/{deploy,rollback,backup-db}.sh` to `/opt/onlinedars`, writes `/opt/onlinedars/.env` from the `ENV_FILE` secret, logs in to GHCR with the run's own token, and runs `scripts/deploy.sh <tag>` (`.github/actions/ssh-deploy`).
 - **Health check:** api `GET /api/v1/health` and web `/` must be healthy within 90 s (container healthchecks), then the public URL is checked through Caddy. If not healthy, `deploy.sh` starts the previous tag again and the job fails.
 - **Rollback:** Actions → Deploy → _Run workflow_ → environment + `image_tag` (e.g. `v1.1.0` or a commit sha). On the server: `./scripts/rollback.sh [tag]`. Rollbacks never run migrations. Migrations must be **backward-compatible** (expand → migrate data → contract in a later release), so old code still runs on the new schema.
-- **Worker** image = api image + Chromium (Puppeteer certificate PDFs) + LibreOffice (PDF previews of Office files); runs `node dist/worker.js`.
+- **Worker** image = api image + Chromium (Puppeteer certificate PDFs) + LibreOffice (PDF previews of Office files) + ffmpeg (smaller copies of lesson videos); runs `node dist/worker.js`. Videos are converted one at a time, lowest quality first; a long video keeps the CPU busy for a while and its copies take extra disk space (`renditions/` in the uploads volume).
 
 ### Turning on deploys (once a server exists)
 
@@ -75,7 +75,7 @@ Deploy jobs are **skipped** until the repo variable for that environment exists,
 
 ## Backups
 
-- Nightly `scripts/pg_dump.sh` (database) and `scripts/files_backup.sh` (uploads volume), copied **off-server** with rclone when `BACKUP_REMOTE` is set (a second provider or location). Cron lines are at the top of each script. Keep 7 daily, 4 weekly and 6 monthly copies. Restore: `infra/scripts/RESTORE.md`.
+- Nightly `scripts/pg_dump.sh` (database) and `scripts/files_backup.sh` (uploads volume), copied **off-server** with rclone when `BACKUP_REMOTE` is set (a second provider or location). Cron lines are at the top of each script. Keep 7 daily, 4 weekly and 6 monthly copies. The video copies in `renditions/` are left out: they are made again from the original when a video is opened. Restore: `infra/scripts/RESTORE.md`.
 - Back up before every production deploy.
 - **Practise a restore monthly** on staging, and write down how long it takes.
 

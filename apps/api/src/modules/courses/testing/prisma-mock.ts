@@ -32,6 +32,7 @@ const MODELS = [
   'questionOption',
   'examQuestion',
   'certificateTemplate',
+  'videoAsset',
   'direction',
   'teacher',
   'faq',

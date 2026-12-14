@@ -1,35 +1,62 @@
 'use client';
 
+import { DocumentState } from '@onlinedars/shared';
+import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { getVideoStatus } from '@/lib/api/media';
 import { useMediaSession } from './use-media-session';
+import type { VideoSource } from './video-prefs';
+import { VideoPlayer } from './VideoPlayer';
+
+/** How often to ask for new qualities while the server is still making them. */
+const POLL_MS = 60_000;
 
 /**
  * Player for an uploaded (private) lesson video. The stream URL only works with the httpOnly
  * media cookie, which the server checks on every request; this component sets and renews it.
  * If a request fails (cookie expired while the tab slept), it renews the cookie once and
- * resumes from the same second.
+ * resumes from the same second. A quality that still fails is left out and another one plays.
  */
 export function ProtectedVideo({ src, title }: { src: string; title?: string | null }) {
   const t = useTranslations('lesson');
   const { status, renew } = useMediaSession(true);
-  const video = useRef<HTMLVideoElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const resumeAt = useRef(0);
+  const [broken, setBroken] = useState<string[]>([]);
+  const [resumeAt, setResumeAt] = useState(0);
+  const video = useQuery({
+    queryKey: ['video-status', src],
+    queryFn: () => getVideoStatus(src),
+    enabled: status !== 'pending',
+    retry: false,
+    staleTime: POLL_MS,
+    refetchOnWindowFocus: false,
+    refetchInterval: (q) => (q.state.data?.state === DocumentState.PREPARING ? POLL_MS : false),
+  });
 
-  const onError = async () => {
-    if (attempt >= 1) {
+  const copies = [...(video.data?.qualities ?? [])].reverse();
+  const sources: VideoSource[] = [
+    { src, quality: video.data?.source ?? null },
+    ...copies.map((quality) => ({ src: `${src}?q=${quality}`, quality })),
+  ].filter((s) => !broken.includes(s.src));
+
+  const onError = async (at: number, source: VideoSource) => {
+    setResumeAt(at);
+    if (attempt === 0) {
+      await renew();
+    } else if (sources.length > 1) {
+      setBroken((b) => [...b, source.src]);
+    } else {
       setFailed(true);
       return;
     }
-    resumeAt.current = video.current?.currentTime ?? 0;
-    await renew();
     setAttempt((n) => n + 1);
   };
 
-  if (status === 'pending') {
+  // Waits for the list: starting with the large file and then switching would cost data.
+  if (status === 'pending' || video.isPending) {
     return (
       <div
         className="text-muted-foreground flex size-full items-center justify-center"
@@ -48,25 +75,15 @@ export function ProtectedVideo({ src, title }: { src: string; title?: string | n
     );
   }
   return (
-    <video
+    <VideoPlayer
       // A new key re-creates the element, so the browser requests the video with the new cookie.
       key={attempt}
-      ref={video}
-      src={src}
-      title={title ?? undefined}
-      controls
-      preload="metadata"
-      playsInline
-      controlsList="nodownload"
-      onContextMenu={(e) => e.preventDefault()}
-      onLoadedMetadata={() => {
-        if (resumeAt.current > 0 && video.current) video.current.currentTime = resumeAt.current;
-      }}
-      onError={() => void onError()}
-      className="size-full"
-      data-testid="protected-video"
-    >
-      {t('videoUnsupported')}
-    </video>
+      sources={sources}
+      title={title}
+      preparing={video.data?.state === DocumentState.PREPARING}
+      startAt={resumeAt}
+      onError={(at, source) => void onError(at, source)}
+      testId="protected-video"
+    />
   );
 }

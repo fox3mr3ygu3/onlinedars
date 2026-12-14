@@ -1,9 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { isOfficeFile, VIDEO_KEY_RE } from '@onlinedars/shared';
+import { isOfficeFile, VIDEO_KEY_RE, VIDEO_QUALITIES } from '@onlinedars/shared';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { uploadKeyOf } from '../media/media-url';
-import { previewKeyFor, STORAGE_KEY_RE, StorageService } from './storage/storage.service';
+import {
+  previewKeyFor,
+  renditionKeyFor,
+  STORAGE_KEY_RE,
+  StorageService,
+} from './storage/storage.service';
 
 /**
  * Frees the storage of deleted or replaced lesson materials. Call `keysOf` before the rows are
@@ -45,6 +50,11 @@ export class MaterialFilesService {
         if (await this.isUsed(key)) continue;
         await this.storage.delete(key);
         if (isOfficeFile(key)) await this.storage.delete(previewKeyFor(key));
+        if (VIDEO_KEY_RE.test(key)) {
+          // Without its row, a copy being made right now is thrown away (VideoQualityService).
+          await this.prisma.videoAsset.deleteMany({ where: { videoKey: key } });
+          for (const q of VIDEO_QUALITIES) await this.storage.delete(renditionKeyFor(key, q));
+        }
       } catch (e) {
         this.logger.warn(`Could not remove ${key}: ${(e as Error).message}`);
       }

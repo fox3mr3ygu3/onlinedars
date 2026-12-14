@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -15,9 +16,10 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import type { AuthPrincipal, DocumentStatus, MediaSession } from '@onlinedars/shared';
+import type { AuthPrincipal, DocumentStatus, MediaSession, VideoStatus } from '@onlinedars/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { CurrentUser, Public } from '../../common/decorators';
 import { AppConfig } from '../../config/app-config';
@@ -80,10 +82,34 @@ export class MediaController {
     summary:
       'Streams an uploaded lesson video (Range supported). Every request is checked: valid media ' +
       'cookie + active session + access to the lesson now (staff: any; free-preview lessons: anyone). ' +
-      '401 without a valid cookie, 403 NOT_ENROLLED / LESSON_LOCKED / ACCOUNT_DISABLED, 404, 416.',
+      '401 without a valid cookie, 403 NOT_ENROLLED / LESSON_LOCKED / ACCOUNT_DISABLED, 404, 416. ' +
+      '`?q=360|480|720|1080` streams the copy of that size (404 when there is none).',
   })
-  async stream(@Param('id') id: string, @Req() req: Request, @Res() res: Response): Promise<void> {
-    await this.send(req, res, await this.media.authorize(mediaToken(req), id));
+  @ApiQuery({ name: 'q', required: false })
+  async stream(
+    @Param('id') id: string,
+    @Query('q') quality: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    await this.send(req, res, await this.media.authorize(mediaToken(req), id, quality));
+  }
+
+  @Public()
+  @Get('materials/:id/video')
+  @ApiCookieAuth(MEDIA_COOKIE_NAME)
+  @ApiOperation({
+    summary:
+      'The sizes an uploaded lesson video can be played in (`VideoStatus`). `PREPARING`: more ' +
+      'are being made, ask again. Same access checks as the video.',
+  })
+  async videoStatus(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<VideoStatus> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.media.videoStatus(mediaToken(req), id);
   }
 
   @Public()

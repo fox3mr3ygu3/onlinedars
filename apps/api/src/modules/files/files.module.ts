@@ -6,8 +6,11 @@ import { DocumentPreviewProcessor } from '../../jobs/document-preview.processor'
 import {
   BullmqDocumentPreviewQueue,
   DocumentPreviewQueue,
-  InlineDocumentPreviewQueue,
 } from '../../jobs/document-preview.queue';
+import { InlineFileJobQueue } from '../../jobs/file-job.queue';
+import { VideoQualityProcessor } from '../../jobs/video-quality.processor';
+import { BullmqVideoQualityQueue, VideoQualityQueue } from '../../jobs/video-quality.queue';
+import { PrismaService } from '../../prisma/prisma.service';
 import { DocumentPreviewService } from './document-preview.service';
 import { AdminFilesController, PublicFilesController } from './files.controller';
 import { FilesService } from './files.service';
@@ -16,6 +19,7 @@ import { LocalDiskStorageService } from './storage/local-disk-storage.service';
 import { MemoryStorageService } from './storage/memory-storage.service';
 import { S3StorageService } from './storage/s3-storage.service';
 import { type StorageDriver, StorageService } from './storage/storage.service';
+import { VideoQualityService } from './video-quality.service';
 
 /**
  * Picks the storage driver:
@@ -78,13 +82,29 @@ export function createStorage(
         const url = redisUrlFromEnv();
         return url
           ? new BullmqDocumentPreviewQueue(url)
-          : new InlineDocumentPreviewQueue(new DocumentPreviewService(storage));
+          : new InlineFileJobQueue(new DocumentPreviewService(storage));
+      },
+    },
+    {
+      provide: VideoQualityQueue,
+      inject: [StorageService, PrismaService],
+      useFactory: (storage: StorageService, prisma: PrismaService) => {
+        const url = redisUrlFromEnv();
+        return url
+          ? new BullmqVideoQualityQueue(url)
+          : new InlineFileJobQueue(new VideoQualityService(prisma, storage));
       },
     },
     FilesService,
     MaterialFilesService,
   ],
-  exports: [StorageService, FilesService, MaterialFilesService, DocumentPreviewQueue],
+  exports: [
+    StorageService,
+    FilesService,
+    MaterialFilesService,
+    DocumentPreviewQueue,
+    VideoQualityQueue,
+  ],
 })
 export class FilesModule {}
 
@@ -100,3 +120,17 @@ export class FilesModule {}
   ],
 })
 export class DocumentPreviewWorkerModule {}
+
+/** Worker side: consumes the `video-quality` queue. Registered in WorkerModule. */
+@Module({
+  providers: [
+    {
+      provide: VideoQualityService,
+      inject: [AppConfig, PrismaService],
+      useFactory: (config: AppConfig, prisma: PrismaService) =>
+        new VideoQualityService(prisma, createStorage(config)),
+    },
+    VideoQualityProcessor,
+  ],
+})
+export class VideoQualityWorkerModule {}

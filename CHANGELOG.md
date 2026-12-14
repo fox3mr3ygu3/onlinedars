@@ -10,6 +10,16 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- Lesson videos have a quality menu (360p, 480p, 720p, 1080p, up to the quality of the uploaded file) and a speed menu (0.5× to 2×). The player remembers both. A video played faster also fills the lesson's minimum watch time faster (at 2×, twice as fast). The smaller copies are made in the background after an upload; for older videos, after they are first opened.
+- Certificate templates from a ready design: upload a PDF (or JPG, PNG), drag the name, course, dates, certificate number and QR code into place, and the platform fills them in. The number and the QR code are different on every certificate. HTML templates still work.
+- The courses that use a certificate template can be ticked on the template page. The template list shows how many courses use each one.
+
+### Fixed
+
+- Changes to an existing certificate template are saved again.
+
 ## [1.5.1] - 2026-12-13
 
 ### Fixed

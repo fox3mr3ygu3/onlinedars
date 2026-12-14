@@ -9,6 +9,7 @@ import {
 } from '../courses/testing/prisma-mock';
 import { MemoryStorageService } from '../files/storage/memory-storage.service';
 import { MaterialFilesService } from '../files/material-files.service';
+import { renditionKeyFor } from '../files/storage/storage.service';
 import { LessonsService, materialData } from './lessons.service';
 import { sanitizeRichText } from './sanitize';
 
@@ -210,7 +211,8 @@ describe('stored files of deleted materials', () => {
     );
   });
 
-  it('deleting a lesson removes its files and the PDF made from an Office file', async () => {
+  it('deleting a lesson removes its files and what was made from them (PDF, video sizes)', async () => {
+    await storage.put(renditionKeyFor(video, 720), Buffer.from('x'), 'video/mp4');
     prisma.lessonMaterial.findMany.mockResolvedValue([
       { fileKey: pptx, videoKey: null },
       { fileKey: null, videoKey: video },
@@ -219,6 +221,7 @@ describe('stored files of deleted materials', () => {
     await service.remove('l1');
     expect(prisma.lesson.delete).toHaveBeenCalledWith({ where: { id: 'l1' } });
     expect([...storage.objects.keys()]).toEqual([certificate]);
+    expect(prisma.videoAsset.deleteMany).toHaveBeenCalledWith({ where: { videoKey: video } });
   });
 
   it('keeps a file something else still uses', async () => {

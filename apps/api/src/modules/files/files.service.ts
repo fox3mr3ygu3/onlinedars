@@ -14,6 +14,7 @@ import {
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
+import { VideoQualityQueue } from '../../jobs/video-quality.queue';
 import { type ByteRange, StorageService } from './storage/storage.service';
 
 /** The subset of a multer file we use (avoids depending on @types/multer). */
@@ -137,6 +138,7 @@ export class FilesService {
   constructor(
     private readonly storage: StorageService,
     private readonly previews: DocumentPreviewQueue,
+    private readonly videoQualities: VideoQualityQueue,
   ) {}
 
   /** Validates type (declared MIME + magic bytes) and size per purpose, then stores the file. */
@@ -174,8 +176,11 @@ export class FilesService {
    * MediaService). Checks type (declared MIME + magic bytes) and size. The temp file is always
    * removed.
    */
-  uploadVideo(file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
-    return this.storeVideo(file, 'videos');
+  async uploadVideo(file: IncomingDiskFile | undefined): Promise<UploadedVideo> {
+    const video = await this.storeVideo(file, 'videos');
+    // Start now, so the other qualities are ready before students open the lesson.
+    void this.videoQualities.request(video.key);
+    return video;
   }
 
   /**
