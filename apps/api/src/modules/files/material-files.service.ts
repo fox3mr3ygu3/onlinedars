@@ -84,7 +84,13 @@ export class MaterialFilesService {
       this.prisma.questionOption.count({ where: { imageUrl: { contains } } }),
       this.prisma.teacher.count({ where: { photoUrl: { contains } } }),
       this.prisma.certificateTemplate.count({
-        where: { OR: [{ backgroundImageUrl: { contains } }, { html: { contains } }] },
+        where: {
+          OR: [
+            { backgroundImageUrl: { contains } },
+            { html: { contains } },
+            { layout: { path: ['pdfUrl'], string_contains: contains } },
+          ],
+        },
       }),
     ]);
     return counts.some((n) => n > 0);

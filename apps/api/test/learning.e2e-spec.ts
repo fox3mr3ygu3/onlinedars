@@ -28,6 +28,7 @@ import {
   CertificatePdfService,
   verifyUrlFor,
 } from '../src/modules/certificates/certificate-pdf.service';
+import { CertificatesService } from '../src/modules/certificates/certificates.service';
 import { qrCodeDataUri } from '../src/modules/certificates/qr-code';
 import { PdfRenderer } from '../src/modules/certificates/pdf/pdf-renderer';
 import {
@@ -314,7 +315,30 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     const page = { width: 297, height: 210 };
     const body = {
       name: `PDF ${RUN}`,
-      layout: { page, font: 'serif', fields: defaultCertificateFields(page) },
+      layout: {
+        page,
+        font: 'serif',
+        pdfUrl: 'http://localhost/api/v1/files/2026/12/design.pdf',
+        fields: [
+          ...defaultCertificateFields(page).map((f) =>
+            f.key === 'fullName' ? { ...f, height: 20, font: 'montserrat', from: [[3, 0, 11]] } : f,
+          ),
+          {
+            key: 'text',
+            id: 't1',
+            text: 'Direktor: <b>A. Karimov</b> {{fullName}}',
+            x: 20,
+            y: 180,
+            width: 60,
+            height: 8,
+            fontSize: 12,
+            align: 'left',
+            bold: false,
+            uppercase: false,
+            color: '#111111',
+          },
+        ],
+      },
       backgroundImageUrl: 'http://localhost/api/v1/files/2026/12/bg.jpg',
       isDefault: false,
       courseIds: [],
@@ -326,7 +350,28 @@ describe.skipIf(!hasDb)('learning e2e', () => {
       layout: { ...body.layout, fields: body.layout.fields.filter((f) => f.key !== 'qrCode') },
     };
     await http.post(url).set(auth('admin')).send(withoutQr).expect(400);
-    const created = await http.post(url).set(auth('admin')).send(body).expect(201);
+    // The number and the QR code are the platform's: a text for them is refused, and any other
+    // value sent along is not stored.
+    const withValue = (extra: object) => ({
+      ...body,
+      layout: {
+        ...body.layout,
+        fields: body.layout.fields.map((f) =>
+          f.key === 'certificateId' || f.key === 'qrCode' ? { ...f, ...extra } : f,
+        ),
+      },
+    });
+    await http
+      .post(url)
+      .set(auth('admin'))
+      .send(withValue({ text: 'OD-MINE' }))
+      .expect(400);
+    const created = await http
+      .post(url)
+      .set(auth('admin'))
+      .send(withValue({ value: 'OD-MINE', sample: 'OD-MINE' }))
+      .expect(201);
+    expect(JSON.stringify(created.body)).not.toContain('OD-MINE');
     templateId = created.body.id;
     expect(created.body).toMatchObject({ layout: body.layout, courseIds: [] });
 
@@ -377,6 +422,26 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     // The number and the QR code of its check page are the student's own.
     expect(printed.at(-1)).toContain(publicId);
     expect(printed.at(-1)).toContain(qrCodeDataUri(certificateUrl(publicId)));
+    // The admin's own text prints as typed: no tags, no placeholders.
+    expect(printed.at(-1)).toContain('Direktor: &#60;b&#62;A. Karimov&#60;/b&#62; &#123;&#123;');
+    expect(printed.at(-1)).toContain("font-family:'Montserrat'");
+  });
+
+  it('two certificates of one template have their own number and QR code', async () => {
+    const other = await app
+      .get(CertificatesService)
+      .issueForPass({ userId: ids.s2, courseId, examAttemptId: null });
+    const [first, second] = printed.slice(-2) as [string, string];
+    expect(other.publicId).not.toBe(publicId);
+    expect(second).toContain(other.publicId);
+    expect(second).not.toContain(publicId);
+    const qr = (html: string) => /data:image\/[\w+]+;base64,[^"']+/.exec(html)![0];
+    expect(qr(second)).toBe(qrCodeDataUri(certificateUrl(other.publicId)));
+    expect(qr(second)).not.toBe(qr(first));
+    const rows = await prisma.certificate.findMany({ where: { courseId, templateId } });
+    expect(new Set(rows.map((r) => r.publicId)).size).toBe(2);
+    // The next tests need this student without a certificate.
+    await prisma.certificate.delete({ where: { id: other.id } });
   });
 
   it('public verify works without auth; unknown IDs are 404', async () => {

@@ -1,117 +1,263 @@
 'use client';
 
+import './certificate-fonts';
 import {
-  CERTIFICATE_FIELD_KEYS,
-  CERTIFICATE_FONTS,
-  CERTIFICATE_LINE_HEIGHT,
-  CERTIFICATE_QR_MIN_MM,
-  CERTIFICATE_REQUIRED_FIELDS,
+  CERTIFICATE_OWN_TEXT,
+  CERTIFICATE_READABLE_PT,
   type CertificateField,
-  type CertificateFieldKey,
-  type CertificateLayout,
-  defaultCertificateFields,
-  UploadPurpose,
+  certificateFieldId,
 } from '@onlinedars/shared';
-import { FileUp, Loader2, ShieldCheck } from 'lucide-react';
+import { FileUp, Info, Loader2, type LucideIcon, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { uploadFile } from '@/lib/api/admin/content';
-import { cn } from '@/lib/utils';
-import { CheckboxField, Field, NativeSelect, Section } from '../common/ui';
-import { useApiErrorMessage } from '../common/useApiErrorMessage';
-import { CERTIFICATE_FILE_TYPES, readCertificateFile } from './certificate-file';
+import { CheckboxField, Section } from '../common/ui';
+import { type CanvasMode, CertificateCanvas } from './CertificateCanvas';
+import {
+  CERTIFICATE_FILE_TYPES,
+  CertificateFileError,
+  type CertificateSource,
+} from './certificate-file';
+import {
+  type CertificateDesign,
+  designRows,
+  dropField,
+  fieldById,
+  type FieldRow,
+  isMadeByPlatform,
+  isRequiredField,
+  putField,
+  unfinishedRows,
+} from './design';
+import { boxOf, fieldFromArea, fieldFromText, overlaps } from './field-box';
+import { FieldRows, type RowState } from './FieldRows';
+import { isTaken, mergePieces, removedGlyphs, type TextPiece } from './pdf-pieces';
 import type { PreviewData } from './preview';
+import { suggestFields } from './suggest';
 
-const PT_TO_MM = 25.4 / 72;
-/** A box dragged this close to the middle of the page jumps exactly onto it. */
-const SNAP_MM = 1.5;
+type Choosing = { id: string; mode: 'text' | 'words' | 'area'; picked: string[] };
 
-const round = (n: number) => Math.round(n * 10) / 10;
-const isRequired = (key: CertificateFieldKey) =>
-  (CERTIFICATE_REQUIRED_FIELDS as readonly string[]).includes(key);
-
-/** Keeps a moved field on the page. */
-export function moveField(
-  field: CertificateField,
-  x: number,
-  y: number,
-  page: CertificateLayout['page'],
-  snap = false,
-): CertificateField {
-  const middle = (page.width - field.width) / 2;
-  const left = snap && Math.abs(x - middle) < SNAP_MM ? middle : x;
-  const height = field.key === 'qrCode' ? field.width : field.fontSize * PT_TO_MM;
-  const clamp = (n: number, max: number) => round(Math.min(Math.max(n, 0), Math.max(max, 0)));
-  return {
-    ...field,
-    x: clamp(left, page.width - field.width),
-    y: clamp(y, page.height - height),
-  };
-}
-
-/** Upload a PDF, drag the fields into place. The platform prints the rest for each student. */
+/**
+ * The certificate beside a form with its fields. The admin connects each field to a text on the
+ * certificate by clicking it; the text gives way to the field, which takes over its style.
+ */
 export function CertificateDesigner({
-  layout,
+  design,
   background,
+  source,
+  isOpening,
   sample,
   error,
-  onChange,
+  showMissing,
+  onDesign,
+  onFile,
 }: {
-  layout: CertificateLayout;
+  design: CertificateDesign;
   background: string;
+  source: CertificateSource | null;
+  isOpening: boolean;
   sample: PreviewData;
   error?: string;
-  onChange: (layout: CertificateLayout, background: string) => void;
+  /** After a refused save: mark the rows that are not finished. */
+  showMissing: boolean;
+  onDesign: (update: (d: CertificateDesign) => CertificateDesign) => void;
+  onFile: (file: File) => Promise<{ source: CertificateSource | null }>;
 }) {
   const t = useTranslations('admin.certificates.design');
-  const errMsg = useApiErrorMessage();
+  const ts = useTranslations('admin.certificates.sample');
   const input = useRef<HTMLInputElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<CertificateFieldKey>('fullName');
-  const { page, fields } = layout;
-  const field = fields.find((f) => f.key === selected);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<Choosing | null>(null);
+  /** A text clicked before its field was chosen. */
+  const [loose, setLoose] = useState<TextPiece | null>(null);
+  const [samples, setSamples] = useState<Record<string, string>>({});
+  const [isLong, setIsLong] = useState(false);
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [isPicture, setIsPicture] = useState(false);
+  /** Fields that were switched off, in case they come back. */
+  const switchedOff = useRef(new Map<string, CertificateField>());
 
-  const setFields = (next: CertificateField[]) => onChange({ ...layout, fields: next }, background);
-  const patch = (change: Partial<CertificateField>) =>
-    setFields(fields.map((f) => (f.key === selected ? { ...f, ...change } : f)));
+  const { page, fields } = design.layout;
+  const rows = useMemo(() => designRows(design), [design]);
+  const rowOf = (id: string) => rows.find((r) => r.id === id)!;
+  const pieces = useMemo(() => source?.pieces ?? [], [source]);
+  const suggestions = useMemo(() => suggestFields(pieces), [pieces]);
+  const removed = useMemo(() => removedGlyphs(fields), [fields]);
+  const freePieces = useMemo(() => pieces.filter((p) => !isTaken(p, removed)), [pieces, removed]);
+  const open = suggestions.filter(
+    (s) => design.on.includes(s.key) && !fieldById(design, s.key) && !isTaken(s.piece, removed),
+  );
+  const suggestionFor = (id: string) => open.find((s) => s.key === id)?.piece;
 
-  const toggle = (key: CertificateFieldKey, shown: boolean) => {
-    if (!shown) return setFields(fields.filter((f) => f.key !== key));
-    const defaults = defaultCertificateFields(page);
-    const added: CertificateField = defaults.find((f) => f.key === key) ?? {
-      ...defaults.find((f) => f.key === 'issueDate')!,
-      key,
-      y: round(page.height * 0.65),
-    };
-    setFields([...fields, added]);
-    setSelected(key);
+  const names = useMemo(() => {
+    let own = 0;
+    return Object.fromEntries(
+      rows.map((r) => [
+        r.id,
+        r.key === CERTIFICATE_OWN_TEXT
+          ? t('ownTextName', { number: ++own })
+          : t(`fieldNames.${r.key}`),
+      ]),
+    );
+  }, [rows, t]);
+
+  const values = useMemo(() => {
+    const long: Record<string, string> = isLong
+      ? { fullName: ts('longFullName'), courseTitle: ts('longCourseTitle') }
+      : {};
+    return Object.fromEntries(
+      rows.map((r) => {
+        if (r.key === CERTIFICATE_OWN_TEXT) return [r.id, r.text?.trim() || t('ownTextEmpty')];
+        if (isMadeByPlatform(r.key)) return [r.id, sample[r.key]];
+        return [r.id, long[r.id] ?? (samples[r.id] || sample[r.key])];
+      }),
+    );
+  }, [rows, isLong, sample, samples, t, ts]);
+
+  // ---------- placing ----------
+
+  const setOwnText = (ownId: string, text: string) =>
+    onDesign((d) => ({
+      ...d,
+      ownTexts: d.ownTexts.map((o) => (o.id === ownId ? { ...o, text } : o)),
+    }));
+
+  const place = (row: FieldRow, make: (d: CertificateDesign) => CertificateField) => {
+    onDesign((d) => putField(d, make(d)));
+    setSelected(row.id);
+    setChoosing(null);
+    setLoose(null);
+  };
+
+  const placeOnText = (row: FieldRow, piece: TextPiece) => {
+    // "A. Karimov" in the design becomes the own text, unless one is typed already.
+    const text = row.key === CERTIFICATE_OWN_TEXT ? row.text?.trim() || piece.text : undefined;
+    if (text) setOwnText(row.ownId!, text);
+    const shared = new Set(open.filter((s) => s.key !== row.id).map((s) => s.piece.id));
+    const base = { key: row.key, ...(row.ownId && { id: row.ownId, text }) };
+    place(row, (d) => fieldFromText(base, piece, pieces, shared, d.layout.fields, page));
+  };
+
+  const startChoosing = (row: FieldRow) => {
+    setSelected(row.id);
+    setLoose(null);
+    // A QR code is no text, and a scan has none to click.
+    const mode = row.key === 'qrCode' || pieces.length === 0 ? 'area' : 'text';
+    setChoosing({ id: row.id, mode, picked: [] });
+    preview.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  };
+
+  const toggle = (row: FieldRow, on: boolean) => {
+    setChoosing(null);
+    if (!on) {
+      const field = fieldById(design, row.id);
+      if (field) switchedOff.current.set(row.id, field);
+      if (selected === row.id) setSelected(null);
+      onDesign((d) => ({
+        ...dropField(d, row.id),
+        on: d.on.filter((id) => id !== row.id),
+        ownTexts: d.ownTexts.filter((o) => o.id !== row.ownId),
+      }));
+      return;
+    }
+    const before = switchedOff.current.get(row.id);
+    const canReturn = before && !isTaken({ from: before.from ?? [] }, removed);
+    onDesign((d) => (canReturn ? putField(d, before) : { ...d, on: [...d.on, row.id] }));
+    setSelected(row.id);
+  };
+
+  const addOwnText = () => {
+    let n = 1;
+    while (design.ownTexts.some((o) => o.id === `t${n}`)) n++;
+    const id = `t${n}`;
+    onDesign((d) => ({ ...d, ownTexts: [...d.ownTexts, { id, text: '' }] }));
+    setSelected(certificateFieldId({ key: CERTIFICATE_OWN_TEXT, id }));
+    setChoosing(null);
   };
 
   const readFile = async (file: File) => {
     setBusy(true);
     try {
-      let read: Awaited<ReturnType<typeof readCertificateFile>>;
-      try {
-        read = await readCertificateFile(file);
-      } catch {
-        toast.error(t('fileFailed'));
-        return;
-      }
-      const { url } = await uploadFile(read.image, UploadPurpose.IMAGE);
-      const isSamePage = read.page.width === page.width && read.page.height === page.height;
-      // A new version of the same design keeps the places the admin chose.
-      const next =
-        background && isSamePage ? fields : fieldsFor(read.page, background ? fields : []);
-      onChange({ ...layout, page: read.page, fields: next }, url);
+      const read = await onFile(file);
+      setIsPicture(!read.source);
+      setSelected(null);
+      setChoosing(null);
+      setLoose(null);
+      switchedOff.current.clear();
     } catch (e) {
-      toast.error(errMsg(e));
+      toast.error(e instanceof CertificateFileError ? t(`fileErrors.${e.code}`) : t('fileFailed'));
     } finally {
       setBusy(false);
     }
   };
+
+  // While choosing again for a placed field, its own old text can be clicked too.
+  const clickable = useMemo(() => {
+    if (!choosing) return freePieces;
+    const others = removedGlyphs(fields.filter((f) => certificateFieldId(f) !== choosing.id));
+    return pieces
+      .flatMap((p) => (choosing.mode === 'words' && p.words.length > 1 ? p.words : [p]))
+      .filter((p) => !isTaken(p, others));
+  }, [choosing, fields, freePieces, pieces]);
+
+  const pick = (piece: TextPiece) => {
+    if (!choosing) return setLoose(piece);
+    if (choosing.mode === 'text') return placeOnText(rowOf(choosing.id), piece);
+    const { picked } = choosing;
+    setChoosing({
+      ...choosing,
+      picked: picked.includes(piece.id)
+        ? picked.filter((id) => id !== piece.id)
+        : [...picked, piece.id],
+    });
+  };
+
+  // ---------- rows ----------
+
+  const unfinished = new Set(showMissing ? unfinishedRows(design).map((r) => r.id) : []);
+  const warningsOf = (row: FieldRow, field: CertificateField | undefined): string[] => {
+    const warnings: string[] = [];
+    if (unfinished.has(row.id)) {
+      warnings.push(field ? t('warnings.noText') : t('warnings.notPlaced'));
+    }
+    if (!field) return warnings;
+    const size = sizes[row.id];
+    if (size !== undefined && size < CERTIFICATE_READABLE_PT) {
+      warnings.push(t('warnings.small', { size }));
+    }
+    const box = boxOf(field);
+    if (
+      fields.some((f) => f !== field && overlaps(box, boxOf(f))) ||
+      freePieces.some((p) => overlaps(box, p.box, 1))
+    ) {
+      warnings.push(t('warnings.overlap'));
+    }
+    return warnings;
+  };
+  const sampleOf = (row: FieldRow) => {
+    if (row.key === CERTIFICATE_OWN_TEXT) return '';
+    if (isMadeByPlatform(row.key)) return sample.certificateId;
+    return samples[row.id] ?? sample[row.key];
+  };
+  const rowStates: RowState[] = rows.map((row) => {
+    const field = fieldById(design, row.id);
+    return {
+      row,
+      field,
+      name: names[row.id]!,
+      isOn:
+        row.key === CERTIFICATE_OWN_TEXT || isRequiredField(row.key) || design.on.includes(row.id),
+      suggestion: suggestionFor(row.id)?.text,
+      sample: sampleOf(row),
+      warnings: warningsOf(row, field),
+      isMissing: unfinished.has(row.id),
+    };
+  });
+
+  const canvasMode: CanvasMode = !choosing ? 'move' : choosing.mode === 'area' ? 'area' : 'choose';
 
   return (
     <>
@@ -142,58 +288,111 @@ export function CertificateDesigner({
               {error}
             </p>
           )}
-          <p className="bg-tint flex items-start gap-2 rounded-xl p-3 text-sm">
-            <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-            {t('uniqueHint')}
-          </p>
+          {source && source.pageCount > 1 && <Note>{t('firstPageOnly')}</Note>}
+          {(isPicture || (source && pieces.length === 0)) && <Note>{t('noText')}</Note>}
+          {!source && !isOpening && design.layout.pdfUrl && <Note>{t('reopenFailed')}</Note>}
+          <Note icon={ShieldCheck}>{t('uniqueHint')}</Note>
         </div>
       </Section>
 
       <Section title={t('place')}>
         {background ? (
-          <div className="grid gap-5">
-            <p className="text-muted-foreground text-sm">{t('placeHint')}</p>
-            <Canvas
-              layout={layout}
-              background={background}
-              sample={sample}
-              selected={selected}
-              onSelect={setSelected}
-              onMove={(next) => setFields(fields.map((f) => (f.key === next.key ? next : f)))}
-            />
-            <div className="grid gap-6 sm:grid-cols-2">
-              <fieldset className="grid content-start gap-2">
-                <legend className="mb-2 text-sm font-semibold">{t('shown')}</legend>
-                {CERTIFICATE_FIELD_KEYS.map((key) => (
-                  <CheckboxField
-                    key={key}
-                    label={t(`fieldNames.${key}`)}
-                    hint={isRequired(key) ? t('alwaysShown') : undefined}
-                    checked={fields.some((f) => f.key === key)}
-                    disabled={isRequired(key)}
-                    onChange={(e) => toggle(key, e.target.checked)}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div ref={preview} className="grid min-w-0 scroll-mt-24 gap-3 lg:sticky lg:top-24">
+              <div aria-live="polite" className="text-sm">
+                {choosing ? (
+                  <ChoosingBar
+                    name={names[choosing.id]!}
+                    choosing={choosing}
+                    hasText={pieces.length > 0 && choosing.id !== 'qrCode'}
+                    onMode={(mode) => setChoosing({ ...choosing, mode, picked: [] })}
+                    onUse={() => {
+                      const words = clickable.filter((p) => choosing.picked.includes(p.id));
+                      const merged = mergePieces(words);
+                      if (merged) placeOnText(rowOf(choosing.id), merged);
+                    }}
                   />
-                ))}
-                <Field label={t('font')} className="mt-2">
-                  {(id) => (
-                    <NativeSelect
-                      id={id}
-                      value={layout.font}
-                      onChange={(e) =>
-                        onChange(
-                          { ...layout, font: e.target.value as CertificateLayout['font'] },
-                          background,
-                        )
-                      }
-                    >
-                      <option value="serif">{t('fontSerif')}</option>
-                      <option value="sans">{t('fontSans')}</option>
-                    </NativeSelect>
-                  )}
-                </Field>
-              </fieldset>
-              {field && <FieldSettings key={field.key} field={field} page={page} onPatch={patch} />}
+                ) : loose ? (
+                  <div className="bg-tint grid gap-2 rounded-xl p-3">
+                    <p className="break-words">{t('whichField', { text: loose.text })}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {rowStates
+                        .filter((r) => r.isOn && !r.field && r.row.key !== 'qrCode')
+                        .map(({ row, name }) => (
+                          <Button
+                            key={row.id}
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => placeOnText(row, loose)}
+                          >
+                            {name}
+                          </Button>
+                        ))}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setLoose(null)}
+                      >
+                        {t('cancelChoose')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">
+                    {isOpening ? t('openingFile') : t('placeHint')}
+                  </p>
+                )}
+              </div>
+              <CertificateCanvas
+                layout={design.layout}
+                background={background}
+                values={values}
+                names={names}
+                selected={selected}
+                mode={canvasMode}
+                pieces={clickable}
+                picked={choosing?.picked ?? (loose ? [loose.id] : [])}
+                suggested={new Set(open.map((s) => s.piece.id))}
+                onSelect={setSelected}
+                onChange={(field) => onDesign((d) => putField(d, field))}
+                onPick={pick}
+                onArea={(area) => {
+                  const row = rowOf(choosing!.id);
+                  const base = {
+                    key: row.key,
+                    ...(row.ownId && { id: row.ownId, text: row.text }),
+                  };
+                  place(row, (d) => fieldFromArea(base, area, fieldById(d, row.id), page));
+                }}
+                onSizes={(next) =>
+                  setSizes((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+                }
+              />
+              <CheckboxField
+                label={t('longText')}
+                hint={t('longTextHint')}
+                checked={isLong}
+                onChange={(e) => setIsLong(e.target.checked)}
+              />
             </div>
+            <FieldRows
+              rows={rowStates}
+              layout={design.layout}
+              selected={selected}
+              choosing={choosing?.id ?? null}
+              canPlace={!isOpening}
+              onSelect={setSelected}
+              onToggle={toggle}
+              onChoose={startChoosing}
+              onCancel={() => setChoosing(null)}
+              onAccept={(row) => placeOnText(row, suggestionFor(row.id)!)}
+              onSample={(id, value) => setSamples((s) => ({ ...s, [id]: value }))}
+              onOwnText={setOwnText}
+              onAddOwnText={addOwnText}
+              onChange={(field) => onDesign((d) => putField(d, field))}
+            />
           </div>
         ) : (
           <button
@@ -211,232 +410,50 @@ export function CertificateDesigner({
   );
 }
 
-/** The default places for a page; fields the admin had added or removed stay so. */
-function fieldsFor(
-  page: CertificateLayout['page'],
-  previous: CertificateField[],
-): CertificateField[] {
-  const defaults = defaultCertificateFields(page);
-  if (previous.length === 0) return defaults;
-  return previous.map(
-    (f) =>
-      defaults.find((d) => d.key === f.key) ?? moveField(f, f.x, round(page.height * 0.65), page),
+function Note({ icon: Icon = Info, children }: { icon?: LucideIcon; children: string }) {
+  return (
+    <p className="bg-tint flex items-start gap-2 rounded-xl p-3 text-sm">
+      <Icon className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+      {children}
+    </p>
   );
 }
 
-function Canvas({
-  layout,
-  background,
-  sample,
-  selected,
-  onSelect,
-  onMove,
+/** What to do now, and the other ways to do it. */
+function ChoosingBar({
+  name,
+  choosing,
+  hasText,
+  onMode,
+  onUse,
 }: {
-  layout: CertificateLayout;
-  background: string;
-  sample: PreviewData;
-  selected: CertificateFieldKey;
-  onSelect: (key: CertificateFieldKey) => void;
-  onMove: (field: CertificateField) => void;
+  name: string;
+  choosing: Choosing;
+  hasText: boolean;
+  onMode: (mode: Choosing['mode']) => void;
+  onUse: () => void;
 }) {
   const t = useTranslations('admin.certificates.design');
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ field: CertificateField; px: number; py: number } | null>(null);
-  const { page } = layout;
-  const percent = (mm: number, of: number) => `${(mm / of) * 100}%`;
-
-  const onPointerMove = (e: PointerEvent) => {
-    const width = box.current?.clientWidth;
-    if (!drag.current || !width) return;
-    const { field, px, py } = drag.current;
-    const mm = page.width / width;
-    const x = field.x + (e.clientX - px) * mm;
-    onMove(moveField(field, x, field.y + (e.clientY - py) * mm, page, true));
-  };
-
-  const onKeyDown = (e: KeyboardEvent, field: CertificateField) => {
-    const step = e.shiftKey ? 5 : 0.5;
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    };
-    const move = moves[e.key];
-    if (!move) return;
-    e.preventDefault();
-    onMove(moveField(field, field.x + move[0], field.y + move[1], page));
-  };
-
+  const { mode, picked } = choosing;
   return (
-    <div
-      ref={box}
-      data-testid="certificate-canvas"
-      className="relative w-full overflow-hidden rounded border bg-white bg-[length:100%_100%] bg-no-repeat [container-type:inline-size]"
-      style={{
-        aspectRatio: `${page.width} / ${page.height}`,
-        backgroundImage: `url("${background}")`,
-        fontFamily: CERTIFICATE_FONTS[layout.font],
-      }}
-    >
-      {layout.fields.map((f) => (
-        <div
-          key={f.key}
-          role="button"
-          tabIndex={0}
-          aria-label={t(`fieldNames.${f.key}`)}
-          aria-pressed={selected === f.key}
-          data-field={f.key}
-          onFocus={() => onSelect(f.key)}
-          onKeyDown={(e) => onKeyDown(e, f)}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-            drag.current = { field: f, px: e.clientX, py: e.clientY };
-            onSelect(f.key);
-          }}
-          onPointerMove={onPointerMove}
-          onPointerUp={() => (drag.current = null)}
-          onPointerCancel={() => (drag.current = null)}
-          className={cn(
-            'absolute cursor-move touch-none select-none break-words outline-dashed outline-1',
-            selected === f.key
-              ? 'outline-primary bg-primary/10 z-10 outline-2'
-              : 'outline-slate-400',
+    <div className="bg-primary/10 grid gap-2 rounded-xl p-3">
+      <p className="font-medium">{t(`choosing.${mode}`, { field: name })}</p>
+      {hasText && (
+        <div className="flex flex-wrap gap-2">
+          {mode === 'words' && (
+            <Button type="button" size="sm" disabled={picked.length === 0} onClick={onUse}>
+              {t('useWords', { count: picked.length })}
+            </Button>
           )}
-          style={{
-            left: percent(f.x, page.width),
-            top: percent(f.y, page.height),
-            width: percent(f.width, page.width),
-            // cqw = 1 % of the canvas width, so text scales with it like on paper.
-            fontSize: `${((f.fontSize * PT_TO_MM) / page.width) * 100}cqw`,
-            lineHeight: CERTIFICATE_LINE_HEIGHT,
-            textAlign: f.align,
-            fontWeight: f.bold ? 700 : 400,
-            textTransform: f.uppercase ? 'uppercase' : 'none',
-            color: f.color,
-          }}
-        >
-          {f.key === 'qrCode' ? (
-            // eslint-disable-next-line @next/next/no-img-element -- an inline SVG
-            <img src={sample.qrCode} alt="" className="block w-full" draggable={false} />
-          ) : (
-            sample[f.key]
-          )}
+          {(['text', 'words', 'area'] as const)
+            .filter((m) => m !== mode)
+            .map((m) => (
+              <Button key={m} type="button" size="sm" variant="outline" onClick={() => onMode(m)}>
+                {t(`modes.${m}`)}
+              </Button>
+            ))}
         </div>
-      ))}
-    </div>
-  );
-}
-
-function FieldSettings({
-  field,
-  page,
-  onPatch,
-}: {
-  field: CertificateField;
-  page: CertificateLayout['page'];
-  onPatch: (change: Partial<CertificateField>) => void;
-}) {
-  const t = useTranslations('admin.certificates.design');
-  const isQr = field.key === 'qrCode';
-  const resize = (width: number) => {
-    const next = moveField({ ...field, width }, field.x, field.y, page);
-    onPatch({ width, x: next.x, y: next.y });
-  };
-  return (
-    <div className="bg-tint/60 grid content-start gap-3 rounded-2xl p-4">
-      <p className="text-sm font-semibold">
-        {t('selected', { field: t(`fieldNames.${field.key}`) })}
-      </p>
-      <NumberField
-        label={isQr ? t('qrSize') : t('width')}
-        value={field.width}
-        min={isQr ? CERTIFICATE_QR_MIN_MM : 5}
-        max={isQr ? Math.min(page.width, page.height) : page.width}
-        onChange={resize}
-      />
-      {!isQr && (
-        <>
-          <NumberField
-            label={t('size')}
-            value={field.fontSize}
-            min={4}
-            max={200}
-            onChange={(fontSize) => onPatch({ fontSize })}
-          />
-          <Field label={t('align')}>
-            {(id) => (
-              <NativeSelect
-                id={id}
-                value={field.align}
-                onChange={(e) => onPatch({ align: e.target.value as CertificateField['align'] })}
-              >
-                <option value="left">{t('alignLeft')}</option>
-                <option value="center">{t('alignCenter')}</option>
-                <option value="right">{t('alignRight')}</option>
-              </NativeSelect>
-            )}
-          </Field>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <CheckboxField
-              label={t('bold')}
-              checked={field.bold}
-              onChange={(e) => onPatch({ bold: e.target.checked })}
-            />
-            <CheckboxField
-              label={t('uppercase')}
-              checked={field.uppercase}
-              onChange={(e) => onPatch({ uppercase: e.target.checked })}
-            />
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="color"
-                value={field.color}
-                onChange={(e) => onPatch({ color: e.target.value })}
-                className="h-8 w-10 rounded border"
-              />
-              {t('color')}
-            </label>
-          </div>
-        </>
       )}
     </div>
-  );
-}
-
-/** Keeps what is being typed; only numbers in range reach the certificate. */
-function NumberField({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (n: number) => void;
-}) {
-  const [text, setText] = useState(String(value));
-  return (
-    <Field label={label}>
-      {(id) => (
-        <Input
-          id={id}
-          type="number"
-          min={min}
-          max={max}
-          step="any"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            const n = e.target.valueAsNumber;
-            if (n >= min && n <= max) onChange(round(n));
-          }}
-          onBlur={() => setText(String(value))}
-        />
-      )}
-    </Field>
   );
 }

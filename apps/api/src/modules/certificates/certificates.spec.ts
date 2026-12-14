@@ -1,4 +1,10 @@
-import { buildCertificateHtml, defaultCertificateFields, ErrorCode } from '@onlinedars/shared';
+import {
+  buildCertificateHtml,
+  CERTIFICATE_FIT_SCRIPT,
+  CERTIFICATE_FONTS_SLOT,
+  defaultCertificateFields,
+  ErrorCode,
+} from '@onlinedars/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
@@ -12,6 +18,7 @@ import {
 } from '../../jobs/certificate-pdf.queue';
 import { BUILTIN_CERTIFICATE_HTML } from '../../templates/certificate/default-template';
 import { createMockPrisma, type MockPrisma } from '../progress/testing/mock-prisma';
+import { withCertificateFonts } from './certificate-fonts';
 import { generateCertificatePublicId, normalizeCertificatePublicId } from './certificate-id';
 import { CertificatePdfService, verifyUrlFor } from './certificate-pdf.service';
 import { CertificateTemplatesService } from './certificate-templates.service';
@@ -405,6 +412,7 @@ describe('PuppeteerPdfRenderer (mocked browser)', () => {
   it('renders via one reused browser and closes pages', async () => {
     const page = {
       setContent: vi.fn(async () => undefined),
+      evaluate: vi.fn(async () => undefined),
       pdf: vi.fn(async () => new Uint8Array([37, 80, 68, 70])),
       close: vi.fn(async () => undefined),
     };
@@ -419,8 +427,36 @@ describe('PuppeteerPdfRenderer (mocked browser)', () => {
     expect(page.pdf).toHaveBeenCalledWith(
       expect.objectContaining({ format: 'A4', landscape: true }),
     );
+    // Templates without boxes are printed as they always were.
+    expect(page.evaluate).not.toHaveBeenCalled();
+    await r.render('<div class="b" data-fit="20"><div>x</div></div>');
+    expect(page.evaluate).toHaveBeenCalledWith(CERTIFICATE_FIT_SCRIPT);
     await r.onModuleDestroy();
     expect(browser.close).toHaveBeenCalled();
+  });
+});
+
+describe('fonts of a template', () => {
+  it('puts only the used fonts into the page, and leaves other templates alone', () => {
+    const page = { width: 297, height: 210 };
+    const old = buildCertificateHtml({
+      page,
+      font: 'serif',
+      fields: defaultCertificateFields(page),
+    });
+    expect(withCertificateFonts(old)).toBe(old);
+    const html = buildCertificateHtml({
+      page,
+      font: 'serif',
+      fields: defaultCertificateFields(page).map((f) =>
+        f.key === 'fullName' ? { ...f, height: 20, font: 'great-vibes' as const } : f,
+      ),
+    });
+    const ready = withCertificateFonts(html);
+    expect(ready).toContain("font-family:'Great Vibes'");
+    expect(ready).toContain('data:font/woff2;base64,');
+    expect(ready).not.toContain("@font-face{font-family:'Montserrat'");
+    expect(ready).not.toContain(CERTIFICATE_FONTS_SLOT);
   });
 });
 

@@ -4,9 +4,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
-import { imagePageSize, toPageSize } from './certificate-file';
-import { moveField } from './CertificateDesigner';
+import { CertificateFileError, imagePageSize, toPageSize } from './certificate-file';
 import { CertificateTemplateEditor } from './Certificates';
+import { groupText } from './pdf-pieces';
+import type { PageGlyph, RemovedGlyphs } from './pdf-text';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
@@ -16,7 +17,7 @@ const api = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 const content = vi.hoisted(() => ({ listCourses: vi.fn(), uploadFile: vi.fn() }));
-const file = vi.hoisted(() => ({ readCertificateFile: vi.fn() }));
+const file = vi.hoisted(() => ({ readCertificateFile: vi.fn(), openCertificatePdf: vi.fn() }));
 vi.mock('@/lib/api/admin/management', () => ({ certificateTemplatesApi: api }));
 vi.mock('@/lib/api/admin/content', () => content);
 vi.mock('./certificate-file', async (original) => ({ ...(await original<object>()), ...file }));
@@ -24,6 +25,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const A4 = { width: 297, height: 210 };
 const BG = 'https://x.uz/api/v1/files/2026/12/a.jpg';
+const PDF = 'https://x.uz/api/v1/files/2026/12/a.pdf';
 const fields = defaultCertificateFields(A4);
 const template = {
   id: 't1',
@@ -38,6 +40,43 @@ const template = {
 const pdf = new File(['%PDF-1.7'], 'dizayn.pdf', { type: 'application/pdf' });
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
 
+/** The texts of the uploaded PDF; every line is one drawing step. */
+function pieces() {
+  const lines: [string, number, number][] = [
+    ['Ism Familiya', 300, 250],
+    ['Kurs nomi', 300, 330],
+    ['A. Karimov', 60, 520],
+    ['000123', 650, 520],
+  ];
+  const glyphs = lines.flatMap(([text, x, y], step) =>
+    [...text].map((ch, index): PageGlyph => ({
+      text: ch,
+      step,
+      index,
+      x: x + index * 10,
+      y,
+      width: 10,
+      size: 20,
+      angle: 0,
+      color: '#123456',
+      font: { name: 'Arial', bold: false, italic: false, serif: false },
+    })),
+  );
+  return groupText(glyphs, A4);
+}
+const draw = vi.fn(async (_removed: RemovedGlyphs) => new File(['drawn'], 'dizayn.jpg'));
+const source = () => ({ page: A4, pageCount: 1, pieces: pieces(), draw, close: vi.fn() });
+const row = (id: string) => within(document.querySelector<HTMLElement>(`[data-row="${id}"]`)!);
+const choose = (id: string) =>
+  userEvent.click(row(id).getByRole('button', { name: /sertifikatdan tanlash/ }));
+const clickText = (text: string) =>
+  userEvent.click(screen.getByRole('button', { name: `Matn: ${text}` }));
+const markArea = () => fireEvent.keyDown(screen.getByTestId('certificate-area'), { key: 'Enter' });
+const upload = async () => {
+  await userEvent.upload(screen.getByTestId('certificate-file'), pdf);
+  return screen.findByTestId('certificate-canvas');
+};
+
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -50,20 +89,31 @@ beforeEach(() => {
     'fetch',
     vi.fn(async () => new Response('', { status: 404 })),
   );
+  let n = 0;
+  URL.createObjectURL = vi.fn(() => `blob:${++n}`);
+  URL.revokeObjectURL = vi.fn();
+  // jsdom has no layout: every box is empty, so the text always fits.
+  Range.prototype.getBoundingClientRect = () => ({ width: 0, height: 0 }) as DOMRect;
+  draw.mockClear();
   api.list.mockReset().mockResolvedValue([template, { ...template, id: 't2', name: 'Boshqa' }]);
   api.get.mockReset().mockResolvedValue(template);
   api.create.mockReset().mockResolvedValue(template);
   api.update.mockReset().mockResolvedValue(template);
-  content.uploadFile.mockReset().mockResolvedValue({ url: BG });
+  content.uploadFile
+    .mockReset()
+    .mockImplementation(async (f: File) => ({ url: f.name.endsWith('.pdf') ? PDF : BG }));
   content.listCourses.mockReset().mockResolvedValue({
     items: [
       { id: 'c1', title: 'GPN kursi', certificateTemplateId: 't1' },
       { id: 'c2', title: 'Kardiologiya', certificateTemplateId: 't2' },
     ],
   });
-  file.readCertificateFile
-    .mockReset()
-    .mockResolvedValue({ image: new File(['x'], 'dizayn.jpg'), page: { width: 210, height: 297 } });
+  file.openCertificatePdf.mockReset().mockImplementation(async () => source());
+  file.readCertificateFile.mockReset().mockImplementation(async () => ({
+    image: new File(['x'], 'dizayn.jpg'),
+    page: A4,
+    source: source(),
+  }));
 });
 
 describe('page size of the file', () => {
@@ -75,29 +125,35 @@ describe('page size of the file', () => {
   });
 });
 
-describe('moveField', () => {
-  const name = fields.find((f) => f.key === 'fullName')!;
-  const qr = fields.find((f) => f.key === 'qrCode')!;
-  it('keeps the field on the page and snaps to the middle', () => {
-    expect(moveField(name, -50, 500, A4)).toMatchObject({ x: 0, y: 200.1 });
-    expect(moveField(qr, 500, 500, A4)).toMatchObject({ x: 297 - qr.width, y: 210 - qr.width });
-    const middle = (297 - name.width) / 2;
-    expect(moveField(name, middle + 1, 10, A4, true).x).toBeCloseTo(middle, 0);
-    expect(moveField(name, middle + 1, 10, A4).x).toBeCloseTo(middle + 1, 0);
-  });
-});
-
 describe('certificate editor', () => {
-  it('a new template: upload the PDF, tick the course, save', async () => {
+  it('upload → connect the fields → save; nothing is sent before everything is placed', async () => {
     renderWithProviders(<CertificateTemplateEditor />);
     await userEvent.type(screen.getByLabelText('Shablon nomi'), 'Yangi');
     await save();
-    expect(api.create).not.toHaveBeenCalled();
     expect(await screen.findByRole('alert')).toHaveTextContent('Sertifikat faylini yuklang');
 
-    await userEvent.upload(screen.getByTestId('certificate-file'), pdf);
-    const canvas = await screen.findByTestId('certificate-canvas');
-    expect(within(canvas).getByRole('button', { name: 'QR kod' })).toBeInTheDocument();
+    await upload();
+    // Suggestions wait for a yes.
+    expect(row('fullName').getByText(/Topildi: «Ism Familiya»/)).toBeInTheDocument();
+    expect(row('fullName').getByText('Hali joylashmagan')).toBeInTheDocument();
+    await save();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(content.uploadFile).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Saqlash uchun bularni tugating: Talabaning ismi, Sertifikat raqami, QR kod',
+    );
+    expect(row('qrCode').getByText('Bu maydonni sertifikatga joylashtiring.')).toBeInTheDocument();
+
+    await userEvent.click(row('fullName').getByRole('button', { name: 'Ha, shu yerga' }));
+    expect(row('fullName').getByText('Joylashgan')).toBeInTheDocument();
+    await waitFor(() => expect(draw).toHaveBeenCalled());
+    expect([...draw.mock.calls.at(-1)![0].keys()]).toEqual([0]);
+
+    await choose('certificateId');
+    await clickText('000123');
+    await choose('qrCode');
+    markArea();
+
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Kardiologiya' }));
     expect(screen.getByText('hozir: Boshqa')).toBeInTheDocument();
     await save();
@@ -108,30 +164,136 @@ describe('certificate editor', () => {
       name: 'Yangi',
       backgroundImageUrl: BG,
       courseIds: ['c2'],
-      layout: { page: { width: 210, height: 297 } },
+      layout: { page: A4, pdfUrl: PDF },
     });
+    expect(body.layout.fields.map((f: { key: string }) => f.key)).toEqual([
+      'fullName',
+      'certificateId',
+      'qrCode',
+    ]);
+    expect(body.layout.fields[0]).toMatchObject({ color: '#123456', fontSize: 20, font: 'arial' });
+    // The saved background is the one without the replaced texts.
+    expect([...draw.mock.calls.at(-1)![0].keys()]).toEqual([0, 3]);
   });
 
-  it('moves a field with the arrow keys; name, number and QR can not be removed', async () => {
+  it('samples change only the preview and are never saved', async () => {
     renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
-    const name = await screen.findByRole('button', { name: 'Talabaning ismi' });
-    for (const label of ['Talabaning ismi', 'Sertifikat raqami', 'QR kod']) {
-      expect(screen.getByRole('checkbox', { name: label })).toBeDisabled();
+    const canvas = await screen.findByTestId('certificate-canvas');
+    await userEvent.click(row('fullName').getByRole('button', { name: /Talabaning ismi/ }));
+    const input = row('fullName').getByLabelText('Namuna');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'NAMUNA-ISM');
+    expect(canvas).toHaveTextContent('NAMUNA-ISM');
+    await userEvent.click(screen.getByRole('checkbox', { name: /Uzun matn bilan/ }));
+    expect(canvas).toHaveTextContent('Muhabbatxon');
+    await save();
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    expect(JSON.stringify(api.update.mock.calls[0])).not.toMatch(/NAMUNA-ISM|Muhabbatxon/);
+  });
+
+  it('the number and the QR code have no input for their value', async () => {
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    await screen.findByTestId('certificate-canvas');
+    for (const [id, name] of [
+      ['certificateId', /^Sertifikat raqami/],
+      ['qrCode', /^QR kod/],
+    ] as const) {
+      const [title] = row(id).getAllByRole('button', { name });
+      await userEvent.click(title!);
+      expect(row(id).getByText(/platforma har bir sertifikat uchun/)).toBeInTheDocument();
+      expect(row(id).queryByRole('textbox')).toBeNull();
     }
+  });
+
+  it('own text takes over the clicked text and is saved with it', async () => {
+    api.get.mockResolvedValue({ ...template, layout: { ...template.layout, pdfUrl: PDF } });
+    vi.mocked(fetch).mockImplementation(async () => new Response('%PDF'));
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    await screen.findByRole('button', { name: 'Matn: A. Karimov' });
+    await userEvent.click(screen.getByRole('button', { name: "O'z matningizni qo'shish" }));
+    await save();
+    expect(api.update).not.toHaveBeenCalled();
+    await choose('text-t1');
+    await clickText('A. Karimov');
+    expect(row('text-t1').getByLabelText("O'z matningiz")).toHaveValue('A. Karimov');
+    await save();
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    const { layout } = api.update.mock.calls[0]![1];
+    expect(layout.pdfUrl).toBe(PDF);
+    expect(layout.fields.at(-1)).toMatchObject({ key: 'text', id: 't1', text: 'A. Karimov' });
+    // The PDF itself did not change, only the picture without the text.
+    expect(content.uploadFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the saved PDF can not be opened again', async () => {
+    api.get.mockResolvedValue({ ...template, layout: { ...template.layout, pdfUrl: PDF } });
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    expect(await screen.findByText(/Asl faylni ochib bo'lmadi/)).toBeInTheDocument();
+    expect(screen.getByTestId('certificate-canvas')).toBeInTheDocument();
+  });
+
+  it('switching a field off gives its text back', async () => {
+    renderWithProviders(<CertificateTemplateEditor />);
+    await upload();
+    await userEvent.click(row('courseTitle').getByRole('button', { name: 'Ha, shu yerga' }));
+    expect(screen.queryByRole('button', { name: 'Matn: Kurs nomi' })).toBeNull();
+    await waitFor(() => expect(draw).toHaveBeenCalledTimes(1));
+    await userEvent.click(row('courseTitle').getByRole('switch'));
+    expect(screen.getByRole('button', { name: 'Matn: Kurs nomi' })).toBeInTheDocument();
+    await waitFor(() => expect(draw).toHaveBeenCalledTimes(2));
+    expect(draw.mock.calls.at(-1)![0].size).toBe(0);
+  });
+
+  it('a text can be clicked first, and single words can be joined', async () => {
+    renderWithProviders(<CertificateTemplateEditor />);
+    await upload();
+    await clickText('Kurs nomi');
+    const ask = screen.getByText("«Kurs nomi» o'rniga qaysi maydon chiqsin?").parentElement!;
+    await userEvent.click(within(ask).getByRole('button', { name: 'Talabaning ismi' }));
+    expect(row('fullName').getByText('Joylashgan')).toBeInTheDocument();
+
+    await choose('certificateId');
+    await userEvent.click(screen.getByRole('button', { name: "Alohida so'zlar" }));
+    await clickText('Ism');
+    await clickText('Familiya');
+    await userEvent.click(screen.getByRole('button', { name: "Tanlangan 2 ta so'zni ulash" }));
+    expect(row('certificateId').getByText('Joylashgan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Matn: Ism Familiya' })).toBeNull();
+  });
+
+  it('a scan has no text: it is explained, and places are marked by hand', async () => {
+    file.readCertificateFile.mockResolvedValue({
+      image: new File(['x'], 'skan.jpg'),
+      page: { width: 210, height: 297 },
+      source: null,
+    });
+    renderWithProviders(<CertificateTemplateEditor />);
+    await upload();
+    expect(screen.getByText(/Bu faylda bosiladigan matn yo'q/)).toBeInTheDocument();
+    await choose('fullName');
+    markArea();
+    expect(row('fullName').getByText('Joylashgan')).toBeInTheDocument();
+  });
+
+  it('an older template: moves with the arrow keys, required fields stay on', async () => {
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    const canvas = await screen.findByTestId('certificate-canvas');
+    for (const id of ['fullName', 'certificateId', 'qrCode']) {
+      expect(row(id).getByRole('switch')).toBeDisabled();
+    }
+    const name = canvas.querySelector('[data-field="fullName"]')!;
     fireEvent.keyDown(name, { key: 'ArrowDown', shiftKey: true });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Kurs nomi' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Soatlar soni' }));
+    await userEvent.click(row('courseTitle').getByRole('switch'));
     await save();
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
     const [id, body] = api.update.mock.calls[0]!;
     expect(id).toBe('t1');
-    const saved = new Map(body.layout.fields.map((f: { key: string }) => [f.key, f]));
-    expect(saved.get('fullName')).toMatchObject({
-      y: fields.find((f) => f.key === 'fullName')!.y + 5,
-    });
-    expect([...saved.keys()]).not.toContain('courseTitle');
-    expect([...saved.keys()]).toContain('hours');
-    expect(body.courseIds).toEqual(['c1']);
+    const before = fields.find((f) => f.key === 'fullName')!;
+    // Nothing else about the old field changes.
+    expect(body.layout.fields).toContainEqual({ ...before, y: before.y + 5 });
+    expect(body.layout.fields.map((f: { key: string }) => f.key)).not.toContain('courseTitle');
+    expect(body).toMatchObject({ courseIds: ['c1'], backgroundImageUrl: BG });
+    expect(content.uploadFile).not.toHaveBeenCalled();
   });
 
   it('a template written as HTML opens as HTML', async () => {
@@ -143,11 +305,15 @@ describe('certificate editor', () => {
     expect(api.update.mock.calls[0]![1]).toMatchObject({ html: template.html, layout: null });
   });
 
-  it('says so when the file can not be read', async () => {
-    file.readCertificateFile.mockRejectedValue(new Error('password'));
-    renderWithProviders(<CertificateTemplateEditor />);
-    await userEvent.upload(screen.getByTestId('certificate-file'), pdf);
-    await waitFor(() => expect(file.readCertificateFile).toHaveBeenCalled());
-    expect(content.uploadFile).not.toHaveBeenCalled();
-  });
+  it.each([new Error('password'), new CertificateFileError('pages')])(
+    'a file that can not be read changes nothing (%s)',
+    async (error) => {
+      file.readCertificateFile.mockRejectedValue(error);
+      renderWithProviders(<CertificateTemplateEditor />);
+      await userEvent.upload(screen.getByTestId('certificate-file'), pdf);
+      await waitFor(() => expect(file.readCertificateFile).toHaveBeenCalled());
+      expect(screen.queryByTestId('certificate-canvas')).toBeNull();
+      expect(content.uploadFile).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -6,6 +6,7 @@ import {
   BUILTIN_CERTIFICATE_HTML,
   builtinCertificateBackground,
 } from '../../templates/certificate/default-template';
+import { withCertificateFonts } from './certificate-fonts';
 import { PdfRenderer } from './pdf/pdf-renderer';
 import { qrCodeDataUri } from './qr-code';
 import { CertificateStorage, certificatePdfKey } from './storage/certificate-storage';
@@ -88,7 +89,7 @@ export class CertificatePdfService {
     const lessonMinutes = (course?.modules ?? []).flatMap((m) =>
       m.lessons.map((l) => l.durationMinutes ?? 0),
     );
-    return renderCertificateHtml(template.html, {
+    return renderCertificateHtml(withCertificateFonts(template.html), {
       fullName: cert.fullName,
       courseTitle: cert.courseTitle,
       issuedAt: formatIssueDate(cert.issuedAt),

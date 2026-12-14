@@ -51,6 +51,10 @@ describe('admin messages', () => {
       files: 2,
       names: 'x',
       selected: 1,
+      text: 'x',
+      number: 1,
+      size: 5,
+      example: 'x',
     };
     for (const k of keys(messages.admin)) {
       expect(() => t(k as never, values as never), k).not.toThrow();
