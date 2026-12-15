@@ -37,8 +37,6 @@ Seeded accounts (password = `SEED_PASSWORD` from `.env`, default `Parol12345!` �
 | CONTENT_MANAGER | `content@onlinedars.uz`                    |
 | STUDENT         | `student@onlinedars.uz` or `+998901234567` |
 
-Without Eskiz credentials, SMS OTP codes are printed in the API log (`ConsoleSms`).
-
 ## Scripts (root)
 
 | Script                           | What it does                                                               |
@@ -56,10 +54,10 @@ Without Eskiz credentials, SMS OTP codes are printed in the API log (`ConsoleSms
 
 ## Auth in short
 
-- `POST /api/v1/auth/register` (email, or phone + SMS code from `POST /auth/otp/request`), `POST /auth/login`
-  (email or phone + password) → `{ accessToken, user }` plus an httpOnly `od_refresh` cookie (path `/api/v1/auth`).
+- No public sign-up (an admin creates accounts) and no SMS: a forgotten password is reset by an admin.
+  `POST /api/v1/auth/login` (login, email or phone + password) → `{ accessToken, user }` plus an httpOnly `od_refresh` cookie (path `/api/v1/auth`).
 - Access token: 15 min JWT, send as `Authorization: Bearer …`. `POST /auth/refresh` rotates the cookie;
-  replaying an old refresh token revokes the session. `POST /auth/logout`, `POST /auth/password/forgot|reset`, `GET /auth/me`.
+  replaying an old refresh token revokes the session. `POST /auth/logout`, `GET /auth/me`.
 - The browser calls the API same-origin through the Next.js rewrite `/api/v1/* → API_URL`.
 - Every route requires a valid token unless marked `@Public()`; use `@Roles(...)` for role checks and the
   ownership helpers in `apps/api/src/common/ownership` for student data.

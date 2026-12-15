@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QuestionType } from '../enums';
-import { loginSchema, otpRequestSchema } from './auth';
+import { loginSchema } from './auth';
 import { createStudentSchema } from './learning';
 import { courseInputSchema, questionInputSchema, blankIndexesIn } from './content';
 import { loginIdentifierWhere, normalizeUzPhone, parseLoginIdentifier } from './identity';
@@ -49,15 +49,6 @@ describe('auth schemas', () => {
     expect(loginSchema.safeParse({ login: 'ab', password: 'x' }).success).toBe(false);
     expect(loginSchema.safeParse({ login: 'ali valiyev', password: 'x' }).success).toBe(false);
     expect(loginSchema.safeParse({ login: 'ali', password: 'x' }).success).toBe(true);
-  });
-
-  it('only allows phone-verification OTPs (no public sign-up)', () => {
-    expect(otpRequestSchema.safeParse({ phone: '901234567', purpose: 'REGISTER' }).success).toBe(
-      false,
-    );
-    expect(
-      otpRequestSchema.safeParse({ phone: '901234567', purpose: 'VERIFY_PHONE' }).success,
-    ).toBe(true);
   });
 });
 

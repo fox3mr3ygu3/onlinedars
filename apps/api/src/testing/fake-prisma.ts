@@ -127,14 +127,8 @@ export function createFakePrisma() {
     [],
     (key, row) => (key === 'user' ? user.rows.find((u) => u.id === row.userId) : undefined),
   );
-  const otpCode = new Table(() => ({
-    id: randomUUID(),
-    attempts: 0,
-    consumedAt: null,
-    createdAt: now(),
-  }));
   const enrollment = new Table(() => ({ id: randomUUID(), revokedAt: null, enrolledAt: now() }));
-  return { user, session, otpCode, enrollment };
+  return { user, session, enrollment };
 }
 
 export type FakePrisma = ReturnType<typeof createFakePrisma>;

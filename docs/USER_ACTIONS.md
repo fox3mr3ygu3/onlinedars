@@ -9,10 +9,8 @@ They keep working on everything else and mock or stub what's blocked. Tick an it
 
 ## Credentials & accounts (agents use mocks/test stubs until these exist)
 
-- [ ] **Eskiz.uz** SMS account (email + password/token) for phone OTP
 - [ ] **Sentry** (free plan is enough): create one project (platform "Next.js" or "Node"), copy its DSN into the server `.env` as `SENTRY_DSN=…`, set `SENTRY_ENVIRONMENT=staging` or `production`, then redeploy. Web (server + browser), api and worker all report to it. Log files on the server work without it (`docs/DEPLOYMENT.md` → "Logs").
 - [ ] SMTP/email provider (optional, for email notifications)
-- [ ] **Eskiz SMS template**: Eskiz only delivers texts matching an approved template. Ask Eskiz to approve: `Sino Education tasdiqlash kodi: XXXXXX. Kodni hech kimga bermang.` (text is in `apps/api/src/modules/auth/otp.service.ts`)
 - [ ] Optional: enable Windows **Developer Mode** (Settings → System → For developers) if you want `next build` to produce the standalone output locally; not needed for normal dev.
 
 ## Decisions

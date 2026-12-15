@@ -31,7 +31,7 @@ platform/
 │   │       ├── app/
 │   │       │   ├── (public)/             # /, /courses, /courses/[slug], /directions, /teachers, /faq
 │   │       │   │   └── verify/[certificateId]/   # public certificate check
-│   │       │   ├── (auth)/               # /login, /forgot-password (/register → /login)
+│   │       │   ├── (auth)/               # /login, /password-help (/register → /login, /forgot-password → /password-help)
 │   │       │   ├── (student)/cabinet/    # dashboard, courses, courses/[id]/lessons/[lessonId],
 │   │       │   │                         # practice/[practiceId], courses/[id]/modules/[moduleId]/test,
 │   │       │   │                         # exam, results, certificates,

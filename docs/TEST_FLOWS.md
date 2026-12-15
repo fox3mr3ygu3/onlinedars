@@ -105,7 +105,7 @@ Hisobni almashtirishdan oldin yuqori o'ng burchakdagi **Chiqish** tugmasini bosi
 | 4.7  | Noto'g'ri parol → **Kirish**                                                                                              | «Login yoki parol noto'g'ri» xabari; sahifa o'zgarmaydi. Keyin to'g'ri parol bilan kirish ishlashi kerak. |
 | 4.8  | Kirmagan holda `/cabinet/requests` ni oching                                                                              | `/login?next=/cabinet/requests` → kirgandan keyin aynan shu sahifaga qaytadi.                             |
 | 4.9  | **Parolni ko'rsatish** (ko'z belgisi)                                                                                     | Parol ko'rinadi/yashiriladi.                                                                              |
-| 4.10 | **Parolni unutdingizmi?** → telefon → **Kod yuborish** → kod + **Yangi parol** → **Parolni o'zgartirish**                 | «Parol o'zgartirildi. Endi yangi parol bilan kiring.» ⚠️ Demo'da SMS yuborilmaydi.                        |
+| 4.10 | **Kira olmayapsizmi? Administratorga yozing** → login + telefon/Telegram → yuborish                                       | So'rov adminning «Murojaatlar» bo'limiga tushadi; admin yangi parol beradi. SMS yo'q.                     |
 | 4.11 | Talaba sifatida `/admin` ni oching                                                                                        | `/cabinet` ga yo'naltiriladi.                                                                             |
 | 4.12 | Admin sifatida `/cabinet` ni oching                                                                                       | `/admin` ga yo'naltiriladi (xodimlarning talaba kabineti yo'q).                                           |
 
@@ -269,7 +269,7 @@ Barcha kurslar uchun bir xil: talaba so'raydi → administrator tasdiqlaydi yoki
 ## 9. Demo cheklovlari (xato emas)
 
 - **To'lov tizimi yo'q** — bu ataylab: kurslar faqat administrator ruxsati bilan ochiladi.
-- **SMS kodlar** yuborilmaydi (server logida). Talaba hisobini admin email bilan yaratsin.
+- **SMS yo'q**: parolni unutgan talabaga admin yangi parol beradi.
 - **Sertifikat PDF** «tayyorlanmoqda» bo'lib qolishi mumkin; sertifikat va tekshirish sahifasi ishlaydi.
 - Demo havola kompyuter yoqiq va server ishlab turgandagina ochiladi; ochiq sahifalardagi ma'lumot bir daqiqagacha keshlanishi mumkin.
 - Barcha kurslar, talabalar va so'rovlar — **demo ma'lumotlar** (`pnpm db:seed:demo`).

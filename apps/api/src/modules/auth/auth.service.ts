@@ -1,21 +1,16 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   type AuthResponse,
   type AuthUser,
   ErrorCode,
-  type ForgotPasswordInput,
   type LoginInput,
-  type OtpRequestInput,
-  OtpPurpose,
   loginIdentifierWhere,
   parseLoginIdentifier,
-  type ResetPasswordInput,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { publicUserSelect, toAuthUser } from '../users/user.mapper';
-import { OtpService, type OtpRequestResult } from './otp.service';
 import { PasswordService } from './password.service';
 import { type SessionMeta, TokenService } from './token.service';
 
@@ -28,13 +23,10 @@ export interface AuthResult {
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
-    private readonly otp: OtpService,
   ) {}
 
   async login(input: LoginInput, meta: SessionMeta): Promise<AuthResult> {
@@ -89,45 +81,6 @@ export class AuthService {
     });
     if (!user) throw AppException.unauthorized();
     return toAuthUser(user);
-  }
-
-  requestOtp(input: OtpRequestInput): Promise<OtpRequestResult> {
-    return this.otp.request(input.phone, input.purpose);
-  }
-
-  /**
-   * Sends a reset code to the account's phone. Always answers the same way so the endpoint
-   * can't be used to discover which logins exist. (Email delivery comes with the email provider.)
-   */
-  async forgotPassword(input: ForgotPasswordInput): Promise<void> {
-    const user = await this.findByLogin(input.login);
-    if (!user?.phone || !user.isActive) return;
-    try {
-      await this.otp.request(user.phone, OtpPurpose.RESET_PASSWORD);
-    } catch (e) {
-      if (e instanceof AppException && e.code === ErrorCode.OTP_RESEND_TOO_SOON) return;
-      this.logger.error(`Password reset OTP failed: ${(e as Error).message}`);
-    }
-  }
-
-  async resetPassword(input: ResetPasswordInput): Promise<void> {
-    const user = await this.findByLogin(input.login);
-    if (!user?.phone) {
-      throw new AppException(ErrorCode.OTP_INVALID, HttpStatus.BAD_REQUEST);
-    }
-    await this.otp.verify(user.phone, OtpPurpose.RESET_PASSWORD, input.code);
-    const passwordHash = await this.passwords.hash(input.newPassword);
-    await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
-    await this.tokens.revokeAllForUser(user.id, 'password_reset');
-  }
-
-  private findByLogin(login: string) {
-    const id = parseLoginIdentifier(login);
-    if (!id) return Promise.resolve(null);
-    return this.prisma.user.findUnique({
-      where: loginIdentifierWhere(id),
-      select: { id: true, phone: true, isActive: true },
-    });
   }
 
   private async startSession(user: AuthUser, meta: SessionMeta): Promise<AuthResult> {

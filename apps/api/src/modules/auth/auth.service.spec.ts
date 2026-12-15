@@ -1,12 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
-import {
-  ACCESS_TOKEN_TTL_SECONDS,
-  type AccessTokenClaims,
-  ErrorCode,
-  OTP_MAX_ATTEMPTS,
-  OTP_TTL_SECONDS,
-  OtpPurpose,
-} from '@onlinedars/shared';
+import { ACCESS_TOKEN_TTL_SECONDS, type AccessTokenClaims, ErrorCode } from '@onlinedars/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
@@ -14,9 +7,7 @@ import { parseEnv } from '../../config/env';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { createFakePrisma, type FakePrisma } from '../../testing/fake-prisma';
 import { AuthService } from './auth.service';
-import { OtpService } from './otp.service';
 import { PasswordService } from './password.service';
-import { ConsoleSmsProvider } from './sms/console-sms.provider';
 import { TokenService } from './token.service';
 
 const config = new AppConfig(
@@ -44,11 +35,8 @@ function setup() {
   const jwt = new JwtService();
   const passwords = new PasswordService();
   const tokens = new TokenService(jwt, prisma, config);
-  const sms = new ConsoleSmsProvider();
-  const otp = new OtpService(prisma, sms, config);
-  const auth = new AuthService(prisma, passwords, tokens, otp);
-  const lastCode = (phone: string) => /(\d{6})/.exec(sms.lastTo(phone) ?? '')?.[1] ?? '';
-  return { db, jwt, passwords, tokens, sms, otp, auth, lastCode };
+  const auth = new AuthService(prisma, passwords, tokens);
+  return { db, jwt, passwords, tokens, auth };
 }
 
 const meta = { userAgent: 'vitest', ip: '127.0.0.1' };
@@ -227,104 +215,6 @@ describe('AuthService', () => {
       const [sid] = r.refreshToken.split('.');
       await s.auth.logout(`${sid}.forged`);
       expect(s.db.session.rows[0]!.revokedAt).toBeNull();
-    });
-  });
-
-  describe('OTP', () => {
-    const phone = '+998901112233';
-
-    it('sends a 6-digit code and verifies it exactly once', async () => {
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      const code = s.lastCode(phone);
-      expect(code).toMatch(/^\d{6}$/);
-      expect(s.db.otpCode.rows[0]!.codeHash).not.toContain(code);
-      await s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, code);
-      await expectCode(s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, code), ErrorCode.OTP_INVALID);
-    });
-
-    it('does not accept a code issued for another purpose', async () => {
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      await expectCode(
-        s.otp.verify(phone, OtpPurpose.RESET_PASSWORD, s.lastCode(phone)),
-        ErrorCode.OTP_INVALID,
-      );
-    });
-
-    it('expires after the TTL', async () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      const code = s.lastCode(phone);
-      vi.setSystemTime(Date.now() + OTP_TTL_SECONDS * 1000 + 1);
-      await expectCode(s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, code), ErrorCode.OTP_EXPIRED);
-    });
-
-    it(`locks after ${OTP_MAX_ATTEMPTS} wrong attempts, even for the right code`, async () => {
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      const code = s.lastCode(phone);
-      const wrong = code === '000000' ? '111111' : '000000';
-      for (let i = 1; i < OTP_MAX_ATTEMPTS; i++) {
-        await expectCode(
-          s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, wrong),
-          ErrorCode.OTP_INVALID,
-        );
-      }
-      await expectCode(
-        s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, wrong),
-        ErrorCode.OTP_TOO_MANY_ATTEMPTS,
-      );
-      await expectCode(
-        s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, code),
-        ErrorCode.OTP_TOO_MANY_ATTEMPTS,
-      );
-    });
-
-    it('enforces the resend cooldown, and a new code replaces the old one', async () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      const oldCode = s.lastCode(phone);
-      await expectCode(
-        s.otp.request(phone, OtpPurpose.VERIFY_PHONE),
-        ErrorCode.OTP_RESEND_TOO_SOON,
-        429,
-      );
-      vi.setSystemTime(Date.now() + 61_000);
-      await s.otp.request(phone, OtpPurpose.VERIFY_PHONE);
-      const newCode = s.lastCode(phone);
-      if (oldCode !== newCode) {
-        await expectCode(
-          s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, oldCode),
-          ErrorCode.OTP_INVALID,
-        );
-      }
-      await s.otp.verify(phone, OtpPurpose.VERIFY_PHONE, newCode);
-    });
-  });
-
-  describe('password reset', () => {
-    it('resets via phone OTP and signs out every session', async () => {
-      const phone = '+998935556677';
-      await seedUser(s, { phone });
-      const r = await s.auth.login({ login: phone, password: 'Parol12345' }, meta);
-
-      await s.auth.forgotPassword({ login: '93 555 66 77' });
-      await s.auth.resetPassword({
-        login: phone,
-        code: s.lastCode(phone),
-        newPassword: 'YangiParol1',
-      });
-
-      await expectCode(s.auth.refresh(r.refreshToken, meta), ErrorCode.REFRESH_TOKEN_INVALID);
-      await expectCode(
-        s.auth.login({ login: phone, password: 'Parol12345' }, meta),
-        ErrorCode.INVALID_CREDENTIALS,
-      );
-      const ok = await s.auth.login({ login: phone, password: 'YangiParol1' }, meta);
-      expect(ok.body.user.phone).toBe(phone);
-    });
-
-    it('forgot-password is silent for unknown logins', async () => {
-      await expect(s.auth.forgotPassword({ login: 'ghost@example.uz' })).resolves.toBeUndefined();
-      expect(s.sms.outbox).toHaveLength(0);
     });
   });
 });

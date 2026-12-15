@@ -63,11 +63,6 @@ export function LoginForm() {
         error={fieldMessage(errors.password?.message)}
         {...register('password')}
       />
-      <div className="-mt-2 text-right">
-        <Link href="/forgot-password" className="text-primary text-sm hover:underline">
-          {t('forgotLink')}
-        </Link>
-      </div>
       <Button type="submit" disabled={isSubmitting}>
         {t('submitLogin')}
       </Button>

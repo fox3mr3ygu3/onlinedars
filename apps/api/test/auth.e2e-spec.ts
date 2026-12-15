@@ -5,15 +5,13 @@
  */
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ErrorCode, OtpPurpose, REFRESH_COOKIE_NAME, Role } from '@onlinedars/shared';
+import { ErrorCode, REFRESH_COOKIE_NAME, Role } from '@onlinedars/shared';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 import { Roles } from '../src/common/decorators';
-import { ConsoleSmsProvider } from '../src/modules/auth/sms/console-sms.provider';
-import { SmsProvider } from '../src/modules/auth/sms/sms-provider';
 import { createUserAndLogin } from './users';
 
 /** Test-only routes to prove role checks on the real guard stack. */
@@ -46,18 +44,13 @@ function refreshCookie(res: request.Response): string | undefined {
 describe.skipIf(!hasDb)('auth e2e', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
-  let sms: ConsoleSmsProvider;
   const prisma = new PrismaClient();
 
   beforeAll(async () => {
-    sms = new ConsoleSmsProvider();
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
-    })
-      .overrideProvider(SmsProvider)
-      .useValue(sms)
-      .compile();
+    }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
@@ -67,7 +60,6 @@ describe.skipIf(!hasDb)('auth e2e', () => {
   afterAll(async () => {
     await prisma.course.deleteMany({ where: { slug: { endsWith: RUN } } });
     await prisma.user.deleteMany({ where: { email: { endsWith: `${RUN}@test.onlinedars.uz` } } });
-    await prisma.otpCode.deleteMany({ where: { phone: { startsWith: '+99899' } } });
     await prisma.$disconnect();
     await app?.close();
   });
@@ -91,12 +83,10 @@ describe.skipIf(!hasDb)('auth e2e', () => {
       expect(await prisma.user.count({ where: { email: email('stranger') } })).toBe(0);
     });
 
-    it('sign-up OTPs cannot be requested', async () => {
-      const res = await http
-        .post('/api/v1/auth/otp/request')
-        .send({ phone: '+998991234567', purpose: OtpPurpose.REGISTER })
-        .expect(400);
-      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    it('SMS codes and SMS password reset do not exist (an admin sets new passwords)', async () => {
+      for (const path of ['otp/request', 'password/forgot', 'password/reset']) {
+        await http.post(`/api/v1/auth/${path}`).send({ login: 'anyone' }).expect(404);
+      }
     });
 
     it('an unknown login cannot sign in', async () => {
