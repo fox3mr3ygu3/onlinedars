@@ -10,6 +10,14 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-15
+
+Contains everything in 1.8.0, which never reached the server.
+
+### Fixed
+
+- Deploy: the server ran out of disk while downloading the 1.8.0 images, because the images of every earlier release were kept. A deploy now first deletes this app's images except the running version (kept for a quick rollback) and the new one, and writes the free disk space to the log. An older version can still be rolled back to; it is downloaded again.
+
 ## [1.8.0] - 2026-12-15
 
 ### Added
