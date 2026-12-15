@@ -768,6 +768,8 @@
       "notConfigured": "Not configured",
       "configTitle": "Final exam settings",
       "saved": "Exam settings saved",
+      "notSavedTitle": "This course has no final exam yet",
+      "notSavedHint": "The values below are only suggestions and are not saved. Students can't take the exam or get a certificate. Check the settings, press Save, then add questions.",
       "fields": {
         "title": "Exam title",
         "questionCount": "Number of questions (per attempt)",
@@ -1403,7 +1405,22 @@
     "onlyUnread": "Unread only",
     "all": "All",
     "bell": "Notifications ({count} unread)",
-    "openReport": "Open report"
+    "openReport": "Open report",
+    "types": {
+      "ACCESS_GRANTED": {
+        "title": "Course access granted",
+        "body": "You now have access to \"{course}\"."
+      },
+      "ACCESS_REJECTED": {
+        "title": "Course access request rejected",
+        "body": "\"{course}\": {reason}"
+      },
+      "CERTIFICATE_ISSUED": {
+        "title": "Certificate issued",
+        "body": "Certificate for \"{course}\": {id}",
+        "bodyNoCourse": "Certificate ID: {id}"
+      }
+    }
   },
   "profile": {
     "title": "Profile",
