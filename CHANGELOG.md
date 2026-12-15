@@ -10,6 +10,11 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Fixed
+
+- Notifications show in the chosen language. The certificate notification showed the raw word "certificateIssued"; it now says "Certificate issued" and names the course. Course access notifications are no longer always in Uzbek.
+- The admin exam page says clearly when a course has no final exam yet. Before, it showed suggested settings with "exam active" ticked, so an unsaved exam looked set up.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added

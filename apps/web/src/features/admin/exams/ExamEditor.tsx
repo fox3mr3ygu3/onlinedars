@@ -90,6 +90,16 @@ function ExamConfigForm({
   const e = f.formState.errors;
   return (
     <Section title={t('exams.configTitle')}>
+      {!exam && (
+        <div
+          role="alert"
+          data-testid="exam-not-saved"
+          className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p className="font-medium">{t('exams.notSavedTitle')}</p>
+          <p>{t('exams.notSavedHint')}</p>
+        </div>
+      )}
       <p className="text-muted-foreground mb-4 text-sm">{t('exams.unlockHint')}</p>
       <form
         noValidate

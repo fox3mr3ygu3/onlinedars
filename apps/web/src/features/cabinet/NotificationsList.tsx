@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { meApi } from '@/lib/api/me';
 import { cn } from '@/lib/utils';
+import { notificationText } from './notification-text';
 import { qk } from './routes';
 import { EmptyState, formatDate, PageHeader, QueryBoundary, useErrorMessage } from './ui';
 
@@ -63,6 +64,7 @@ export function NotificationsList() {
               <ul className="space-y-2">
                 {list.items.map((n) => {
                   const unread = !n.readAt;
+                  const text = notificationText(n, t);
                   return (
                     <li
                       key={n.id}
@@ -81,8 +83,8 @@ export function NotificationsList() {
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium">{n.title}</p>
-                        <p className="text-sm">{n.body}</p>
+                        <p className="font-medium">{text.title}</p>
+                        <p className="text-sm">{text.body}</p>
                         <p className="text-muted-foreground mt-1 text-xs">
                           {formatDate(n.createdAt, true)}
                         </p>
