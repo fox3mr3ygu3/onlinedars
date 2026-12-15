@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-15
+
 ### Added
 
 - "Report a problem" (support tickets). Students send a report from the button in the cabinet's top bar or the footer: a bug (what they did, what they expected, what happened, up to 3 screenshots), a mistake in a lesson or question, course access, password / signing in, or something else. The page they were on, the browser, the screen size and the course / lesson are attached by themselves. "Murojaatlarim" lists the reports with their status and the admin's answers; the student can answer back until a report is closed, and is notified of every answer.
