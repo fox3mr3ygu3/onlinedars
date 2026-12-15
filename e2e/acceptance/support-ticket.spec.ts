@@ -58,7 +58,10 @@ test.describe('support tickets @fullstack', () => {
     const adminPage = await adminContext.newPage();
     await signInBrowser(adminContext, baseURL!, ADMIN);
     await gotoReady(adminPage, '/admin/support');
-    await expect(adminPage.getByTestId('support-open-count')).toBeVisible();
+    // The menu is rendered twice (sidebar + mobile drawer): check the one on screen.
+    await expect(
+      adminPage.getByTestId('support-open-count').filter({ visible: true }),
+    ).toBeVisible();
     await adminPage.getByPlaceholder('№, mavzu, talaba yoki login').fill(subject);
     await adminPage.getByRole('link', { name: new RegExp(subject) }).click();
     await expect(adminPage.getByText('Qora ekran chiqdi')).toBeVisible();
