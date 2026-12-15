@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readRoleHint } from '@/lib/auth/role-cookie';
 import { resetSessionForTests } from '@/lib/auth/session';
 import { jsonResponse, renderWithIntl } from '@/test/render';
-import { ForgotPasswordForm } from './forgot-password-form';
 import { LoginForm } from './login-form';
 
 const replace = vi.fn();
@@ -45,6 +44,15 @@ describe('LoginForm', () => {
     renderWithIntl(<LoginForm />);
     expect(screen.queryByRole('link', { name: /ro'yxatdan/i })).toBeNull();
     expect(screen.getByTestId('no-account-hint')).toHaveTextContent('administrator');
+  });
+
+  it('offers no SMS reset: a forgotten password goes to an admin', () => {
+    renderWithIntl(<LoginForm />);
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs).not.toContain('/forgot-password');
+    expect(
+      screen.getByRole('link', { name: 'Kira olmayapsizmi? Administratorga yozing' }),
+    ).toHaveAttribute('href', '/password-help');
   });
 
   it('validates input before calling the API', async () => {
@@ -106,26 +114,5 @@ describe('LoginForm', () => {
     await userEvent.type(screen.getByLabelText('Parol'), 'secret123');
     await userEvent.click(screen.getByRole('button', { name: 'Kirish' }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin'));
-  });
-});
-
-describe('ForgotPasswordForm', () => {
-  it('requests a code, then resets the password', async () => {
-    const urls: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        urls.push(url);
-        return url.endsWith('/forgot') ? jsonResponse(202, { sent: true }) : jsonResponse(204);
-      }),
-    );
-    renderWithIntl(<ForgotPasswordForm />);
-    await userEvent.type(screen.getByLabelText('Login'), '+998901234567');
-    await userEvent.click(screen.getByRole('button', { name: 'Kod yuborish' }));
-    await userEvent.type(await screen.findByLabelText('SMS kod'), '123456');
-    await userEvent.type(screen.getByLabelText('Yangi parol', { selector: 'input' }), 'newsecret1');
-    await userEvent.click(screen.getByRole('button', { name: "Parolni o'zgartirish" }));
-    expect(await screen.findByRole('status')).toHaveTextContent("Parol o'zgartirildi");
-    expect(urls).toEqual(['/api/v1/auth/password/forgot', '/api/v1/auth/password/reset']);
   });
 });

@@ -21,15 +21,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { CurrentUser, Public } from '../../common/decorators';
 import { AppConfig } from '../../config/app-config';
 import { type AuthResult, AuthService } from './auth.service';
-import {
-  AuthResponseDto,
-  AuthUserDto,
-  ForgotPasswordDto,
-  LoginDto,
-  OtpRequestDto,
-  OtpRequestResponseDto,
-  ResetPasswordDto,
-} from './dto';
+import { AuthResponseDto, AuthUserDto, LoginDto } from './dto';
 import type { SessionMeta } from './token.service';
 
 /** Path the refresh cookie is scoped to: only auth endpoints ever receive it. */
@@ -94,34 +86,6 @@ export class AuthController {
   @ApiOkResponse({ type: AuthUserDto })
   me(@CurrentUser() user: AuthPrincipal): Promise<AuthUser> {
     return this.auth.me(user.id);
-  }
-
-  @Public()
-  @Post('otp/request')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @ApiOkResponse({ type: OtpRequestResponseDto })
-  async requestOtp(@Body() dto: OtpRequestDto) {
-    const r = await this.auth.requestOtp(dto);
-    return { sent: true, ...r };
-  }
-
-  @Public()
-  @Post('password/forgot')
-  @HttpCode(HttpStatus.ACCEPTED)
-  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ sent: true }> {
-    await this.auth.forgotPassword(dto);
-    return { sent: true };
-  }
-
-  @Public()
-  @Post('password/reset')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async resetPassword(
-    @Body() dto: ResetPasswordDto,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
-    await this.auth.resetPassword(dto);
-    res.clearCookie(REFRESH_COOKIE_NAME, this.cookieOptions());
   }
 
   private withCookie(res: Response, result: AuthResult): AuthResponse {

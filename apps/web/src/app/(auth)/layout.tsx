@@ -7,7 +7,10 @@ import { ClientIntlProvider } from '@/i18n/client-intl-provider';
 
 export const metadata: Metadata = { robots: { index: false, follow: true } };
 
-/** Centered card layout for /login and /forgot-password (/register redirects to /login). */
+/**
+ * Centered card layout for /login and /password-help (/register redirects to /login,
+ * /forgot-password to /password-help).
+ */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main

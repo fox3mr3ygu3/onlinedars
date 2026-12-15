@@ -62,4 +62,4 @@ Har bir muammo uchun quyidagilarni yozing:
 - nima kutgan edingiz va nima bo'ldi;
 - skrinshot.
 
-**Eslatma:** SMS orqali parolni tiklash test muhitida ishlamaydi, uni tekshirmang.
+**Eslatma:** SMS orqali parolni tiklash yo'q. Parolni unutgan talaba kirish sahifasidagi «Kira olmayapsizmi? Administratorga yozing» orqali so'rov yuboradi, admin yangi parol beradi.

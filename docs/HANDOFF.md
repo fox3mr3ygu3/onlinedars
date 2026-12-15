@@ -9,6 +9,19 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-15 — coordinator — fix/remove-sms-password-reset
+
+- Done: merged #62 and #61 (user's yes). Removed SMS password reset as the user asked: the three
+  `/auth` OTP/reset endpoints, OTP service, Eskiz/console SMS providers, `ESKIZ_*` env, the
+  forgot-password form, its translations and docs. `/forgot-password` redirects to
+  `/password-help`; the profile hint no longer promises SMS.
+- Kept: `OtpCode` table and `OtpPurpose` enum (rollback-safe); the no-op notification SMS channel.
+- Tests: all unit tests, typecheck, lint. API e2e now checks the three endpoints are 404.
+- Deploy: no migration. `ESKIZ_*` can be deleted from the server `.env` (ignored now).
+- Next: release; later migration to drop `OtpCode` / `OtpPurpose`; support-reply notifications
+  are still Uzbek-only.
+- Blockers / questions: none.
+
 ## 2026-12-15 — coordinator (side session) — feat/support-reports
 
 - Done (asked by the user): "Report a problem" support tickets. Students: top-bar button and footer

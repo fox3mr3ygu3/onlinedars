@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { OTP_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants';
-import { OtpPurpose, Role } from '../enums';
-import { loginIdentifierSchema, phoneSchema } from './identity';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants';
+import { Role } from '../enums';
+import { loginIdentifierSchema } from './identity';
 
 export const passwordSchema = z
   .string()
@@ -10,14 +10,10 @@ export const passwordSchema = z
 
 export const fullNameSchema = z.string().trim().min(2).max(120);
 
-export const otpCodeSchema = z
-  .string()
-  .trim()
-  .regex(new RegExp(`^[0-9]{${OTP_LENGTH}}$`), { message: 'validation.otp' });
-
 /**
  * There is no public sign-up: only an ADMIN creates accounts (`POST /admin/students`,
- * `createStudentSchema`). Visitors without an account cannot sign in.
+ * `createStudentSchema`). Visitors without an account cannot sign in. There is no SMS reset
+ * either: a student who forgot the password asks an admin (`/password-help`), who sets a new one.
  */
 
 export const loginSchema = z.object({
@@ -25,22 +21,6 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
-
-export const otpRequestSchema = z.object({
-  phone: phoneSchema,
-  purpose: z.enum([OtpPurpose.VERIFY_PHONE]),
-});
-export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
-
-export const forgotPasswordSchema = z.object({ login: loginIdentifierSchema });
-export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
-
-export const resetPasswordSchema = z.object({
-  login: loginIdentifierSchema,
-  code: otpCodeSchema,
-  newPassword: passwordSchema,
-});
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const authUserSchema = z.object({
   id: z.string(),
@@ -66,10 +46,3 @@ export const authResponseSchema = z.object({
   user: authUserSchema,
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
-
-export const otpRequestResponseSchema = z.object({
-  sent: z.boolean(),
-  expiresIn: z.number().int(),
-  resendIn: z.number().int(),
-});
-export type OtpRequestResponse = z.infer<typeof otpRequestResponseSchema>;

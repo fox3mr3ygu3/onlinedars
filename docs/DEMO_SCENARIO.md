@@ -76,6 +76,5 @@ If the exam answers are not known, use `talaba03` (already certified) for 5.3–
 
 ## Things to avoid on stage
 
-- **"Parolni unutdingizmi?"**: no SMS provider yet, the code is not delivered.
 - The first rows of **Audit jurnali** show "Tizim" (system) as the actor: left over from automated test runs on this database.
 - Don't click away during login; wait until the cabinet opens.

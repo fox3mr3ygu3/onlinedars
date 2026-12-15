@@ -36,9 +36,6 @@ export const envSchema = z.object({
    * API_URL is the browser-facing address (dev); in Docker API_URL is the internal one.
    */
   FILES_PUBLIC_URL: optionalString,
-  ESKIZ_EMAIL: optionalString,
-  ESKIZ_PASSWORD: optionalString,
-  ESKIZ_FROM: z.string().default('4546'),
   SENTRY_DSN: optionalString,
   /** Sentry environment name, e.g. staging or production. Default: NODE_ENV. */
   SENTRY_ENVIRONMENT: optionalString,

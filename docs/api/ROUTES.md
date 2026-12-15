@@ -36,13 +36,10 @@ and the code disagree, the code wins — fix this file.
 
 | Method | Path                        | Notes                                                                                                                                                         |
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/auth/otp/request`         | send an SMS code (console provider without Eskiz credentials)                                                                                                 |
 | POST   | `/auth/login`               | `{ login, password }` (login = email or phone) → `{ accessToken, expiresIn, user }`; no public sign-up (accounts come from `POST /admin/students`)            |
 | POST   | `/auth/refresh`             | uses the refresh cookie; rotates it (reuse → `REFRESH_TOKEN_REUSED`)                                                                                          |
 | POST   | `/auth/logout`              | clears the refresh cookie                                                                                                                                     |
 | GET    | `/auth/me`                  | the signed-in user                                                                                                                                            |
-| POST   | `/auth/password/forgot`     | starts a reset                                                                                                                                                |
-| POST   | `/auth/password/reset`      | completes a reset                                                                                                                                             |
 | GET    | `/users/me`                 | own profile                                                                                                                                                   |
 | PATCH  | `/users/me`                 | update own profile (only the changed fields)                                                                                                                  |
 | POST   | `/users/me/password`        | change password                                                                                                                                               |

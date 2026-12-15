@@ -1,12 +1,4 @@
-import type {
-  AuthResponse,
-  AuthUser,
-  ForgotPasswordInput,
-  LoginInput,
-  OtpRequestInput,
-  OtpRequestResponse,
-  ResetPasswordInput,
-} from '@onlinedars/shared';
+import type { AuthResponse, AuthUser, LoginInput } from '@onlinedars/shared';
 import { apiFetch } from './client';
 
 /*
@@ -30,16 +22,4 @@ export function postLogout(): Promise<void> {
 
 export function getMe(accessToken: string): Promise<AuthUser> {
   return apiFetch<AuthUser>('/auth/me', { accessToken });
-}
-
-export function postOtpRequest(input: OtpRequestInput): Promise<OtpRequestResponse> {
-  return apiFetch<OtpRequestResponse>('/auth/otp/request', { method: 'POST', body: input });
-}
-
-export function postForgotPassword(input: ForgotPasswordInput): Promise<{ sent: true }> {
-  return apiFetch<{ sent: true }>('/auth/password/forgot', { method: 'POST', body: input });
-}
-
-export function postResetPassword(input: ResetPasswordInput): Promise<void> {
-  return apiFetch<void>('/auth/password/reset', { method: 'POST', body: input });
 }
