@@ -101,3 +101,34 @@ export const NotificationType = {
   SYSTEM: 'SYSTEM',
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
+
+/** What a support ticket ("report a problem") is about. */
+export const SupportCategory = {
+  /** Something in the platform is broken (steps, expected, actual, screenshot). */
+  BUG: 'BUG',
+  /** Forgot the password / can't sign in (also sent signed out from the sign-in page). */
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  /** A mistake in a lesson, question or answer. */
+  CONTENT: 'CONTENT',
+  /** Course access. */
+  ACCESS: 'ACCESS',
+  OTHER: 'OTHER',
+} as const;
+export type SupportCategory = (typeof SupportCategory)[keyof typeof SupportCategory];
+
+/** OPEN → IN_PROGRESS → RESOLVED | CLOSED. A student's reply reopens a RESOLVED ticket. */
+export const SupportStatus = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED',
+} as const;
+export type SupportStatus = (typeof SupportStatus)[keyof typeof SupportStatus];
+
+export const SupportPriority = {
+  LOW: 'LOW',
+  NORMAL: 'NORMAL',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT',
+} as const;
+export type SupportPriority = (typeof SupportPriority)[keyof typeof SupportPriority];

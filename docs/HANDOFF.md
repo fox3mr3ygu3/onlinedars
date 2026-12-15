@@ -9,6 +9,22 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-15 — coordinator (side session) — feat/support-reports
+
+- Done (asked by the user): "Report a problem" support tickets. Students: top-bar button and footer
+  link → `/cabinet/support/new` (bug with steps / expected / actual + up to 3 screenshots, content,
+  access, password, other; page, browser, screen and course / lesson attached), "Murojaatlarim" list
+  and detail with replies. Signed out: `/password-help` from the sign-in and forgot-password pages.
+  Admin: `/admin/support` inbox with the new-count badge, detail with screenshots and technical
+  details, reply, status / priority / assignee, "Yangi parol berish" for password requests. Why and
+  how: `docs/DECISIONS.md` (2026-12-15); routes: `docs/api/ROUTES.md`; admin guide section 13.
+- Tests: API unit (`support.service.spec.ts`), API e2e (`test/support.e2e-spec.ts`: ownership, roles,
+  audit, notifications, signed-out limits), web unit, Playwright `e2e/acceptance/support-ticket.spec.ts`.
+  DB e2e and Playwright full-stack ran only in CI (no Docker on this PC).
+- Deploy: migration `0013_support_tickets` (new enums + tables only). No new env, no new dependency.
+- Next: the user reviews and merges the PR; release when they say so.
+- Blockers / questions: none.
+
 ## 2026-12-14 — coordinator — chore/release-v1.7.0
 
 - Done: changelog for v1.7.0 (certificate templates from a PDF with a form, PR #59 is merged). The user

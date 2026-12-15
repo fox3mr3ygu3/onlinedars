@@ -16,7 +16,7 @@ const BASE = ['common', 'language', 'errors', 'validation', 'errorPage'] as cons
 export const CLIENT_NAMESPACES = {
   root: [...BASE],
   public: [...BASE, 'publicLayout', 'auth', 'cabinet', 'catalog', 'course', 'lesson', 'verify'],
-  auth: [...BASE, 'auth'],
+  auth: [...BASE, 'auth', 'support'],
   student: [
     ...BASE,
     'publicLayout',
@@ -29,8 +29,9 @@ export const CLIENT_NAMESPACES = {
     'practice',
     'profile',
     'results',
+    'support',
   ],
-  admin: [...BASE, 'publicLayout', 'auth', 'admin', 'lesson', 'profile'],
+  admin: [...BASE, 'publicLayout', 'auth', 'admin', 'lesson', 'profile', 'support'],
 } satisfies Record<string, readonly string[]>;
 
 export type ClientPanel = keyof typeof CLIENT_NAMESPACES;

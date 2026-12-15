@@ -17,6 +17,9 @@ describe('shared enums match Prisma enums', () => {
     'ExamAttemptStatus',
     'OtpPurpose',
     'NotificationType',
+    'SupportCategory',
+    'SupportStatus',
+    'SupportPriority',
   ] as const;
 
   it.each(pairs)('%s', (name) => {

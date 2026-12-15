@@ -74,6 +74,11 @@ export function LoginForm() {
       <p className="text-muted-foreground text-center text-sm" data-testid="no-account-hint">
         {t('noAccount')} {t('noAccountHint')}
       </p>
+      <p className="-mt-2 text-center text-sm">
+        <Link href="/password-help" className="text-primary hover:underline">
+          {t('cantSignIn')}
+        </Link>
+      </p>
     </form>
   );
 }

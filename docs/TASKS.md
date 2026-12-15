@@ -214,6 +214,10 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
       the 4×6 publish gate described in the phase tasks above.
 - [x] **Free test size, 3 tries with a rewatch, minimum watch time** — asked by the user 2026-12-13.
       Migration `0011_test_tries_watch_time`; rules in `CLAUDE.md` (2, 4) and `docs/DECISIONS.md`.
+- [x] **"Report a problem" (support tickets)** — asked by the user 2026-12-15. Migration
+      `0013_support_tickets`; `apps/api/src/modules/support`; cabinet `/cabinet/support`, signed-out
+      `/password-help`, admin `/admin/support`. Tests: API unit + e2e, web unit, Playwright
+      `acceptance/support-ticket`. Why and how: `docs/DECISIONS.md` (2026-12-15).
 - [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
       `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 

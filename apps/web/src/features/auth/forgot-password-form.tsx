@@ -122,6 +122,11 @@ export function ForgotPasswordForm() {
         {t('forgotSubmit')}
       </Button>
       <p className="text-center text-sm">
+        <Link href="/password-help" className="text-primary hover:underline">
+          {t('cantSignIn')}
+        </Link>
+      </p>
+      <p className="text-center text-sm">
         <Link href="/login" className="text-primary hover:underline">
           {t('backToLogin')}
         </Link>
