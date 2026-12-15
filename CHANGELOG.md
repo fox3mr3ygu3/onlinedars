@@ -10,6 +10,10 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Fixed
+
+- Deploy: old images are deleted after the new version is running, in the background, and before the download only when less than 8 GB is free. Deleting one image took up to 12 minutes on the server, so cleaning up first used the whole time limit. The production deploy may now take up to 60 minutes (was 30), because the worker image alone is about 3 GB.
+
 ## [1.8.1] - 2026-12-15
 
 Contains everything in 1.8.0, which never reached the server.
