@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-15 — coordinator — chore/release-v1.8.0
+
+- Done: changelog for v1.8.0 (support reports #61, translated notifications and the unsaved-exam
+  notice #62, SMS password reset removed #63; all merged). The user asked for the release.
+- Deploy: migration `0013_support_tickets` (new tables and enums only) runs by itself after the
+  backup. No new env. `ESKIZ_*` in the server `.env` is ignored now and can be deleted.
+- Next: tag `v1.8.0` on `main`; the user approves the `production` deployment. After it: send a test
+  report as a student and answer it as admin; GPN content (final exam, pass scores, lesson lengths,
+  placeholder questions); support contacts in Settings.
+- Blockers / questions: none.
+
 ## 2026-12-15 — coordinator — fix/remove-sms-password-reset
 
 - Done: merged #62 and #61 (user's yes). Removed SMS password reset as the user asked: the three
