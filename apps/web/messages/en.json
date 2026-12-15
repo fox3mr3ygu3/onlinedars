@@ -80,7 +80,8 @@
     "backToLogin": "Back to sign in",
     "invalidField": "Invalid value",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "cantSignIn": "Can't sign in? Write to an admin"
   },
   "catalog": {
     "title": "Course catalog",
@@ -249,7 +250,8 @@
     "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. All rights reserved.",
     "notFoundTitle": "Page not found",
     "notFoundText": "The page you are looking for does not exist or has been moved.",
-    "goHome": "Go to home page"
+    "goHome": "Go to home page",
+    "reportProblem": "Report a problem"
   },
   "cabinet": {
     "title": "My account",
@@ -264,7 +266,8 @@
       "catalog": "Course catalog",
       "menu": "Open menu",
       "closeMenu": "Close menu",
-      "mainNav": "Account sections"
+      "mainNav": "Account sections",
+      "support": "My reports"
     },
     "state": {
       "loading": "Loading...",
@@ -405,7 +408,8 @@
       "accessRequests": "Access requests",
       "reports": "Reports",
       "settings": "Settings",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "support": "Support"
     },
     "common": {
       "save": "Save",
@@ -1132,7 +1136,9 @@
     "certificateFields": "Name, certificate number and QR code are required",
     "certificateQr": "The QR code must be at least 15 mm",
     "certificateOutside": "A field is outside the page",
-    "certificateOwnText": "Type your own text and place it on the certificate"
+    "certificateOwnText": "Type your own text and place it on the certificate",
+    "supportActual": "Describe what happened (at least 5 characters)",
+    "supportDescription": "Describe the problem in more detail (at least 10 characters)"
   },
   "errors": {
     "INTERNAL_ERROR": "Unexpected error. Please try again later.",
@@ -1180,7 +1186,11 @@
     "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate.",
     "TEST_INCOMPLETE": "Add at least one question to switch the test on",
     "WATCH_TIME_NOT_REACHED": "You haven't watched the lesson long enough yet. Keep going.",
-    "WATCH_LESSON_FIRST": "The test is closed: watch the lesson first"
+    "WATCH_LESSON_FIRST": "The test is closed: watch the lesson first",
+    "SUPPORT_TICKET_NOT_FOUND": "Report not found",
+    "SUPPORT_TICKET_CLOSED": "This report is closed and can't be answered",
+    "SUPPORT_TOO_MANY": "Too many reports. Please try again later",
+    "SUPPORT_ATTACHMENT_INVALID": "The image was not found or is already used. Upload it again"
   },
   "lesson": {
     "back": "Back to course",
@@ -1395,6 +1405,7 @@
     "onlyUnread": "Unread only",
     "all": "All",
     "bell": "Notifications ({count} unread)",
+    "openReport": "Open report",
     "types": {
       "ACCESS_GRANTED": {
         "title": "Course access granted",
@@ -1448,5 +1459,177 @@
     "retry": "Try again",
     "home": "Go to home page",
     "code": "Error code: {code}"
+  },
+  "support": {
+    "reportProblem": "Report a problem",
+    "title": "My reports",
+    "subtitle": "Platform bugs, mistakes in lessons and tests, or account questions. Answers show up here and in your notifications.",
+    "newReport": "New report",
+    "empty": "You haven't sent any reports yet.",
+    "number": "#{number}",
+    "answered": "New answer",
+    "updatedAt": "Last update: {date}",
+    "categories": {
+      "BUG": "Bug (something doesn't work)",
+      "PASSWORD_RESET": "Password / signing in",
+      "CONTENT": "Mistake in a lesson or question",
+      "ACCESS": "Course access",
+      "OTHER": "Other"
+    },
+    "categoryHints": {
+      "BUG": "A button does nothing, a video won't open, a page shows an error, etc.",
+      "PASSWORD_RESET": "You forgot your password or can't sign in.",
+      "CONTENT": "A mistake in a lesson text, video, question or answer.",
+      "ACCESS": "A course isn't open, or a question about your access request.",
+      "OTHER": "Another question or a suggestion."
+    },
+    "statuses": {
+      "OPEN": "New",
+      "IN_PROGRESS": "In progress",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "priorities": {
+      "LOW": "Low",
+      "NORMAL": "Normal",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "form": {
+      "title": "Report a problem",
+      "intro": "Describe the problem in detail and an admin will answer as soon as possible.",
+      "category": "What is it about?",
+      "subject": "Short summary",
+      "subjectPlaceholder": "For example: the lesson 3 video doesn't open",
+      "description": "Details",
+      "descriptionPlaceholder": "What happened and what do you need?",
+      "bugTips": "To help us fix it faster: list what you did step by step, say what you expected and what happened instead, and add a screenshot.",
+      "steps": "What did you do? (steps)",
+      "stepsPlaceholder": "1. Opened the course\n2. Went to lesson 3\n3. Clicked the video",
+      "expected": "What did you expect?",
+      "expectedPlaceholder": "The video should have played",
+      "actual": "What happened instead?",
+      "actualPlaceholder": "A black screen, the video never loaded",
+      "screenshots": "Screenshots",
+      "screenshotsHint": "Up to {max} images: JPG, PNG or WEBP, {mb} MB each at most.",
+      "addScreenshot": "Add screenshot",
+      "removeScreenshot": "Remove screenshot {name}",
+      "screenshotRecommended": "A screenshot makes the bug much quicker to find. Send without one?",
+      "sendWithout": "Send without screenshot",
+      "fileTooLarge": "{name}: the file is larger than {mb} MB",
+      "fileType": "{name}: only JPG, PNG or WEBP images",
+      "tooManyFiles": "At most {max} images",
+      "contact": "Other contact (optional)",
+      "contactHint": "Phone or Telegram, if we need to reach you faster.",
+      "contextTitle": "Added automatically",
+      "contextHint": "To help find the problem, the report includes:",
+      "contextPage": "Page: {page}",
+      "contextDevice": "Browser and screen: {screen}",
+      "contextNoPage": "Page: (none)",
+      "submit": "Send",
+      "sending": "Sending…",
+      "sent": "Your report was sent",
+      "invalid": "Please check the fields"
+    },
+    "detail": {
+      "back": "My reports",
+      "conversation": "Conversation",
+      "noMessages": "No answer yet. You'll get a notification when an admin replies.",
+      "you": "You",
+      "support": "Support",
+      "reply": "Write a reply",
+      "replyPlaceholder": "Your message…",
+      "send": "Send",
+      "sent": "Message sent",
+      "closedNote": "This report is closed. If you have a new problem, send a new report.",
+      "resolvedNote": "This report was marked resolved. If the problem is still there, reply and it opens again.",
+      "details": "Report",
+      "steps": "Steps",
+      "expected": "Expected",
+      "actual": "Actually happened",
+      "description": "Details",
+      "contact": "Contact",
+      "screenshots": "Screenshots",
+      "sentAt": "Sent: {date}"
+    },
+    "screenshotAlt": "Screenshot: {name}",
+    "imageError": "Couldn't open the image",
+    "openImage": "Enlarge screenshot {name}",
+    "password": {
+      "title": "I can't sign in",
+      "subtitle": "Enter your login and how we can reach you. An admin will set a new password and contact you.",
+      "login": "Login, email or phone",
+      "contact": "Phone or Telegram",
+      "contactHint": "The admin sends the new password here.",
+      "message": "Comment (optional)",
+      "submit": "Send request",
+      "done": "Request received",
+      "doneText": "If such an account exists, an admin will contact you at the address you gave.",
+      "backToLogin": "Back to sign in"
+    },
+    "admin": {
+      "title": "Support",
+      "subtitle": "Students' bug reports, questions and password-reset requests.",
+      "openCount": "{count} new",
+      "searchPlaceholder": "#, subject, student or login",
+      "filters": {
+        "status": "Status",
+        "active": "Active (new and in progress)",
+        "all": "All",
+        "category": "Type",
+        "priority": "Priority",
+        "assignee": "Assignee",
+        "mine": "Assigned to me",
+        "unassigned": "Unassigned"
+      },
+      "columns": {
+        "ticket": "Ticket",
+        "from": "From",
+        "status": "Status",
+        "priority": "Priority",
+        "assignee": "Assignee",
+        "updated": "Last activity"
+      },
+      "empty": "No tickets",
+      "signedOut": "Signed-out user",
+      "requester": "Login: {login}",
+      "back": "Support",
+      "from": "From",
+      "contact": "Contact",
+      "context": {
+        "title": "Technical details",
+        "page": "Page",
+        "browser": "Browser (client)",
+        "serverBrowser": "Browser (seen by server)",
+        "screen": "Screen",
+        "viewport": "Window",
+        "language": "Language",
+        "timezone": "Time zone",
+        "appVersion": "App version",
+        "ip": "IP address",
+        "course": "Course",
+        "lesson": "Lesson"
+      },
+      "matched": "Account with this login: {name}",
+      "matchedInactive": "Account disabled",
+      "notStudent": "This is not a student account: change its password with care.",
+      "noMatch": "No account with this login. Check the login with the person through their contact.",
+      "resetPassword": "Set a new password",
+      "openStudent": "Student page",
+      "manage": "Manage",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assignee",
+      "nobody": "Nobody",
+      "assignMe": "Assign to me",
+      "updated": "Saved",
+      "reply": "Reply",
+      "replyHint": "The student gets a notification. A new ticket moves to \"In progress\".",
+      "replyPlaceholder": "Your answer…",
+      "send": "Send reply",
+      "sent": "Reply sent",
+      "noConversation": "No conversation yet",
+      "signedOutNoReply": "This person is not signed in: send the answer through the contact they gave."
+    }
   }
 }

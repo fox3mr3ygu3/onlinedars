@@ -8,6 +8,7 @@ import {
   GraduationCap,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   type LucideIcon,
   Menu,
   UserRound,
@@ -26,7 +27,14 @@ import { cn } from '@/lib/utils';
 import { Brand } from '@/components/layout/brand';
 
 type NavKey =
-  'dashboard' | 'courses' | 'results' | 'certificates' | 'requests' | 'notifications' | 'profile';
+  | 'dashboard'
+  | 'courses'
+  | 'results'
+  | 'certificates'
+  | 'requests'
+  | 'support'
+  | 'notifications'
+  | 'profile';
 
 const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: 'dashboard', href: cabinetRoutes.dashboard, icon: LayoutDashboard },
@@ -34,6 +42,7 @@ const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: 'results', href: cabinetRoutes.results, icon: GraduationCap },
   { key: 'certificates', href: cabinetRoutes.certificates, icon: Award },
   { key: 'requests', href: cabinetRoutes.requests, icon: KeyRound },
+  { key: 'support', href: cabinetRoutes.support, icon: LifeBuoy },
   { key: 'notifications', href: cabinetRoutes.notifications, icon: Bell },
   { key: 'profile', href: cabinetRoutes.profile, icon: UserRound },
 ];
@@ -118,6 +127,7 @@ export function mustCompleteProfile(
 export function CabinetShell({ children }: { children: ReactNode }) {
   const t = useTranslations('cabinet');
   const tn = useTranslations('notifications');
+  const ts = useTranslations('support');
   const pathname = usePathname() ?? cabinetRoutes.dashboard;
   const [open, setOpen] = useState(false);
   const unread = useUnreadCount();
@@ -171,6 +181,15 @@ export function CabinetShell({ children }: { children: ReactNode }) {
             panel={{ href: cabinetRoutes.dashboard, label: t('title') }}
             panelPosition="menu"
           >
+            <Link
+              href={cabinetRoutes.supportNew(pathname)}
+              className="hover:bg-accent rounded-full p-2"
+              aria-label={ts('reportProblem')}
+              title={ts('reportProblem')}
+              data-testid="report-problem"
+            >
+              <LifeBuoy className="size-5" aria-hidden="true" />
+            </Link>
             <Link
               href={cabinetRoutes.notifications}
               className="hover:bg-accent relative rounded-full p-2"

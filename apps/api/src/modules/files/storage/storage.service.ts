@@ -60,6 +60,12 @@ export const PREVIEW_KEY_RE = /^previews\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.pdf$/;
 export const previewKeyFor = (uploadKey: string): string =>
   uploadKey.replace(/^uploads\//, 'previews/').replace(/\.[a-z0-9]+$/, '.pdf');
 
+/**
+ * Support screenshots: `support/2026/12/<random>.png`. Private: only the ticket's student and admins
+ * read them, through GET /support/attachments/:id.
+ */
+export const SUPPORT_KEY_RE = /^support\/\d{4}\/\d{2}\/[a-z0-9]{16,64}\.(jpg|png|webp)$/;
+
 /** A smaller copy of a lesson video. Private, like the video: only read through GET /media/materials/:id. */
 export const RENDITION_KEY_RE =
   /^renditions\/\d{4}\/\d{2}\/[a-z0-9]{16,64}-(360|480|720|1080)\.mp4$/;
@@ -68,7 +74,7 @@ export const RENDITION_KEY_RE =
 export const renditionKeyFor = (videoKey: string, quality: VideoQuality): string =>
   videoKey.replace(/^videos\//, 'renditions/').replace(/\.[a-z0-9]+$/, `-${quality}.mp4`);
 
-/** Public uploads (`uploads/…`), private videos and their copies, previews or certificate PDFs; nothing else. */
+/** Public uploads (`uploads/…`), private videos and their copies, previews, certificate PDFs or support screenshots; nothing else. */
 export function assertValidKey(key: string): void {
   const known = [
     STORAGE_KEY_RE,
@@ -76,6 +82,7 @@ export function assertValidKey(key: string): void {
     RENDITION_KEY_RE,
     PREVIEW_KEY_RE,
     CERTIFICATE_KEY_RE,
+    SUPPORT_KEY_RE,
   ];
   if (!known.some((re) => re.test(key))) {
     throw new Error(`Invalid storage key: ${key}`);

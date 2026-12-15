@@ -87,6 +87,28 @@ enum OtpPurpose {
   VERIFY_PHONE
 }
 
+enum SupportCategory {
+  BUG
+  PASSWORD_RESET
+  CONTENT
+  ACCESS
+  OTHER
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 enum NotificationType {
   ACCESS_GRANTED
   ACCESS_REJECTED
@@ -125,11 +147,15 @@ model User {
   examAttempts     ExamAttempt[]
   certificates     Certificate[]
   accessRequests   AccessRequest[]
-  decidedRequests  AccessRequest[]   @relation("AccessRequestDecidedBy")
-  auditLogs        AuditLog[]        @relation("AuditActor")
+  decidedRequests  AccessRequest[]     @relation("AccessRequestDecidedBy")
+  auditLogs        AuditLog[]          @relation("AuditActor")
   notifications    Notification[]
-  createdCourses   Course[]          @relation("CourseCreatedBy")
+  createdCourses   Course[]            @relation("CourseCreatedBy")
   settingsUpdated  Setting[]
+  supportTickets   SupportTicket[]     @relation("SupportTicketUser")
+  assignedTickets  SupportTicket[]     @relation("SupportTicketAssignee")
+  supportMessages  SupportMessage[]
+  supportUploads   SupportAttachment[]
 
   @@index([role])
   @@index([createdAt])
@@ -218,28 +244,28 @@ model Faq {
 }
 
 model Course {
-  id                    String       @id @default(cuid())
-  slug                  String       @unique
+  id                    String           @id @default(cuid())
+  slug                  String           @unique
   title                 String
-  shortDescription      String       @default("")
-  description           String       @default("")
-  goals                 String[]     @default([])
+  shortDescription      String           @default("")
+  description           String           @default("")
+  goals                 String[]         @default([])
   coverImageUrl         String?
   /// Promo video on the public course page (YouTube / Vimeo / direct link), watchable before enrolling.
   introVideoUrl         String?
-  level                 CourseLevel  @default(BEGINNER)
-  status                CourseStatus @default(DRAFT)
+  level                 CourseLevel      @default(BEGINNER)
+  status                CourseStatus     @default(DRAFT)
   visibility            CourseVisibility @default(PUBLIC)
   /// The language the course is taught in.
-  language              CourseLanguage @default(UZ)
+  language              CourseLanguage   @default(UZ)
   /// Per-course admin setting: lessons/modules unlock one after another.
-  sequentialUnlock      Boolean      @default(true)
+  sequentialUnlock      Boolean          @default(true)
   directionId           String?
   certificateTemplateId String?
   createdById           String?
   publishedAt           DateTime?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   direction           Direction?           @relation(fields: [directionId], references: [id], onDelete: SetNull)
   certificateTemplate CertificateTemplate? @relation(fields: [certificateTemplateId], references: [id], onDelete: SetNull)
@@ -675,4 +701,87 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+/// "Report a problem": a student's bug report, content mistake, access or account question, or a
+/// signed-out password-reset request from the sign-in page (then `userId` is null and
+/// `requesterLogin` holds what they typed; it is never linked to an account automatically).
+model SupportTicket {
+  id              String          @id @default(cuid())
+  /// Short number shown to people (#12).
+  number          Int             @unique @default(autoincrement())
+  userId          String?
+  category        SupportCategory
+  status          SupportStatus   @default(OPEN)
+  priority        SupportPriority @default(NORMAL)
+  subject         String
+  description     String?
+  /// BUG only: what the student did, expected and saw instead.
+  steps           String?
+  expected        String?
+  actual          String?
+  requesterLogin  String?
+  /// Phone or Telegram to reach the person (needed when they can't sign in).
+  contact         String?
+  /// Captured by the browser: page URL, user agent, screen, app version, course / lesson id.
+  context         Json?
+  /// What the API saw; also used to rate-limit signed-out requests.
+  ip              String?
+  userAgent       String?
+  assigneeId      String?
+  lastMessageAt   DateTime        @default(now())
+  /// The last message came from staff (the student has an answer to read).
+  awaitingStudent Boolean         @default(false)
+  messageCount    Int             @default(0)
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user        User?               @relation("SupportTicketUser", fields: [userId], references: [id], onDelete: SetNull)
+  assignee    User?               @relation("SupportTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages    SupportMessage[]
+  attachments SupportAttachment[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId, createdAt])
+  @@index([requesterLogin, createdAt])
+  @@index([ip, createdAt])
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String?
+  fromStaff Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author      User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+/// A screenshot. Uploaded first (no ticket yet), then linked to a ticket or a reply by its
+/// uploader. Private storage key `support/…`: only the ticket's student and admins can read it.
+model SupportAttachment {
+  id           String   @id @default(cuid())
+  ticketId     String?
+  messageId    String?
+  uploadedById String?
+  key          String   @unique
+  mimeType     String
+  sizeBytes    Int
+  originalName String
+  createdAt    DateTime @default(now())
+
+  ticket     SupportTicket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message    SupportMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([ticketId])
+  @@index([messageId])
+  @@index([uploadedById, createdAt])
 }

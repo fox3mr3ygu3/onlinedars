@@ -236,6 +236,52 @@ export function createMemoryDb() {
   }));
   const auditLog = new FakeTable('auditLog', () => ({ id: randomUUID(), createdAt: now() }));
   const setting = new FakeTable('setting', () => ({ updatedAt: now() }), [['key']]);
+  const lesson = new FakeTable('lesson', () => ({ id: randomUUID(), createdAt: now() }));
+  const supportTicket = new FakeTable(
+    'supportTicket',
+    (seq) => ({
+      id: randomUUID(),
+      number: seq,
+      userId: null,
+      status: 'OPEN',
+      priority: 'NORMAL',
+      description: null,
+      steps: null,
+      expected: null,
+      actual: null,
+      requesterLogin: null,
+      contact: null,
+      context: null,
+      ip: null,
+      userAgent: null,
+      assigneeId: null,
+      lastMessageAt: now(),
+      awaitingStudent: false,
+      messageCount: 0,
+      resolvedAt: null,
+      closedAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+    [['number']],
+  );
+  const supportMessage = new FakeTable('supportMessage', () => ({
+    id: randomUUID(),
+    authorId: null,
+    fromStaff: false,
+    createdAt: now(),
+  }));
+  const supportAttachment = new FakeTable(
+    'supportAttachment',
+    () => ({
+      id: randomUUID(),
+      ticketId: null,
+      messageId: null,
+      uploadedById: null,
+      createdAt: now(),
+    }),
+    [['key']],
+  );
 
   const byId = (t: FakeTable, key: string) => (row: Row) => t.rows.find((r) => r.id === row[key]);
   accessRequest.relations = {
@@ -244,8 +290,38 @@ export function createMemoryDb() {
     decidedBy: byId(user, 'decidedById'),
   };
   auditLog.relations = { actor: byId(user, 'actorId') };
+  const byTime = (a: Row, b: Row) => cmp(a.createdAt, b.createdAt);
+  const attachmentsOf = (key: string) => (row: Row) =>
+    supportAttachment.rows.filter((a) => a[key] === row.id).sort(byTime);
+  supportTicket.relations = {
+    user: byId(user, 'userId'),
+    assignee: byId(user, 'assigneeId'),
+    attachments: attachmentsOf('ticketId'),
+    messages: (row) =>
+      supportMessage.rows
+        .filter((m) => m.ticketId === row.id)
+        .sort(byTime)
+        .map((m) => ({
+          ...m,
+          author: user.rows.find((u) => u.id === m.authorId) ?? null,
+          attachments: attachmentsOf('messageId')(m),
+        })),
+  };
+  supportAttachment.relations = { ticket: byId(supportTicket, 'ticketId') };
 
-  const tables = { user, course, enrollment, accessRequest, notification, auditLog, setting };
+  const tables = {
+    user,
+    course,
+    lesson,
+    enrollment,
+    accessRequest,
+    notification,
+    auditLog,
+    setting,
+    supportTicket,
+    supportMessage,
+    supportAttachment,
+  };
   type Tables = typeof tables;
   interface FakeDb extends Tables {
     $queryRaw: () => Promise<unknown[]>;

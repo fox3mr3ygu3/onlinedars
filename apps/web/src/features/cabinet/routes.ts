@@ -17,6 +17,11 @@ export const cabinetRoutes = {
   requests: '/cabinet/requests',
   notifications: '/cabinet/notifications',
   profile: '/cabinet/profile',
+  support: '/cabinet/support',
+  /** "Report a problem"; `from` = the page the student was on (sent with the report). */
+  supportNew: (from?: string | null) =>
+    from ? `/cabinet/support/new?from=${encodeURIComponent(from)}` : '/cabinet/support/new',
+  supportTicket: (id: string) => `/cabinet/support/${id}`,
 } as const;
 
 /** Link to what the student does next: a lesson or a module's test; null when nothing is left. */
@@ -43,4 +48,6 @@ export const qk = {
   accessRequests: ['me', 'access-requests'] as const,
   notifications: (unreadOnly: boolean) => ['me', 'notifications', unreadOnly] as const,
   me: ['me', 'user'] as const,
+  supportTickets: ['me', 'support'] as const,
+  supportTicket: (id: string) => ['me', 'support', id] as const,
 };

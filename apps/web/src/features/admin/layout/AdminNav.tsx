@@ -1,6 +1,7 @@
 'use client';
 
-import type { Role } from '@onlinedars/shared';
+import { Role } from '@onlinedars/shared';
+import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
@@ -10,6 +11,7 @@ import {
   HelpCircle,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   type LucideIcon,
   BarChart3,
   Settings,
@@ -18,6 +20,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { getSupportSummary } from '@/lib/api/support';
 import { cn } from '@/lib/utils';
 import { type NavGroup, type NavKey, visibleNavItems } from './nav';
 
@@ -31,6 +34,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   faq: HelpCircle,
   students: Users,
   accessRequests: KeyRound,
+  support: LifeBuoy,
   reports: BarChart3,
   settings: Settings,
   audit: FileClock,
@@ -50,6 +54,15 @@ export function AdminNav({
 }) {
   const t = useTranslations('admin');
   const items = visibleNavItems(role);
+  // OPEN support tickets: a badge on "Support" (ADMIN only, like the inbox itself).
+  const support = useQuery({
+    queryKey: ['admin', 'support', 'summary'],
+    queryFn: getSupportSummary,
+    enabled: role === Role.ADMIN,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  const openTickets = support.data?.openCount ?? 0;
   return (
     <nav aria-label={t('title')} className="grid gap-4">
       {GROUPS.map((group) => {
@@ -78,7 +91,20 @@ export function AdminNav({
                       )}
                     >
                       <Icon className="size-4 shrink-0" aria-hidden />
-                      {t(`nav.${item.key}`)}
+                      <span className="flex-1">{t(`nav.${item.key}`)}</span>
+                      {item.key === 'support' && openTickets > 0 && (
+                        <span
+                          data-testid="support-open-count"
+                          className={cn(
+                            'rounded-full px-2 text-xs font-semibold',
+                            active
+                              ? 'bg-primary-foreground text-primary'
+                              : 'bg-primary text-primary-foreground',
+                          )}
+                        >
+                          {openTickets}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

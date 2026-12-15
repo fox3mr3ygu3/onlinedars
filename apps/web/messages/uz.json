@@ -80,7 +80,8 @@
     "backToLogin": "Kirishga qaytish",
     "invalidField": "Qiymat noto'g'ri",
     "showPassword": "Parolni ko'rsatish",
-    "hidePassword": "Parolni yashirish"
+    "hidePassword": "Parolni yashirish",
+    "cantSignIn": "Kira olmayapsizmi? Administratorga yozing"
   },
   "catalog": {
     "title": "Kurslar katalogi",
@@ -249,7 +250,8 @@
     "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. Barcha huquqlar himoyalangan.",
     "notFoundTitle": "Sahifa topilmadi",
     "notFoundText": "Siz qidirgan sahifa mavjud emas yoki ko'chirilgan.",
-    "goHome": "Bosh sahifaga"
+    "goHome": "Bosh sahifaga",
+    "reportProblem": "Muammo haqida xabar berish"
   },
   "cabinet": {
     "title": "Shaxsiy kabinet",
@@ -264,7 +266,8 @@
       "catalog": "Kurslar katalogi",
       "menu": "Menyuni ochish",
       "closeMenu": "Menyuni yopish",
-      "mainNav": "Kabinet bo'limlari"
+      "mainNav": "Kabinet bo'limlari",
+      "support": "Murojaatlarim"
     },
     "state": {
       "loading": "Yuklanmoqda...",
@@ -405,7 +408,8 @@
       "accessRequests": "Kirish so'rovlari",
       "reports": "Hisobotlar",
       "settings": "Sozlamalar",
-      "audit": "Audit jurnali"
+      "audit": "Audit jurnali",
+      "support": "Murojaatlar"
     },
     "common": {
       "save": "Saqlash",
@@ -1132,7 +1136,9 @@
     "certificateFields": "Ism, sertifikat raqami va QR kod majburiy",
     "certificateQr": "QR kod kamida 15 mm bo'lsin",
     "certificateOutside": "Maydon sahifadan tashqariga chiqib ketgan",
-    "certificateOwnText": "O'z matningizni yozing va sertifikatga joylashtiring"
+    "certificateOwnText": "O'z matningizni yozing va sertifikatga joylashtiring",
+    "supportActual": "Aslida nima bo'lganini yozing (kamida 5 belgi)",
+    "supportDescription": "Muammoni batafsilroq yozing (kamida 10 belgi)"
   },
   "errors": {
     "INTERNAL_ERROR": "Kutilmagan xatolik. Birozdan so'ng qayta urinib ko'ring.",
@@ -1180,7 +1186,11 @@
     "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi.",
     "TEST_INCOMPLETE": "Testni yoqish uchun kamida bitta savol qo'shing",
     "WATCH_TIME_NOT_REACHED": "Dars hali yetarlicha ko'rilmadi. Biroz davom eting.",
-    "WATCH_LESSON_FIRST": "Test yopiq: avval darsni ko'rib chiqing"
+    "WATCH_LESSON_FIRST": "Test yopiq: avval darsni ko'rib chiqing",
+    "SUPPORT_TICKET_NOT_FOUND": "Murojaat topilmadi",
+    "SUPPORT_TICKET_CLOSED": "Murojaat yopilgan, unga javob yozib bo'lmaydi",
+    "SUPPORT_TOO_MANY": "Juda ko'p murojaat. Birozdan keyin urinib ko'ring",
+    "SUPPORT_ATTACHMENT_INVALID": "Rasm topilmadi yoki allaqachon ishlatilgan. Qayta yuklang"
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -1395,6 +1405,7 @@
     "onlyUnread": "Faqat o'qilmaganlar",
     "all": "Barchasi",
     "bell": "Bildirishnomalar ({count} ta o'qilmagan)",
+    "openReport": "Murojaatni ochish",
     "types": {
       "ACCESS_GRANTED": {
         "title": "Kursga kirish berildi",
@@ -1448,5 +1459,177 @@
     "retry": "Qayta urinish",
     "home": "Bosh sahifaga",
     "code": "Xato kodi: {code}"
+  },
+  "support": {
+    "reportProblem": "Muammo haqida xabar berish",
+    "title": "Murojaatlarim",
+    "subtitle": "Platformadagi xatolar, dars va testlardagi kamchiliklar yoki hisob bo'yicha savollaringiz. Javoblar shu yerda va bildirishnomalarda ko'rinadi.",
+    "newReport": "Yangi murojaat",
+    "empty": "Hali murojaat yubormagansiz.",
+    "number": "№{number}",
+    "answered": "Javob keldi",
+    "updatedAt": "Oxirgi o'zgarish: {date}",
+    "categories": {
+      "BUG": "Xatolik (nimadir ishlamayapti)",
+      "PASSWORD_RESET": "Parol / hisobga kirish",
+      "CONTENT": "Dars yoki savoldagi xato",
+      "ACCESS": "Kursga kirish",
+      "OTHER": "Boshqa"
+    },
+    "categoryHints": {
+      "BUG": "Tugma bosilmayapti, video ochilmayapti, sahifa xato beradi va hokazo.",
+      "PASSWORD_RESET": "Parolni unutdingiz yoki hisobingizga kira olmayapsiz.",
+      "CONTENT": "Dars matnida, videoda, savolda yoki javobda xato bor.",
+      "ACCESS": "Kurs ochilmagan yoki kirish so'rovingiz bo'yicha savol.",
+      "OTHER": "Boshqa savol yoki taklif."
+    },
+    "statuses": {
+      "OPEN": "Yangi",
+      "IN_PROGRESS": "Ko'rib chiqilmoqda",
+      "RESOLVED": "Hal qilindi",
+      "CLOSED": "Yopilgan"
+    },
+    "priorities": {
+      "LOW": "Past",
+      "NORMAL": "Oddiy",
+      "HIGH": "Yuqori",
+      "URGENT": "Shoshilinch"
+    },
+    "form": {
+      "title": "Muammo haqida xabar berish",
+      "intro": "Muammoni batafsil yozing, administrator imkon qadar tez javob beradi.",
+      "category": "Murojaat turi",
+      "subject": "Qisqacha mavzu",
+      "subjectPlaceholder": "Masalan: 3-dars videosi ochilmayapti",
+      "description": "Batafsil",
+      "descriptionPlaceholder": "Nima bo'ldi va sizga nima kerak?",
+      "bugTips": "Xatoni tezroq tuzatishimiz uchun: nima qilganingizni bosqichma-bosqich yozing, nimani kutganingizni va aslida nima bo'lganini ayting, ekran rasmini (skrinshot) qo'shing.",
+      "steps": "Nima qildingiz? (bosqichlar)",
+      "stepsPlaceholder": "1. Kursni ochdim\n2. 3-darsga o'tdim\n3. Videoni bosdim",
+      "expected": "Nima bo'lishini kutgandingiz?",
+      "expectedPlaceholder": "Video ijro etilishi kerak edi",
+      "actual": "Aslida nima bo'ldi?",
+      "actualPlaceholder": "Qora ekran chiqdi va video yuklanmadi",
+      "screenshots": "Ekran rasmlari (skrinshot)",
+      "screenshotsHint": "{max} tagacha rasm: JPG, PNG yoki WEBP, har biri {mb} MB gacha.",
+      "addScreenshot": "Rasm qo'shish",
+      "removeScreenshot": "{name} rasmini olib tashlash",
+      "screenshotRecommended": "Ekran rasmi xatoni ancha tez topishga yordam beradi. Rasm qo'shmasdan yuborasizmi?",
+      "sendWithout": "Rasmsiz yuborish",
+      "fileTooLarge": "{name}: fayl {mb} MB dan katta",
+      "fileType": "{name}: faqat JPG, PNG yoki WEBP rasm",
+      "tooManyFiles": "Ko'pi bilan {max} ta rasm",
+      "contact": "Qo'shimcha aloqa (ixtiyoriy)",
+      "contactHint": "Telefon yoki Telegram, agar tezroq bog'lanish kerak bo'lsa.",
+      "contextTitle": "Avtomatik qo'shiladi",
+      "contextHint": "Xatoni topishga yordam berish uchun murojaatga quyidagilar qo'shiladi:",
+      "contextPage": "Sahifa: {page}",
+      "contextDevice": "Brauzer va ekran: {screen}",
+      "contextNoPage": "Sahifa: (yo'q)",
+      "submit": "Yuborish",
+      "sending": "Yuborilmoqda…",
+      "sent": "Murojaatingiz yuborildi",
+      "invalid": "Maydonlarni tekshiring"
+    },
+    "detail": {
+      "back": "Murojaatlarim",
+      "conversation": "Yozishmalar",
+      "noMessages": "Hali javob yo'q. Administrator javob berganda bildirishnoma keladi.",
+      "you": "Siz",
+      "support": "Qo'llab-quvvatlash",
+      "reply": "Javob yozish",
+      "replyPlaceholder": "Xabaringiz…",
+      "send": "Yuborish",
+      "sent": "Xabar yuborildi",
+      "closedNote": "Murojaat yopilgan. Yangi muammo bo'lsa, yangi murojaat yuboring.",
+      "resolvedNote": "Murojaat hal qilingan deb belgilandi. Muammo qolgan bo'lsa, javob yozing: murojaat qayta ochiladi.",
+      "details": "Murojaat",
+      "steps": "Bosqichlar",
+      "expected": "Kutilgan natija",
+      "actual": "Aslida",
+      "description": "Batafsil",
+      "contact": "Aloqa",
+      "screenshots": "Ekran rasmlari",
+      "sentAt": "Yuborilgan: {date}"
+    },
+    "screenshotAlt": "Ekran rasmi: {name}",
+    "imageError": "Rasm ochilmadi",
+    "openImage": "{name} rasmini kattalashtirish",
+    "password": {
+      "title": "Hisobga kira olmayapman",
+      "subtitle": "Loginingiz va siz bilan bog'lanish yo'lini yozing. Administrator yangi parol berib, siz bilan bog'lanadi.",
+      "login": "Login, email yoki telefon",
+      "contact": "Telefon yoki Telegram",
+      "contactHint": "Administrator yangi parolni shu orqali yuboradi.",
+      "message": "Izoh (ixtiyoriy)",
+      "submit": "So'rov yuborish",
+      "done": "So'rovingiz qabul qilindi",
+      "doneText": "Agar bunday hisob bo'lsa, administrator siz bilan ko'rsatilgan aloqa orqali bog'lanadi.",
+      "backToLogin": "Kirish sahifasiga qaytish"
+    },
+    "admin": {
+      "title": "Murojaatlar",
+      "subtitle": "Talabalarning xato haqidagi xabarlari, savollari va parol so'rovlari.",
+      "openCount": "{count} ta yangi",
+      "searchPlaceholder": "№, mavzu, talaba yoki login",
+      "filters": {
+        "status": "Holat",
+        "active": "Faol (yangi va ko'rilayotgan)",
+        "all": "Hammasi",
+        "category": "Turi",
+        "priority": "Muhimlik",
+        "assignee": "Mas'ul",
+        "mine": "Menga biriktirilgan",
+        "unassigned": "Biriktirilmagan"
+      },
+      "columns": {
+        "ticket": "Murojaat",
+        "from": "Kimdan",
+        "status": "Holat",
+        "priority": "Muhimlik",
+        "assignee": "Mas'ul",
+        "updated": "Oxirgi faollik"
+      },
+      "empty": "Murojaat yo'q",
+      "signedOut": "Tizimga kirmagan foydalanuvchi",
+      "requester": "Login: {login}",
+      "back": "Murojaatlar",
+      "from": "Kimdan",
+      "contact": "Aloqa",
+      "context": {
+        "title": "Texnik ma'lumot",
+        "page": "Sahifa",
+        "browser": "Brauzer (mijoz)",
+        "serverBrowser": "Brauzer (server ko'rgan)",
+        "screen": "Ekran",
+        "viewport": "Oyna",
+        "language": "Til",
+        "timezone": "Vaqt zonasi",
+        "appVersion": "Ilova versiyasi",
+        "ip": "IP manzil",
+        "course": "Kurs",
+        "lesson": "Dars"
+      },
+      "matched": "Shu loginga mos hisob: {name}",
+      "matchedInactive": "Hisob o'chirilgan",
+      "notStudent": "Bu hisob talaba emas: parolni ehtiyotkorlik bilan o'zgartiring.",
+      "noMatch": "Bu login bilan hisob topilmadi. Aloqa orqali login to'g'riligini aniqlang.",
+      "resetPassword": "Yangi parol berish",
+      "openStudent": "Talaba sahifasi",
+      "manage": "Boshqarish",
+      "status": "Holat",
+      "priority": "Muhimlik",
+      "assignee": "Mas'ul",
+      "nobody": "Hech kim",
+      "assignMe": "O'zimga olish",
+      "updated": "Saqlandi",
+      "reply": "Javob yozish",
+      "replyHint": "Talabaga bildirishnoma boradi. Yangi murojaat \"Ko'rib chiqilmoqda\" holatiga o'tadi.",
+      "replyPlaceholder": "Javobingiz…",
+      "send": "Javob yuborish",
+      "sent": "Javob yuborildi",
+      "noConversation": "Hali yozishma yo'q",
+      "signedOutNoReply": "Bu foydalanuvchi tizimga kirmagan: javobni ko'rsatilgan aloqa orqali yuboring."
+    }
   }
 }

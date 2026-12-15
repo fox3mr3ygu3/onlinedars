@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { meApi } from '@/lib/api/me';
 import { cn } from '@/lib/utils';
 import { notificationText } from './notification-text';
-import { qk } from './routes';
+import { cabinetRoutes, qk } from './routes';
 import { EmptyState, formatDate, PageHeader, QueryBoundary, useErrorMessage } from './ui';
 
 export function NotificationsList() {
@@ -85,6 +86,14 @@ export function NotificationsList() {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{text.title}</p>
                         <p className="text-sm">{text.body}</p>
+                        {typeof n.data?.ticketId === 'string' && (
+                          <Link
+                            href={cabinetRoutes.supportTicket(n.data.ticketId)}
+                            className="text-primary text-sm font-medium hover:underline"
+                          >
+                            {t('openReport')}
+                          </Link>
+                        )}
                         <p className="text-muted-foreground mt-1 text-xs">
                           {formatDate(n.createdAt, true)}
                         </p>

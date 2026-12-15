@@ -18,6 +18,7 @@ export async function PublicFooter() {
       links: [
         { href: '/faq', label: t('faq') },
         { href: '/verify', label: t('verify') },
+        { href: '/cabinet/support/new', label: t('reportProblem') },
       ],
     },
     {

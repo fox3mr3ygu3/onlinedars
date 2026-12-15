@@ -343,6 +343,29 @@ Har bir qaror haqida talabaga bildirishnoma boradi va qaror **Audit jurnali**ga 
 
 ---
 
+### Murojaatlar (faqat Administrator)
+
+Talabalar kabinetning yuqori panelidagi **Muammo haqida xabar berish** tugmasi orqali xato, dars
+yoki savoldagi kamchilik, kursga kirish yoki parol bo'yicha murojaat yuboradi. Kirish sahifasidagi
+**Kira olmayapsizmi? Administratorga yozing** havolasi orqali tizimga kira olmagan odam ham login va
+telefon / Telegram yozib parol so'rashi mumkin. Yangi murojaatlar soni menyudagi **Murojaatlar**
+yonida ko'rinadi.
+
+1. Ro'yxat odatda faol murojaatlarni (**Yangi** va **Ko'rib chiqilmoqda**) ko'rsatadi; holat, tur,
+   muhimlik, mas'ul yoki qidiruv (№, mavzu, talaba, login) bo'yicha filtrlang.
+2. Murojaatni oching: talaba yozgan bosqichlar, kutilgan va aslida bo'lgan natija, ekran rasmlari,
+   **Texnik ma'lumot** (sahifa, brauzer, ekran, kurs / dars) ko'rinadi.
+3. **Javob yozish** — talabaga bildirishnoma boradi, yangi murojaat **Ko'rib chiqilmoqda**ga o'tadi
+   va sizga biriktiriladi.
+4. O'ng tomonda holat (**Hal qilindi**, **Yopilgan**), muhimlik va mas'ulni o'zgartiring. Holat
+   o'zgarishi **Audit jurnali**ga yoziladi. **Hal qilindi** murojaatga talaba javob yozsa, u qayta
+   ochiladi; **Yopilgan**ga javob yozib bo'lmaydi.
+5. Parol so'rovida shu loginga mos hisob ko'rsatiladi: **Yangi parol berish** tugmasini bosing va
+   yangi parolni ko'rsatilgan aloqa orqali yuboring. Mos hisob bo'lmasa, loginni odam bilan
+   aniqlang.
+
+---
+
 ## 14. Talabalar (faqat Administrator)
 
 > Saytda ro'yxatdan o'tish **yo'q**. Hisobni faqat Administrator ochadi; hisobi yo'q odam tizimga

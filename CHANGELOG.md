@@ -10,10 +10,20 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Added
+
+- "Report a problem" (support tickets). Students send a report from the button in the cabinet's top bar or the footer: a bug (what they did, what they expected, what happened, up to 3 screenshots), a mistake in a lesson or question, course access, password / signing in, or something else. The page they were on, the browser, the screen size and the course / lesson are attached by themselves. "Murojaatlarim" lists the reports with their status and the admin's answers; the student can answer back until a report is closed, and is notified of every answer.
+- Signed out: "Kira olmayapsizmi? Administratorga yozing" on the sign-in and forgot-password pages sends a login + phone / Telegram to the admins. The answer is the same whether or not the login exists, and the requests are limited per login and per address.
+- Admin "Murojaatlar" page with the number of new reports in the menu: filters (status, type, priority, assignee, search), the report with its screenshots and technical details, answer, status, priority and assignee. Status changes go to the audit log. For a password request the matching account is shown with a "Yangi parol berish" button.
+
 ### Fixed
 
 - Notifications show in the chosen language. The certificate notification showed the raw word "certificateIssued"; it now says "Certificate issued" and names the course. Course access notifications are no longer always in Uzbek.
 - The admin exam page says clearly when a course has no final exam yet. Before, it showed suggested settings with "exam active" ticked, so an unsaved exam looked set up.
+
+### Deploy
+
+- Migration `0013_support_tickets` (three new tables and enums only; rolling back is safe). No new env. Screenshots are stored privately under `support/` (never in the public `uploads/`).
 
 ## [1.7.0] - 2026-12-14
 

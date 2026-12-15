@@ -175,6 +175,27 @@ rejection or a revoked enrolment reopens it as `PENDING`.
 | POST             | `/admin/students/:id/enrollments`                     | ADMIN                  | `{ courseId, reason? }`; grant or restore access, AuditLog `ENROLLMENT_GRANTED`, closes an open request, notifies; 409 `ALREADY_ENROLLED`                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | DELETE           | `/admin/students/:id/enrollments/:courseId`           | ADMIN                  | revoke (progress kept), AuditLog `ENROLLMENT_REVOKED`; 204; 404 `NOT_ENROLLED`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+## Support tickets ("report a problem")
+
+Shared types: `packages/shared/src/schemas/support.ts`. A student only ever sees their own tickets
+(someone else's id answers 404 `SUPPORT_TICKET_NOT_FOUND`).
+
+| Method | Path                                  | Who           | Notes                                                                                                                                                          |
+| ------ | ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/support/attachments`                | STUDENT/ADMIN | multipart `file` (jpeg/png/webp ≤ 5 MB) → `SupportAttachmentView`; private storage                                                                             |
+| GET    | `/support/attachments/:id`            | STUDENT/ADMIN | image bytes; the ticket's student or an admin, else 404                                                                                                        |
+| POST   | `/support/tickets`                    | STUDENT       | `CreateSupportTicketInput` (BUG: `steps, expected, actual`; others: `description`; `attachmentIds ≤ 3`; `context`) → `MySupportTicket`; 429 `SUPPORT_TOO_MANY` |
+| POST   | `/support/password-reset`             | public        | `{ login, contact, message? }` → 202 `{ sent: true }` always; throttled, 429 per IP                                                                            |
+| GET    | `/me/support/tickets`                 | STUDENT       | own tickets, latest activity first                                                                                                                             |
+| GET    | `/me/support/tickets/:id`             | STUDENT       | own ticket with messages                                                                                                                                       |
+| POST   | `/me/support/tickets/:id/messages`    | STUDENT       | `{ body, attachmentIds? }`; reopens a RESOLVED ticket; 409 `SUPPORT_TICKET_CLOSED`                                                                             |
+| GET    | `/admin/support/tickets`              | ADMIN         | `AdminSupportTicketList` (+ `openCount`); filters `status, active, category, priority, assignee (me\|none\|id), search`                                        |
+| GET    | `/admin/support/summary`              | ADMIN         | `{ openCount }` for the menu badge                                                                                                                             |
+| GET    | `/admin/support/assignees`            | ADMIN         | active admins                                                                                                                                                  |
+| GET    | `/admin/support/tickets/:id`          | ADMIN         | `AdminSupportTicket` (context, ip, `matchedUser` for signed-out password requests, course / lesson)                                                            |
+| POST   | `/admin/support/tickets/:id/messages` | ADMIN         | answer; OPEN → IN_PROGRESS (audited), notifies the student (`SYSTEM`, `data.kind: SUPPORT_REPLY`)                                                              |
+| PATCH  | `/admin/support/tickets/:id`          | ADMIN         | `{ status?, priority?, assigneeId? }`; AuditLog `SUPPORT_STATUS_CHANGED` / `SUPPORT_TICKET_UPDATED`; RESOLVED / CLOSED notify                                  |
+
 ## Admin access requests and audit (ADMIN)
 
 | Method | Path                                 | Notes                                                                                                                   |

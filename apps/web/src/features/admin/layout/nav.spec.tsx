@@ -6,7 +6,7 @@ import { renderAdmin } from '../test-utils';
 import { AdminNav } from './AdminNav';
 import { activeNavKey, canAccessAdmin, visibleNavItems } from './nav';
 
-const ADMIN_ONLY = ['accessRequests', 'students', 'reports', 'settings', 'audit'];
+const ADMIN_ONLY = ['accessRequests', 'support', 'students', 'reports', 'settings', 'audit'];
 const CONTENT = ['dashboard', 'courses', 'exams', 'certificates', 'directions', 'teachers', 'faq'];
 
 describe('role-based admin menu', () => {

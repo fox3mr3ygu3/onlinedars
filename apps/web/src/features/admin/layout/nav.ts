@@ -14,6 +14,7 @@ export type NavKey =
   | 'faq'
   | 'students'
   | 'accessRequests'
+  | 'support'
   | 'reports'
   | 'settings'
   | 'audit';
@@ -44,6 +45,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'management',
     roles: ADMIN_ONLY,
   },
+  { key: 'support', href: '/admin/support', group: 'management', roles: ADMIN_ONLY },
   { key: 'students', href: '/admin/students', group: 'management', roles: ADMIN_ONLY },
   { key: 'reports', href: '/admin/reports', group: 'management', roles: ADMIN_ONLY },
   { key: 'settings', href: '/admin/settings', group: 'management', roles: ADMIN_ONLY },
