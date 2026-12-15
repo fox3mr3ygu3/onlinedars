@@ -40,8 +40,9 @@ test.describe('support tickets @fullstack', () => {
       .setInputFiles({ name: 'xato.png', mimeType: 'image/png', buffer: PNG });
     await page.getByRole('button', { name: 'Yuborish' }).click();
 
-    await expect(page).toHaveURL(/\/cabinet\/support\/[^/]+$/);
-    const ticketId = page.url().split('/').pop()!;
+    // Wait for the ticket page itself (the form URL also ends in /support/new?from=…).
+    await expect(page).toHaveURL(/\/cabinet\/support\/(?!new\b)[a-z0-9]+$/);
+    const ticketId = new URL(page.url()).pathname.split('/').pop()!;
     await expect(page.getByRole('heading', { name: subject })).toBeVisible();
     await expect(page.getByTestId('support-screenshot')).toBeVisible();
     await expect(page.getByText('Yangi', { exact: true })).toBeVisible();
