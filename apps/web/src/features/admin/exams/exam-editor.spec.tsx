@@ -68,6 +68,15 @@ describe('<ExamEditor />', () => {
     expect(screen.getByLabelText('Savollarni aralashtirish')).not.toBeChecked();
     // The pool is compared with the saved number of questions.
     expect(await screen.findByText(/sonidan \(2\) kam/)).toBeInTheDocument();
+    expect(screen.queryByTestId('exam-not-saved')).not.toBeInTheDocument();
+  });
+
+  it('says plainly that a course without a saved exam has none, until it is saved', async () => {
+    renderAdmin(<ExamEditor courseId="c1" />);
+    const notice = await screen.findByTestId('exam-not-saved');
+    expect(notice).toHaveTextContent("Bu kursda yakuniy imtihon hali yo'q");
+    await userEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(screen.queryByTestId('exam-not-saved')).not.toBeInTheDocument());
   });
 
   it('opens the question pool right after a new exam is saved', async () => {

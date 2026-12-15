@@ -174,7 +174,11 @@ describe('CertificatesService', () => {
       courseTitle: 'Kurs',
     });
     expect(mock.enrollment.updateMany).toHaveBeenCalled();
-    expect(mock.notification.create).toHaveBeenCalled();
+    const note = mock.notification.create.mock.calls[0]![0].data;
+    // A readable fallback, never a bare i18n key; the course title travels in `data`.
+    expect(note.title).not.toBe('certificateIssued');
+    expect(note.body).toContain('Kurs');
+    expect(note.data).toMatchObject({ courseId: 'c1', courseTitle: 'Kurs' });
     expect(queue.enqueue).toHaveBeenCalledWith('cert1');
   });
 

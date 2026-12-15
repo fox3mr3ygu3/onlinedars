@@ -92,7 +92,7 @@ export class CertificatesService {
           },
           select: { id: true, publicId: true },
         });
-        await this.afterIssue(userId, courseId, cert);
+        await this.afterIssue(userId, courseId, course.title, cert);
         return { ...cert, created: true };
       } catch (err) {
         const target = uniqueTarget(err);
@@ -116,6 +116,7 @@ export class CertificatesService {
   private async afterIssue(
     userId: string,
     courseId: string,
+    courseTitle: string,
     cert: { id: string; publicId: string },
   ): Promise<void> {
     await this.prisma.enrollment.updateMany({
@@ -127,9 +128,10 @@ export class CertificatesService {
         data: {
           userId,
           type: NotificationType.CERTIFICATE_ISSUED,
-          title: 'certificateIssued',
-          body: cert.publicId,
-          data: { certificateId: cert.id, publicId: cert.publicId, courseId },
+          // Uzbek fallback; the web shows its own translation keyed by `type` + `data`.
+          title: 'Sertifikat berildi',
+          body: `"${courseTitle}" kursi bo'yicha sertifikat: ${cert.publicId}`,
+          data: { certificateId: cert.id, publicId: cert.publicId, courseId, courseTitle },
         },
       });
     } catch (err) {

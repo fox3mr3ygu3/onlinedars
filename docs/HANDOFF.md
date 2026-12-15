@@ -62,6 +62,25 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Decided by the user: playback speed counts towards the 75 % watch time (up to 2×).
 - Local Redis: db 5 belongs to the `academy` worktree. Check `INFO keyspace` before taking a number.
 
+## 2026-12-15 — coordinator — fix/notification-texts-exam-notice
+
+- Done: live-site test of sino-mededu.uz as admin and student (all pages, 355 admin API reads,
+  authorization, watch time, practice tries, exam, certificate PDF and verify). Fixed the two code
+  bugs found: notifications are built from `type` + `data` in the UI language
+  (`features/cabinet/notification-text.ts`; old certificate rows with the bare `certificateIssued`
+  key read well too), and the admin exam page shows a notice while no exam is saved.
+- Tests: `notification-text.spec.tsx`, `exam-editor.spec.tsx`, `certificates.spec.ts`. All web and
+  API unit tests, typecheck and lint pass. (Locally, run `pnpm --filter @onlinedars/shared build`
+  and `prisma generate` after a pull, or several specs fail with stale builds.)
+- Deploy: no migration, no new env.
+- Next (admin content, not code): GPN has no final exam (save it on its exam page and add
+  questions); 31 of 44 GPN practices have pass score 0; GPN lessons have no length; GPN practice
+  questions are placeholders ("1"–"6"); lesson titles are file names; direction "gdp" has
+  placeholder text; teachers, FAQ and support contacts are empty. Eskiz SMS is still not set up,
+  but the profile page promises SMS password reset.
+- Blockers / questions: none. PR #61 (support reports) touches `NotificationsList.tsx` and the
+  message files too; expect a small merge conflict.
+
 ## 2026-12-13 — coordinator — chore/release-v1.5.1
 
 - Done: changelog for v1.5.1 (admin exam page fix, PR #55). The user asked for the release.

@@ -764,6 +764,8 @@
       "notConfigured": "Sozlanmagan",
       "configTitle": "Yakuniy imtihon sozlamalari",
       "saved": "Imtihon sozlamalari saqlandi",
+      "notSavedTitle": "Bu kursda yakuniy imtihon hali yo'q",
+      "notSavedHint": "Quyidagi qiymatlar faqat taklif, ular saqlanmagan. Talabalar imtihon topshira olmaydi va sertifikat ololmaydi. Sozlamalarni tekshirib, «Saqlash»ni bosing, so'ng savollar qo'shing.",
       "fields": {
         "title": "Imtihon nomi",
         "questionCount": "Savollar soni (har bir urinishda)",
@@ -1392,7 +1394,22 @@
     "read": "O'qilgan",
     "onlyUnread": "Faqat o'qilmaganlar",
     "all": "Barchasi",
-    "bell": "Bildirishnomalar ({count} ta o'qilmagan)"
+    "bell": "Bildirishnomalar ({count} ta o'qilmagan)",
+    "types": {
+      "ACCESS_GRANTED": {
+        "title": "Kursga kirish berildi",
+        "body": "\"{course}\" kursiga kirish ochildi."
+      },
+      "ACCESS_REJECTED": {
+        "title": "Kursga kirish so'rovi rad etildi",
+        "body": "\"{course}\": {reason}"
+      },
+      "CERTIFICATE_ISSUED": {
+        "title": "Sertifikat berildi",
+        "body": "\"{course}\" kursi bo'yicha sertifikat: {id}",
+        "bodyNoCourse": "Sertifikat raqami: {id}"
+      }
+    }
   },
   "profile": {
     "title": "Profil",
