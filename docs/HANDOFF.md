@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-15 — coordinator — fix/deploy-cleanup-background
+
+- Done: the v1.8.1 production deploy timed out twice (30 min) while deleting old images: on this
+  server one `docker image rm` takes 1-12 minutes. Cleanup now runs after a healthy deploy, detached
+  (`deploy.sh --cleanup`, log in `logs/cleanup.log`), and before the pull only below `MIN_FREE_GB`.
+  Production job limit 30 → 60 minutes. Tested locally with fake `docker`/`df`.
+- The server now holds only v1.7.0 and v1.8.1 images (28 GB free), so the v1.8.1 re-run had no
+  cleanup to do.
+- Next: merge after green CI; it applies from the next release tag.
+- Blockers / questions: none.
+
 ## 2026-12-15 — coordinator — fix/deploy-disk-cleanup
 
 - Done: the `v1.8.0` production deploy failed while pulling images: "no space left on device". Nothing

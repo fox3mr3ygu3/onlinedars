@@ -144,6 +144,6 @@ The app is designed to scale out: stateless API (JWT + Redis), files in S3, heav
 | Weekly            | review Sentry, Dependabot PRs, old pending access requests                 |
 | Monthly           | restore test, dependency updates, disk and DB size check, security patches |
 
-Disk: each deploy deletes the app images of older releases and keeps only the running one (for rollback) and the new one; the deploy log shows the free disk space before and after. Backups (`backups/`), uploads and videos still grow: check them with `df -h` and `du -sh /opt/onlinedars/backups`.
+Disk: after a healthy deploy, the app images of older releases are deleted in the background (`logs/cleanup.log`); only the running one and the one before it (for rollback) stay. Before the download this happens only when less than `MIN_FREE_GB` (8) is free. The deploy log shows the free disk space. Backups (`backups/`), uploads and videos still grow: check them with `df -h` and `du -sh /opt/onlinedars/backups`.
 | Each release | changelog (`CHANGELOG.md`), tag, staging check, prod deploy, smoke test |
 | Yearly | rotate secrets and merchant keys, review hosting size and cost |

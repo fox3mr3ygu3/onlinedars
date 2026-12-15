@@ -3,7 +3,7 @@
 # Runs from /opt/onlinedars (copied there by .github/actions/ssh-deploy), or by hand:
 #   cd /opt/onlinedars && ./scripts/deploy.sh <image-tag>
 #
-# Steps: free disk -> pull -> optional pre-deploy DB backup -> prisma migrate deploy -> up -d ->
+# Steps: free disk if low -> pull -> optional pre-deploy DB backup -> prisma migrate deploy -> up -d ->
 # wait for health. If the new version is not healthy in time, the previous tag is started again
 # (without migrating: migrations are backward-compatible, so old code runs on the new schema).
 #
@@ -13,8 +13,17 @@
 #   SKIP_MIGRATE            true|false (default false; rollback.sh passes true)
 #   ALLOW_LOCAL_IMAGES      true|false: carry on if pull fails but images exist locally
 #   HEALTH_TIMEOUT          seconds to wait for healthy containers (default 90)
+#   MIN_FREE_GB             clean up old images before pulling only below this (default 8)
+#
+# Also: deploy.sh --cleanup <tag>... removes this app's images of all other tags (run in the
+# background after a healthy deploy; deleting images is slow on the server's disk).
 set -Eeuo pipefail
 
+CLEANUP_ONLY=false
+if [[ "${1:-}" == "--cleanup" ]]; then
+  CLEANUP_ONLY=true
+  shift
+fi
 TAG="${1:-}"
 if [[ -z "$TAG" ]]; then
   echo "usage: $0 <image-tag>" >&2
@@ -30,8 +39,11 @@ BACKUP_BEFORE_DEPLOY="${BACKUP_BEFORE_DEPLOY:-false}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-false}"
 ALLOW_LOCAL_IMAGES="${ALLOW_LOCAL_IMAGES:-false}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-90}"
+MIN_FREE_GB="${MIN_FREE_GB:-8}"
 STATE_FILE="$DIR/.deployed_tag"
 HISTORY_FILE="$DIR/.deploy_history"
+
+log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 compose() {
   docker compose -f "$DIR/docker-compose.prod.yml" --env-file "$DIR/.env" "$@"
@@ -59,7 +71,14 @@ remove_old_images() {
   docker image prune -f >/dev/null || true
 }
 
-log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+free_gb() { df -P -BG / 2>/dev/null | awk 'NR==2 { sub("G", "", $4); print $4 + 0 }'; }
+
+if [[ "$CLEANUP_ONLY" == "true" ]]; then
+  log "cleanup: keeping $*; free disk: $(disk_free)"
+  remove_old_images "$@"
+  log "cleanup done; free disk: $(disk_free)"
+  exit 0
+fi
 
 [[ -f "$DIR/.env" ]] || { echo "missing $DIR/.env" >&2; exit 1; }
 
@@ -74,10 +93,14 @@ done
 PREV_TAG="$(cat "$STATE_FILE" 2>/dev/null || true)"
 log "deploying $IMAGE_PREFIX-*:$TAG (previous: ${PREV_TAG:-none})"
 
-# 0. Free disk space before pulling
-log "free disk before cleanup: $(disk_free)"
-remove_old_images "$PREV_TAG" "$TAG"
-log "free disk after cleanup: $(disk_free)"
+# 0. Free disk space before pulling, only when it is low: deleting images takes minutes each on
+# this server, and the deploy job has a time limit. Normally the cleanup runs after the deploy.
+log "free disk: $(disk_free)"
+if (( $(free_gb || echo 0) < MIN_FREE_GB )); then
+  log "less than ${MIN_FREE_GB} GB free: removing old images first"
+  remove_old_images "$PREV_TAG" "$TAG"
+  log "free disk after cleanup: $(disk_free)"
+fi
 
 # 1. Pull
 if ! compose --profile tools pull web api worker migrate; then
@@ -140,8 +163,11 @@ if wait_healthy; then
   echo "$TAG" > "$STATE_FILE"
   printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TAG" >> "$HISTORY_FILE"
   log "healthy: $TAG is live"
-  # Keep only this release and the one before it (for rollback).
-  remove_old_images "$PREV_TAG" "$TAG"
+  # Keep only this release and the one before it (for rollback). In the background, detached
+  # from this SSH session, so the deploy finishes now; output goes to logs/cleanup.log.
+  setsid nohup "$DIR/scripts/deploy.sh" --cleanup "$PREV_TAG" "$TAG" \
+    >>"$DIR/logs/cleanup.log" 2>&1 </dev/null &
+  log "old images are removed in the background (logs/cleanup.log)"
   exit 0
 fi
 
