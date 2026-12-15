@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-15 — coordinator — fix/deploy-disk-cleanup
+
+- Done: the `v1.8.0` production deploy failed while pulling images: "no space left on device". Nothing
+  had changed on the server (it stops before backup and migration); the site stayed on v1.7.0.
+  `deploy.sh` now removes this app's web/api/worker images of every tag except the running one and the
+  new one before pulling (and after a healthy start), and logs free disk. Tested locally with a fake
+  `docker` (normal, fresh server, failing `docker image ls`, look-alike tags). Release as v1.8.1.
+- Next: tag `v1.8.1`, the user approves `production`; check the deploy log for the free-disk lines.
+  If the pull still fails, the disk is full of something else (backups, uploads, video copies): look
+  with `df -h` / `docker system df` on the server.
+- Blockers / questions: none.
+
 ## 2026-12-15 — coordinator — chore/release-v1.8.0
 
 - Done: changelog for v1.8.0 (support reports #61, translated notifications and the unsaved-exam

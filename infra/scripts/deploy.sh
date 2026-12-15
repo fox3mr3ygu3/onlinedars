@@ -3,8 +3,8 @@
 # Runs from /opt/onlinedars (copied there by .github/actions/ssh-deploy), or by hand:
 #   cd /opt/onlinedars && ./scripts/deploy.sh <image-tag>
 #
-# Steps: pull -> optional pre-deploy DB backup -> prisma migrate deploy -> up -d -> wait for
-# health. If the new version is not healthy in time, the previous tag is started again
+# Steps: free disk -> pull -> optional pre-deploy DB backup -> prisma migrate deploy -> up -d ->
+# wait for health. If the new version is not healthy in time, the previous tag is started again
 # (without migrating: migrations are backward-compatible, so old code runs on the new schema).
 #
 # Env:
@@ -37,6 +37,28 @@ compose() {
   docker compose -f "$DIR/docker-compose.prod.yml" --env-file "$DIR/.env" "$@"
 }
 
+disk_free() {
+  df -h --output=avail,target / /var/lib/docker 2>/dev/null | tail -n +2 | sort -u | tr -s ' ' |
+    sed 's/^ //' | paste -sd ';' - || true
+}
+
+# Remove this stack's web/api/worker images of every tag except the ones given (the running tag,
+# kept for rollback, and the one being deployed). Older releases filled the server's disk: each
+# keeps ~1-2 GB of images, and a pull with no space left fails. An older tag can still be
+# deployed again: rollback.sh pulls it from the registry.
+remove_old_images() {
+  local keep=" $* " ref tag
+  docker image ls --format '{{.Repository}}:{{.Tag}}' |
+    { grep -E "^${IMAGE_PREFIX}-(web|api|worker):" || true; } |
+    while read -r ref; do
+      tag="${ref##*:}"
+      [[ "$keep" == *" $tag "* ]] && continue
+      docker image rm "$ref" >/dev/null 2>&1 && log "removed old image $ref" || true
+    done || true # best effort: a failed cleanup must not stop the deploy
+  # Layers no tag uses any more (the bulk of the space).
+  docker image prune -f >/dev/null || true
+}
+
 log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 [[ -f "$DIR/.env" ]] || { echo "missing $DIR/.env" >&2; exit 1; }
@@ -51,6 +73,11 @@ done
 
 PREV_TAG="$(cat "$STATE_FILE" 2>/dev/null || true)"
 log "deploying $IMAGE_PREFIX-*:$TAG (previous: ${PREV_TAG:-none})"
+
+# 0. Free disk space before pulling
+log "free disk before cleanup: $(disk_free)"
+remove_old_images "$PREV_TAG" "$TAG"
+log "free disk after cleanup: $(disk_free)"
 
 # 1. Pull
 if ! compose --profile tools pull web api worker migrate; then
@@ -113,8 +140,8 @@ if wait_healthy; then
   echo "$TAG" > "$STATE_FILE"
   printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TAG" >> "$HISTORY_FILE"
   log "healthy: $TAG is live"
-  # Remove dangling layers only; tagged older images stay for rollback.
-  docker image prune -f >/dev/null || true
+  # Keep only this release and the one before it (for rollback).
+  remove_old_images "$PREV_TAG" "$TAG"
   exit 0
 fi
 

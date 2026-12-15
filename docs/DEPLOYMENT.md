@@ -143,5 +143,7 @@ The app is designed to scale out: stateless API (JWT + Redis), files in S3, heav
 | Daily (automatic) | backups, error alerts, uptime                                              |
 | Weekly            | review Sentry, Dependabot PRs, old pending access requests                 |
 | Monthly           | restore test, dependency updates, disk and DB size check, security patches |
-| Each release      | changelog (`CHANGELOG.md`), tag, staging check, prod deploy, smoke test    |
-| Yearly            | rotate secrets and merchant keys, review hosting size and cost             |
+
+Disk: each deploy deletes the app images of older releases and keeps only the running one (for rollback) and the new one; the deploy log shows the free disk space before and after. Backups (`backups/`), uploads and videos still grow: check them with `df -h` and `du -sh /opt/onlinedars/backups`.
+| Each release | changelog (`CHANGELOG.md`), tag, staging check, prod deploy, smoke test |
+| Yearly | rotate secrets and merchant keys, review hosting size and cost |
