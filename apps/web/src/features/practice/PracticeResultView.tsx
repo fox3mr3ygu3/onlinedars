@@ -27,6 +27,11 @@ export function PracticeResultView({
   const tPractice = useTranslations('practice');
   const { attempt } = result;
   const byId = new Map(questions.map((q) => [q.id, q]));
+  // Same order the student answered in (the server shuffles it per student).
+  const order = new Map(questions.map((q, i) => [q.id, i]));
+  const rows = [...result.questions].sort(
+    (a, b) => (order.get(a.questionId) ?? 0) - (order.get(b.questionId) ?? 0),
+  );
 
   return (
     <div className="space-y-6">
@@ -67,7 +72,7 @@ export function PracticeResultView({
       ) : null}
 
       <ol className="space-y-4">
-        {result.questions.map((r, i) => {
+        {rows.map((r, i) => {
           const q = byId.get(r.questionId);
           if (!q) return null;
           return (

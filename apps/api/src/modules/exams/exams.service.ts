@@ -20,7 +20,9 @@ import { gradeAll } from '../progress/grading/grading';
 import {
   questionWithOptionsSelect,
   type StoredQuestion,
+  seededRand,
   toPublicQuestion,
+  toShuffledOptions,
 } from '../progress/grading/public-question';
 import {
   attemptsLeft,
@@ -431,7 +433,10 @@ export class ExamsService {
       expiresAt: attempt.expiresAt.toISOString(),
       serverTime: this.now().toISOString(),
       timeLimitMinutes: exam.timeLimitMinutes,
-      questions: questions.map(toPublicQuestion),
+      // Question order is fixed when the attempt starts; options are shuffled per attempt too.
+      questions: exam.shuffleQuestions
+        ? toShuffledOptions(questions, seededRand(`exam:${attempt.id}`))
+        : questions.map((q) => toPublicQuestion(q)),
       savedAnswers: parseAnswers(attempt.answers),
     };
   }
