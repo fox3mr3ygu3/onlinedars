@@ -9,6 +9,14 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-16 — coordinator — chore/release-v1.9.0
+
+- Done: changelog for v1.9.0 (per-student test shuffle #67, background image cleanup on deploy #66).
+  The user asked for the release.
+- Deploy: no migrations, no new env. First release that uses the background cleanup after a healthy deploy.
+- Next: merge after green CI, tag `v1.9.0`, the user approves `production`.
+- Blockers / questions: none.
+
 ## 2026-12-16 — coordinator — feat/test-shuffle
 
 - Done: lesson and module tests are shuffled per student: question order and the options of

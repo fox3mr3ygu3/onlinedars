@@ -10,6 +10,10 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-16
+
+No migrations and no new settings.
+
 ### Added
 
 - Lesson and module tests are shuffled for each student: question order and answer options (true/false keeps its order). The order stays the same on reload and changes on every new try. The final exam also shuffles answer options when "shuffle questions" is on.
