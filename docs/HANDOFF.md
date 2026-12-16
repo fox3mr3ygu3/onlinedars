@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-16 — coordinator — feat/test-shuffle
+
+- Done: lesson and module tests are shuffled per student: question order and the options of
+  MULTIPLE_CHOICE / IMAGE_BASED questions (true/false keeps True, False). The order is seeded with
+  HMAC(JWT_ACCESS_SECRET, practice + student + number of tries), so it is stable on reload, differs
+  between students and changes on every new try, and the stored order can't be worked out from it.
+  The final exam, when `shuffleQuestions` is on, now also shuffles options (per attempt). The result
+  screen lists questions in the order the student saw them. Grading is by id, so nothing else changed.
+- Next: merge after green CI. A per-test on/off toggle could be added later if the admin wants one.
+- Blockers / questions: none.
+
 ## 2026-12-15 — coordinator — fix/deploy-cleanup-background
 
 - Done: the v1.8.1 production deploy timed out twice (30 min) while deleting old images: on this

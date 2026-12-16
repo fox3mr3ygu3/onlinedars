@@ -34,7 +34,8 @@ import { correctAnswerOf, gradeAll, indexAnswers, percentOf } from './grading/gr
 import {
   questionWithOptionsSelect,
   type StoredQuestion,
-  toPublicQuestion,
+  seededRand,
+  toShuffledPublicQuestions,
 } from './grading/public-question';
 import {
   isLessonComplete,
@@ -527,7 +528,7 @@ export class ProgressService {
       userId,
       practiceId,
     );
-    const [attempts, failed] = await Promise.all([
+    const [attempts, failed, tries] = await Promise.all([
       this.prisma.practiceAttempt.findMany({
         where: { userId, practiceId },
         orderBy: { startedAt: 'desc' },
@@ -537,7 +538,10 @@ export class ProgressService {
       this.prisma.practiceAttempt.count({
         where: { userId, practiceId, passed: false, triesReset: false },
       }),
+      this.prisma.practiceAttempt.count({ where: { userId, practiceId } }),
     ]);
+    // Each student gets their own order, stable on reload; every new try reshuffles.
+    const rand = seededRand(`practice:${practiceId}:${userId}:${tries}`);
     return {
       id: practice.id,
       lessonId: practice.lessonId,
@@ -547,7 +551,7 @@ export class ProgressService {
       description: practice.description,
       passScore: practice.passScore,
       isRequired: practice.isRequired,
-      questions: questions.map(toPublicQuestion),
+      questions: toShuffledPublicQuestions(questions, rand),
       attempts: attempts.map(toAttemptSummary),
       triesLeft: triesLeft({ isRequired, passScore: practice.passScore, passed }, failed),
     };
