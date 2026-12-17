@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type CourseLanguage, type CourseProgress, ErrorCode } from '@onlinedars/shared';
+import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { OwnershipService } from '../../common/ownership/ownership.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,6 +13,7 @@ import {
   nextStep,
   rewatchTargets,
 } from './progress.logic';
+import { poolLessonWhere } from './grading/module-pool';
 
 export interface StateLesson {
   id: string;
@@ -66,8 +68,16 @@ export interface CourseState extends NextStep {
   lastActivityAt: Date | null;
 }
 
-/** A practice without questions is still being written: students don't see it. */
-export const hasQuestions = { questions: { some: {} } } as const;
+/**
+ * A practice without questions is still being written: students don't see it. A module-test
+ * practice that draws random questions counts as soon as there is something to draw from.
+ */
+export const hasQuestions = {
+  OR: [
+    { questions: { some: {} } },
+    { randomQuestionCount: { gt: 0 }, module: { lessons: { some: poolLessonWhere } } },
+  ],
+} satisfies Prisma.PracticeWhereInput;
 
 /**
  * Loads one student's view of a course: published lessons and module tests in order, completion,

@@ -7,7 +7,7 @@ import {
   LessonMaterialType,
   QuestionType,
 } from '../enums';
-import { MAX_QUESTIONS_PER_PRACTICE } from '../constants';
+import { MAX_QUESTIONS_PER_PRACTICE, MAX_RANDOM_QUESTIONS } from '../constants';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
 import { certificateLayoutSchema } from '../certificate-layout';
 import { VIDEO_KEY_RE } from './files';
@@ -145,6 +145,11 @@ export const practiceInputSchema = z.object({
   isRequired: z.boolean().default(true),
   /** Minimum percent to count the practice as passed; 0 = any submission counts. */
   passScore: z.number().int().min(0).max(100).default(0),
+  /**
+   * Module tests only: questions drawn at random for each student from the module's lesson tests,
+   * on top of the practice's own questions; 0 = off. The API refuses a value above 0 on a lesson.
+   */
+  randomQuestionCount: z.number().int().min(0).max(MAX_RANDOM_QUESTIONS).default(0),
 });
 export type PracticeInput = z.infer<typeof practiceInputSchema>;
 

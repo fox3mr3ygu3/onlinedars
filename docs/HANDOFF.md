@@ -29,6 +29,21 @@ Newest entry first. Each session adds one entry before ending, so work can conti
   keep that image; an admin must upload a clean one, then press the button again.
 - Next: merge after green CI, release; **after the production deploy an admin presses the button
   once** (also in USER_ACTIONS).
+
+## 2026-12-17 — coordinator — feat/module-test-random-pool
+
+- Done: a module test can draw random questions from the module's lesson tests. Per practice:
+  `randomQuestionCount` (0 = off), with or without own questions. Pool = questions of the module's
+  published lessons whose test is on. The draw is not stored: seeded with
+  `modpool:{practiceId}:{userId}:{tries}`, recomputed in `submitPractice` inside the advisory lock,
+  so the graded set is the served set; a new try draws again. "Has questions" (student filter,
+  counters, switch-off, DB trigger) counts the draw. Admin: number field with "N ta mavjud" in the
+  module practice editor and the "new practice" dialog; the practice card shows "+N tasodifiy".
+  Migration `0014_module_test_random_pool` (column + CHECK + replaced `enforce_test_complete`).
+- Tests: API unit (draw helper, progress, practices, content utils, lessons) and web unit pass
+  locally. The new API e2e `module-test-pool.e2e-spec.ts` was not run here (no Docker/Postgres on
+  this PC); CI runs it.
+- Next: merge after green CI (the user decides). Release notes: migration 0014 runs by itself.
 - Blockers / questions: none.
 
 ## 2026-12-16 — coordinator — chore/release-v1.9.0

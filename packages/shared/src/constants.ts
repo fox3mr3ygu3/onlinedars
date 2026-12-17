@@ -6,6 +6,11 @@ export const PLATFORM_NAME = "SINO TA'LIM VA TIBBIYOT AKADEMIYASI";
 
 /** Admins decide the size of a test; this only keeps one page and one submission reasonable. */
 export const MAX_QUESTIONS_PER_PRACTICE = 200;
+/**
+ * Most questions a module test may draw at random from its lesson tests. Own plus drawn questions
+ * never go above MAX_QUESTIONS_PER_PRACTICE (the draw is cut down to fit).
+ */
+export const MAX_RANDOM_QUESTIONS = MAX_QUESTIONS_PER_PRACTICE;
 /** Pass score a new test starts with; the admin can change it. */
 export const DEFAULT_PASS_SCORE = 70;
 /** Failed tries before the student has to watch the lesson (or the whole module) again. */

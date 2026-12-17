@@ -38,8 +38,11 @@ export function PracticesBoard({
       ) : (
         <ol className="grid gap-3 sm:grid-cols-2">
           {practices.map((p, i) => {
-            const count =
-              completeness?.questionsPerPractice.find((q) => q.practiceId === p.id)?.questions ?? 0;
+            const row = completeness?.questionsPerPractice.find((q) => q.practiceId === p.id);
+            const own = row?.questions ?? 0;
+            // Drawn per student from the module's lesson tests (module tests only).
+            const random = row?.randomQuestions ?? 0;
+            const count = own + random;
             return (
               <li
                 key={p.id}
@@ -72,8 +75,17 @@ export function PracticesBoard({
                     tone={count > 0 ? 'success' : 'warning'}
                     className="text-sm"
                   >
-                    {t('practices.questionCount', { count })}
+                    {t('practices.questionCount', { count: own })}
                   </Badge>
+                  {random > 0 && (
+                    <Badge
+                      data-testid={`random-counter-${p.id}`}
+                      tone="success"
+                      className="text-sm"
+                    >
+                      {t('practices.randomCount', { count: random })}
+                    </Badge>
+                  )}
                   <Button asChild size="sm" variant="outline" className="relative z-10">
                     <Link href={`/admin/practices/${p.id}`}>{t('practices.openQuestions')}</Link>
                   </Button>

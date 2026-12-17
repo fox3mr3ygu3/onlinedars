@@ -7,8 +7,9 @@ import { HttpStatus } from '@nestjs/common';
 import { ErrorCode, type Paginated, type TestCompletenessResponse } from '@onlinedars/shared';
 import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
+import { drawCount, modulePoolWhere } from '../progress/grading/module-pool';
 
-/** Error codes raised by DB triggers (migration 0011; message prefix). */
+/** Error codes raised by DB triggers (migrations 0011 and 0014; message prefix). */
 const TRIGGER_CODES = [ErrorCode.TEST_INCOMPLETE] as const;
 
 function errorText(e: unknown): string {
@@ -110,32 +111,58 @@ export interface PracticeCountRow {
   id: string;
   title: string;
   position: number;
+  randomQuestionCount: number;
   _count: { questions: number };
+}
+
+/** A lesson as far as the random-question pool of its module's test is concerned. */
+export interface PoolLessonRow {
+  isPublished: boolean;
+  testEnabled: boolean;
+  practices: { _count: { questions: number } }[];
+}
+
+/** Questions a module test can draw from: those of published lessons with their test on. */
+export function poolSizeOf(lessons: readonly PoolLessonRow[]): number {
+  return lessons
+    .filter((l) => l.isPublished && l.testEnabled)
+    .reduce((n, l) => n + l.practices.reduce((m, p) => m + p._count.questions, 0), 0);
 }
 
 /** A test belongs to a lesson or stands at the end of a module. */
 export type TestOwner = { lessonId: string } | { moduleId: string };
 
-/** The size of a test; it can be switched on as soon as it has a question. */
+/**
+ * The size of a test; it can be switched on as soon as it has a question. A module test also
+ * counts the questions each student gets drawn from `poolSize` lesson-test questions.
+ */
 export function computeCompleteness(
   owner: TestOwner,
   test: { testEnabled: boolean; practices: PracticeCountRow[] },
+  poolSize = 0,
 ): TestCompletenessResponse {
+  const isModule = 'moduleId' in owner;
+  const pool = isModule ? poolSize : 0;
   const practices = [...test.practices].sort((a, b) => a.position - b.position);
   const questionsPerPractice = practices.map((p) => ({
     practiceId: p.id,
     title: p.title,
     position: p.position,
     questions: p._count.questions,
+    randomQuestions: drawCount(isModule ? p.randomQuestionCount : 0, pool, p._count.questions),
   }));
-  const totalQuestions = questionsPerPractice.reduce((s, p) => s + p.questions, 0);
+  const totalQuestions = questionsPerPractice.reduce(
+    (s, p) => s + p.questions + p.randomQuestions,
+    0,
+  );
   return {
     lessonId: 'lessonId' in owner ? owner.lessonId : null,
-    moduleId: 'moduleId' in owner ? owner.moduleId : null,
+    moduleId: isModule ? owner.moduleId : null,
     testEnabled: test.testEnabled,
     practices: practices.length,
     questionsPerPractice,
     totalQuestions,
+    poolSize: pool,
     ready: totalQuestions > 0,
   };
 }
@@ -144,14 +171,71 @@ export function computeCompleteness(
 export const testCountsSelect = {
   testEnabled: true,
   practices: {
-    select: { id: true, title: true, position: true, _count: { select: { questions: true } } },
+    select: {
+      id: true,
+      title: true,
+      position: true,
+      randomQuestionCount: true,
+      _count: { select: { questions: true } },
+    },
     orderBy: { position: 'asc' },
   },
 } satisfies Prisma.LessonSelect & Prisma.ModuleSelect;
 
+/** Prisma `select` (module) that loads what poolSizeOf needs. */
+export const poolCountsSelect = {
+  lessons: {
+    select: {
+      isPublished: true,
+      testEnabled: true,
+      practices: { select: { _count: { select: { questions: true } } } },
+    },
+  },
+} satisfies Prisma.ModuleSelect;
+
+/**
+ * Whether a test has a question for students: an own question or, for a module test, a practice
+ * that draws from a non-empty pool of lesson-test questions.
+ */
+export async function testHasQuestions(
+  tx: Prisma.TransactionClient,
+  owner: TestOwner,
+): Promise<boolean> {
+  if ((await tx.question.count({ where: { practice: owner } })) > 0) return true;
+  if ('lessonId' in owner) return false;
+  const drawing = await tx.practice.count({
+    where: { moduleId: owner.moduleId, randomQuestionCount: { gt: 0 } },
+  });
+  return drawing > 0 && (await tx.question.count({ where: modulePoolWhere(owner.moduleId) })) > 0;
+}
+
+async function disableIfEmpty(tx: Prisma.TransactionClient, owner: TestOwner): Promise<boolean> {
+  if (await testHasQuestions(tx, owner)) return false;
+  const data = { testEnabled: false };
+  const { count } =
+    'lessonId' in owner
+      ? await tx.lesson.updateMany({ where: { id: owner.lessonId, testEnabled: true }, data })
+      : await tx.module.updateMany({ where: { id: owner.moduleId, testEnabled: true }, data });
+  if (count > 0) await cancelRewatch(tx, owner);
+  return count > 0;
+}
+
+/**
+ * A live module test whose only questions were drawn from its lesson tests is switched off once
+ * that pool is empty (a lesson-test question, practice or lesson removed, a lesson unpublished or
+ * its test switched off). Returns true if it was on.
+ */
+export function disableModuleTestIfEmpty(
+  tx: Prisma.TransactionClient,
+  moduleId: string,
+): Promise<boolean> {
+  return disableIfEmpty(tx, { moduleId });
+}
+
 /**
  * A live test that just lost its last question is switched off in the same transaction (the DB
  * trigger doesn't cover deletes); the lesson itself stays published. Returns true if it was on.
+ * A lesson test's questions also feed its module test's random draw, so that is checked too.
  */
 export async function disableTestIfEmpty(
   tx: Prisma.TransactionClient,
@@ -160,14 +244,15 @@ export async function disableTestIfEmpty(
   const owner: TestOwner = practice.lessonId
     ? { lessonId: practice.lessonId }
     : { moduleId: practice.moduleId! };
-  if ((await tx.question.count({ where: { practice: owner } })) > 0) return false;
-  const data = { testEnabled: false };
-  const { count } =
-    'lessonId' in owner
-      ? await tx.lesson.updateMany({ where: { id: owner.lessonId, testEnabled: true }, data })
-      : await tx.module.updateMany({ where: { id: owner.moduleId, testEnabled: true }, data });
-  if (count > 0) await cancelRewatch(tx, owner);
-  return count > 0;
+  const disabled = await disableIfEmpty(tx, owner);
+  if ('lessonId' in owner) {
+    const lesson = await tx.lesson.findUnique({
+      where: { id: owner.lessonId },
+      select: { moduleId: true },
+    });
+    if (lesson) await disableModuleTestIfEmpty(tx, lesson.moduleId);
+  }
+  return disabled;
 }
 
 /** A test that is switched off must not keep students rewatching lessons for it. */
