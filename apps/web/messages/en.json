@@ -768,11 +768,17 @@
         "timeLimitMinutes": "Time limit (minutes)",
         "passScore": "Pass score (%)",
         "maxAttempts": "Number of attempts (empty — unlimited)",
+        "includeLessonQuestions": "Also use lesson-test questions",
+        "includeLessonQuestionsHint": "{count} questions from the lesson tests of this course's published lessons join the exam pool. They are not copied: edit a question in its lesson and the exam uses the new version. Students may have seen these questions with their answers in the lesson tests.",
+        "randomPick": "Pick questions at random",
+        "randomPickHint": "Each try gets questions picked at random from the pool. Off: the first questions of the pool, in order.",
         "shuffleQuestions": "Shuffle questions",
+        "shuffleQuestionsHint": "The order of the picked questions and their answer options is shuffled. Off: pool order.",
         "isActive": "Exam active"
       },
       "pool": "Exam question pool",
       "poolCount": "{count} questions in the pool",
+      "poolFromLessons": "+ {count} from lesson tests",
       "poolTooSmall": "The pool has fewer questions ({pool}) than an attempt needs ({count})",
       "unlockHint": "The exam opens after the student completes all required lessons. Grading is automatic on the server."
     },

@@ -27,6 +27,8 @@ import {
 import {
   attemptsLeft,
   computeExpiresAt,
+  courseLessonQuestionsOrder,
+  courseLessonQuestionsWhere,
   drawQuestionIds,
   isExamPassed,
   isWithinDeadline,
@@ -41,6 +43,8 @@ const examSelect = {
   timeLimitMinutes: true,
   passScore: true,
   maxAttempts: true,
+  includeLessonQuestions: true,
+  randomPick: true,
   shuffleQuestions: true,
   isActive: true,
 } as const;
@@ -53,6 +57,8 @@ type ExamRow = {
   timeLimitMinutes: number;
   passScore: number;
   maxAttempts: number | null;
+  includeLessonQuestions: boolean;
+  randomPick: boolean;
   shuffleQuestions: boolean;
   isActive: boolean;
 };
@@ -233,14 +239,25 @@ export class ExamsService {
       if (attemptsLeft(exam.maxAttempts, existing.length) === 0) {
         throw AppException.forbidden(ErrorCode.EXAM_ATTEMPTS_EXHAUSTED);
       }
-      const pool = await tx.examQuestion.findMany({
-        where: { examId: exam.id },
-        orderBy: { position: 'asc' },
-        select: { id: true },
-      });
+      // The pool: the exam's own questions, then (if on) the course's lesson-test questions.
+      const [own, lessons] = await Promise.all([
+        tx.examQuestion.findMany({
+          where: { examId: exam.id },
+          orderBy: { position: 'asc' },
+          select: { id: true },
+        }),
+        exam.includeLessonQuestions
+          ? tx.question.findMany({
+              where: courseLessonQuestionsWhere(exam.courseId),
+              orderBy: courseLessonQuestionsOrder,
+              select: { id: true },
+            })
+          : Promise.resolve([]),
+      ]);
       const questionIds = drawQuestionIds(
-        pool.map((q) => q.id),
+        [...own, ...lessons].map((q) => q.id),
         exam.questionCount,
+        exam.randomPick,
         exam.shuffleQuestions,
       );
       if (questionIds.length === 0) throw AppException.notFound(ErrorCode.EXAM_NOT_AVAILABLE);
@@ -411,13 +428,19 @@ export class ExamsService {
     }
   }
 
-  /** Questions in the attempt's order; deleted pool questions are skipped. */
+  /**
+   * Questions in the attempt's order; deleted pool questions are skipped. An attempt may hold
+   * exam questions and lesson-test questions (`includeLessonQuestions`), so both are looked up;
+   * the ids come only from the attempt the server stored.
+   */
   private async loadQuestions(ids: string[]): Promise<StoredQuestion[]> {
     if (ids.length === 0) return [];
-    const rows = (await this.prisma.examQuestion.findMany({
-      where: { id: { in: ids } },
-      select: questionWithOptionsSelect,
-    })) as unknown as StoredQuestion[];
+    const where = { id: { in: ids } };
+    const [own, lessons] = await Promise.all([
+      this.prisma.examQuestion.findMany({ where, select: questionWithOptionsSelect }),
+      this.prisma.question.findMany({ where, select: questionWithOptionsSelect }),
+    ]);
+    const rows = [...own, ...lessons] as unknown as StoredQuestion[];
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.map((id) => byId.get(id)).filter((q): q is StoredQuestion => Boolean(q));
   }

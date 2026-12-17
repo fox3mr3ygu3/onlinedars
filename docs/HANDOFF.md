@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — feat/exam-lesson-questions
+
+- Done: final exam can also draw from the course's lesson-test questions (tick, default off; used
+  where they are, never copied: no duplicates in the DB). "Pick at random" and "shuffle the order"
+  are two settings now (migration `0015_exam_lesson_questions_random_pick`, `randomPick` starts
+  equal to `shuffleQuestions`). Fixed: editing an exam question (web sent PATCH, API has PUT) and
+  the question list stopping at 100. API e2e `exam-lesson-questions.e2e-spec.ts` (CI only here).
+- Live data: the GDP course's final exam is active with 0 own questions; after the release the
+  admin ticks "Dars testlari savollarini ham qo'shish" there (60 questions).
+- Next: merge after green CI, release (the user decides).
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — chore/release-v1.10.0
 
 - Done: changelog for v1.10.0 (module test random questions #69, certificate without signature and

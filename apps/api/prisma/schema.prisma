@@ -370,20 +370,20 @@ model VideoAsset {
 /// Part of a lesson's test or of a module's test (exactly one owner, CHECK constraint).
 /// Admins decide how many there are; one without questions is not shown to students.
 model Practice {
-  id          String   @id @default(cuid())
-  lessonId    String?
-  moduleId    String?
-  title       String
-  description String?
-  position    Int
-  isRequired  Boolean  @default(true)
+  id                  String   @id @default(cuid())
+  lessonId            String?
+  moduleId            String?
+  title               String
+  description         String?
+  position            Int
+  isRequired          Boolean  @default(true)
   /// Minimum percent to count as passed; 0 = any submission counts.
-  passScore   Int      @default(0)
+  passScore           Int      @default(0)
   /// Module tests only: how many questions each student also gets drawn at random from the
   /// module's lesson tests (published lessons with their test on); 0 = off. Always 0 on lessons.
-  randomQuestionCount Int @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  randomQuestionCount Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   lesson    Lesson?           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   module    Module?           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
@@ -522,19 +522,25 @@ model PracticeAnswer {
 
 /// One final exam per course; settings are admin-configured.
 model Exam {
-  id               String   @id @default(cuid())
-  courseId         String   @unique
-  title            String
+  id                     String   @id @default(cuid())
+  courseId               String   @unique
+  title                  String
   /// Questions drawn per attempt from the exam's question pool.
-  questionCount    Int
-  timeLimitMinutes Int
+  questionCount          Int
+  timeLimitMinutes       Int
   /// Percent (1–100) needed to pass.
-  passScore        Int
-  maxAttempts      Int?
-  shuffleQuestions Boolean  @default(true)
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  passScore              Int
+  maxAttempts            Int?
+  /// The pool also holds the lesson-test questions of the course's published lessons, used
+  /// where they are (not copied): an edit to a lesson question shows in the exam too.
+  includeLessonQuestions Boolean  @default(false)
+  /// Pick `questionCount` questions at random from the pool; off: the first ones by position.
+  randomPick             Boolean  @default(true)
+  /// Shuffle the order of the picked questions and of their answer options; off: position order.
+  shuffleQuestions       Boolean  @default(true)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
   questions ExamQuestion[]
