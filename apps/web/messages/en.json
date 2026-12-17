@@ -892,6 +892,11 @@
           "noText": "Type the text."
         },
         "reopenFailed": "The original file could not be opened. The template still works; to choose other text, upload the file again."
+      },
+      "regenerate": {
+        "button": "Refresh issued certificates",
+        "confirm": "The PDF of every issued certificate is made again with the current template and background. Number, name, course title and date stay the same. Continue?",
+        "done": "{count} certificates are being made again"
       }
     },
     "students": {

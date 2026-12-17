@@ -50,6 +50,8 @@ They keep working on everything else and mock or stub what's blocked. Tick an it
 
 ## Certificates (added by backend-learning, 2026-11-23)
 
+- [ ] **After the release with the clean certificate background**: sign in as an admin, open Admin → Certificates and press "Berilgan sertifikatlarni yangilash" once, so certificates issued earlier are made again without the signature and stamp. If a template uses its own uploaded background, upload a clean one first.
+
 - [ ] **Confirm the certificate with the academy** (design is their sample, 2026-12-10): (1) the sample's "№ 00002" running number is not printed. Needed? (2) The number is printed as `OD-XXXX-XXXX-XXXX` (unguessable, used in the QR/verify link), not `SM-000002`. Is that OK? (3) "… N soatga" uses the course's total lesson time; set lesson durations so it matches the official hours. (4) Since 2026-12-17 the certificate has no director's name, signature or stamp (removed from the image); send a new image if the design changes.
 
 - [ ] For local certificate PDFs: set `PUPPETEER_EXECUTABLE_PATH` in `.env` to your Chrome (e.g. `C:\Program Files\Google\Chrome\Application\chrome.exe`). Without it, certificates are still issued and verifiable; only the PDF download answers "being prepared". The worker Docker image already has Chromium.

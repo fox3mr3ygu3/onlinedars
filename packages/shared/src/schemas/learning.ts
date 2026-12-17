@@ -411,6 +411,11 @@ export interface StudentCertificateItem {
   pdfReady: boolean;
 }
 
+/** POST /admin/certificates/regenerate-pdfs: how many issued certificates were queued. */
+export interface CertificatePdfRegenerateResult {
+  queued: number;
+}
+
 export interface CertificateTemplateItem {
   id: string;
   name: string;

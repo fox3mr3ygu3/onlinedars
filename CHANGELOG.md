@@ -12,7 +12,11 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ### Changed
 
-- Certificates no longer show the director's signature block: the default background (also the admin editor's preview background) has the "Direktor" label, signature line, signature, stamp and name painted out; frame, logo and title are unchanged. Applies to certificates generated from now on; PDFs already issued are not regenerated. Templates with their own uploaded background keep that image.
+- Certificates no longer show the director's signature block: the default background (also the admin editor's preview background) has the "Direktor" label, signature line, signature, stamp and name painted out; frame, logo and title are unchanged. Templates with their own uploaded background keep that image.
+
+### Added
+
+- Admin → Certificates: "Berilgan sertifikatlarni yangilash" makes the PDF of every issued certificate again with the current template and background (after a confirmation; written to the audit log). Number, name, course title and issue date stay the same; the old PDF can be downloaded until the new one is ready. **After this release, click it once** so certificates issued earlier lose the signature and stamp.
 
 ## [1.9.0] - 2026-12-16
 

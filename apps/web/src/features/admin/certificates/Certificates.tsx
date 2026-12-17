@@ -2,7 +2,7 @@
 
 import { certificateTemplateInputSchema, certificateVerifyPath } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Plus } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -52,12 +52,26 @@ export function CertificateTemplatesList() {
       <PageHeader
         title={t('certificates.title')}
         actions={
-          <Button asChild>
-            <Link href="/admin/certificates/new">
-              <Plus aria-hidden />
-              {t('certificates.new')}
-            </Link>
-          </Button>
+          <>
+            <ConfirmButton
+              variant="outline"
+              size="default"
+              message={t('certificates.regenerate.confirm')}
+              onConfirm={async () => {
+                const { queued } = await certificateTemplatesApi.regenerateIssuedPdfs();
+                toast.success(t('certificates.regenerate.done', { count: queued }));
+              }}
+            >
+              <RefreshCw aria-hidden />
+              {t('certificates.regenerate.button')}
+            </ConfirmButton>
+            <Button asChild>
+              <Link href="/admin/certificates/new">
+                <Plus aria-hidden />
+                {t('certificates.new')}
+              </Link>
+            </Button>
+          </>
         }
       />
       {q.isPending ? (

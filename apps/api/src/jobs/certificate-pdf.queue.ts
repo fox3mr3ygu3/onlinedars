@@ -6,11 +6,18 @@ export const CERTIFICATE_PDF_QUEUE = 'certificate-pdf';
 
 export interface CertificatePdfJobData {
   certificateId: string;
+  /** Render again although a PDF exists (e.g. the background image changed). */
+  force?: boolean;
+}
+
+export interface EnqueueOptions {
+  /** Replace an existing PDF; the old one stays downloadable until the new one is stored. */
+  force?: boolean;
 }
 
 /** Schedules PDF rendering for an issued certificate. */
 export abstract class CertificatePdfQueue {
-  abstract enqueue(certificateId: string): Promise<void>;
+  abstract enqueue(certificateId: string, options?: EnqueueOptions): Promise<void>;
 }
 
 /**
@@ -48,9 +55,9 @@ export class InlineCertificatePdfQueue extends CertificatePdfQueue {
     super();
   }
 
-  async enqueue(certificateId: string): Promise<void> {
+  async enqueue(certificateId: string, options: EnqueueOptions = {}): Promise<void> {
     try {
-      await this.pdf.generate(certificateId);
+      await this.pdf.generate(certificateId, options.force ?? false);
     } catch (err) {
       this.logger.error(`Inline certificate PDF failed for ${certificateId}: ${String(err)}`);
     }
@@ -71,8 +78,10 @@ export class BullmqCertificatePdfQueue extends CertificatePdfQueue implements On
       });
   }
 
-  async enqueue(certificateId: string): Promise<void> {
-    const jobId = `certificate-${certificateId}`;
+  async enqueue(certificateId: string, options: EnqueueOptions = {}): Promise<void> {
+    const force = options.force ?? false;
+    // A forced render has its own job id, so a finished normal job doesn't swallow it.
+    const jobId = force ? `certificate-${certificateId}-force` : `certificate-${certificateId}`;
     try {
       // BullMQ ignores add() for a job id it still remembers, and finished jobs are kept
       // (removeOnComplete/removeOnFail). Without this, a certificate whose PDF has to be made
@@ -83,18 +92,14 @@ export class BullmqCertificatePdfQueue extends CertificatePdfQueue implements On
         if (state !== 'completed' && state !== 'failed') return; // already waiting or running
         await existing.remove();
       }
-      await this.queue.add(
-        'render',
-        { certificateId },
-        {
-          // One job per certificate: re-enqueueing while it's pending is a no-op.
-          jobId,
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 10_000 },
-          removeOnComplete: 1000,
-          removeOnFail: 5000,
-        },
-      );
+      await this.queue.add('render', force ? { certificateId, force } : { certificateId }, {
+        // One job per certificate: re-enqueueing while it's pending is a no-op.
+        jobId,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 10_000 },
+        removeOnComplete: 1000,
+        removeOnFail: 5000,
+      });
     } catch (err) {
       // Redis down: the student can still download later (re-enqueued on download).
       this.logger.error(`Could not enqueue certificate PDF ${certificateId}: ${String(err)}`);

@@ -19,11 +19,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
   The HTML template never had signature fields; comments updated, a spec guards it. The seed's
   default template stores no background, so it uses the new image automatically. Checked a PDF
   rendered locally with the real renderer (Chrome) and the built-in template.
-- Not done on purpose: already issued PDFs were **not** regenerated (they still show signature and
-  stamp) — waiting for the user's decision. Admin templates with their own uploaded background
-  (`CertificateTemplate.backgroundImageUrl`) keep that image; an admin must upload a clean one.
-- Next: PR + merge after green CI; release with the next version.
-- Blockers / questions: regenerate issued certificates or not (user decides).
+- Issued certificates: the user asked to regenerate them. Added `POST /admin/certificates/regenerate-pdfs`
+  (ADMIN, audited `CERTIFICATE_PDFS_REGENERATED`) and the button "Berilgan sertifikatlarni
+  yangilash" on Admin → Certificates. It queues a forced re-render (`force` job, own job id) of every
+  certificate that is not revoked; number, name, course title and date are snapshots and stay, the
+  current template/background/course hours are used, and the old PDF stays downloadable until the
+  new one replaces it (same key). Nothing ran against production.
+- Admin templates with their own uploaded background (`CertificateTemplate.backgroundImageUrl`)
+  keep that image; an admin must upload a clean one, then press the button again.
+- Next: merge after green CI, release; **after the production deploy an admin presses the button
+  once** (also in USER_ACTIONS).
+- Blockers / questions: none.
 
 ## 2026-12-16 — coordinator — chore/release-v1.9.0
 

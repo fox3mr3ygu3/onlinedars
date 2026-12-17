@@ -376,7 +376,7 @@ describe('certificate-pdf job', () => {
     ).resolves.toEqual({
       key: 'key',
     });
-    expect(generate).toHaveBeenCalledWith('c9');
+    expect(generate).toHaveBeenCalledWith('c9', false);
   });
 
   it('inline queue runs the job and never throws', async () => {
@@ -385,7 +385,7 @@ describe('certificate-pdf job', () => {
     });
     const q = new InlineCertificatePdfQueue({ generate } as unknown as CertificatePdfService);
     await expect(q.enqueue('c1')).resolves.toBeUndefined();
-    expect(generate).toHaveBeenCalledWith('c1');
+    expect(generate).toHaveBeenCalledWith('c1', false);
   });
 
   it('inline mode when REDIS_URL is missing', () => {

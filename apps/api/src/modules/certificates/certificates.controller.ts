@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
   StreamableFile,
   UseGuards,
@@ -24,6 +25,7 @@ import {
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type AuthPrincipal,
+  type CertificatePdfRegenerateResult,
   type CertificateTemplateItem,
   type CertificateVerify,
   type Paginated,
@@ -31,8 +33,9 @@ import {
   type StudentCertificateItem,
 } from '@onlinedars/shared';
 import type { Response } from 'express';
-import { CurrentUser, Public, Roles } from '../../common/decorators';
+import { type AuthedRequest, CurrentUser, Public, Roles } from '../../common/decorators';
 import { PaginationQueryDto } from '../progress/dto';
+import { CertificateRegenerationService } from './certificate-regeneration.service';
 import { CertificateTemplatesService } from './certificate-templates.service';
 import { CertificatesService } from './certificates.service';
 import { CertificateTemplateDto, CertificateTemplatePreviewDto } from './dto';
@@ -132,5 +135,30 @@ export class AdminCertificateTemplatesController {
   @ApiNoContentResponse()
   remove(@Param('id') id: string): Promise<void> {
     return this.templates.remove(id);
+  }
+}
+
+@ApiTags('admin: certificates')
+@ApiBearerAuth()
+@Roles(Role.ADMIN)
+@Controller('admin/certificates')
+export class AdminCertificatesController {
+  constructor(private readonly regeneration: CertificateRegenerationService) {}
+
+  @Post('regenerate-pdfs')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary:
+      'Render the PDF of every issued certificate again with the current template and background (audited)',
+  })
+  regeneratePdfs(
+    @CurrentUser() user: AuthPrincipal,
+    @Req() req: AuthedRequest,
+  ): Promise<CertificatePdfRegenerateResult> {
+    return this.regeneration.regenerateAll({
+      actorId: user.id,
+      ip: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
   }
 }
