@@ -17,6 +17,10 @@ Migration `0015_exam_lesson_questions_random_pick` (two new columns with default
 - Final exam: "Dars testlari savollarini ham qo'shish" adds the test questions of the course's published lessons to the exam's pool. They are used where they are, not copied: an edit in a lesson shows in the exam too. The page shows how many there are.
 - Final exam: "Savollarni tasodifiy tanlash" (pick at random) is now its own setting, apart from "Savollarni aralashtirish" (shuffle the order and the answer options). Existing exams keep what they did.
 
+### Changed
+
+- Course program: the "test at the end of the module" row now has worded buttons ("Test yaratish" / "Testni tahrirlash" and "Talabalar uchun yoqilgan") and says it is a separate test, not the lesson tests, so it no longer reads as a rule about lesson tests.
+
 ### Fixed
 
 - Editing a final exam question failed (the page sent a request the server does not accept).

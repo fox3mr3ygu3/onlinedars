@@ -59,15 +59,45 @@ export function TestControl({
   name,
   item,
   onToggle,
+  labelled = false,
 }: {
   owner: TestOwner;
   /** Title of the lesson or module. */
   name: string;
   item: { ready?: boolean; testEnabled?: boolean };
   onToggle: (on: boolean) => void;
+  /**
+   * Big, worded controls (the module test row): a "create / edit test" button and an
+   * "on for students" switch, so the row reads as its own test, not as a rule about lesson tests.
+   */
+  labelled?: boolean;
 }) {
   const t = useTranslations('admin.tests');
   const href = testHref(owner);
+  if (labelled) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {item.ready && (
+          <PillCheckbox
+            text={t('enable')}
+            label={`${t('title')}: ${name}`}
+            checked={item.testEnabled ?? false}
+            onChange={onToggle}
+          />
+        )}
+        <Button asChild size="sm" variant={item.ready ? 'outline' : 'default'}>
+          <Link
+            href={href}
+            draggable={false}
+            aria-label={`${item.ready ? t('edit') : t('create')}: ${name}`}
+          >
+            {item.ready ? <ListChecks aria-hidden /> : <Plus aria-hidden />}
+            {item.ready ? t('edit') : t('create')}
+          </Link>
+        </Button>
+      </span>
+    );
+  }
   if (!item.ready) {
     return (
       <Button asChild size="sm" variant="outline">

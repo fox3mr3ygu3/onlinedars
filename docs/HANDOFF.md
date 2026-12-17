@@ -9,6 +9,15 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — fix/module-test-row-button
+
+- Done: the module-test row on the course program page had an icon-only edit link and a bare
+  "Test" switch; the user read it as "students must pass the lesson tests". Now: "Test yaratish" /
+  "Testni tahrirlash" button, "Talabalar uchun yoqilgan" switch, and a hint that it is a separate
+  test after the module's lessons. Lesson rows keep their compact controls.
+- Next: merge, then release v1.11.0 (with #73).
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — feat/exam-lesson-questions
 
 - Done: final exam can also draw from the course's lesson-test questions (tick, default off; used

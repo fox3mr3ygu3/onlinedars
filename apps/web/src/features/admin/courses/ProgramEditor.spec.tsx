@@ -407,9 +407,18 @@ describe('ProgramEditor', () => {
       'href',
       '/admin/lessons/a/practices',
     );
-    expect(screen.getByRole('link', { name: "Test qo'shish: Ikkinchi" })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Test yaratish: Ikkinchi' })).toHaveAttribute(
       'href',
       '/admin/modules/m2/test',
+    );
+    // The module test reads as its own test: worded buttons, not a bare icon.
+    const moduleTest = screen.getAllByTestId('module-test')[0]!;
+    expect(moduleTest).toHaveTextContent('Talabalar uchun yoqilgan');
+    expect(moduleTest).toHaveTextContent('Testni tahrirlash');
+    expect(moduleTest).toHaveTextContent('darslardagi testlar emas');
+    expect(screen.getByRole('link', { name: 'Testni tahrirlash: Birinchi' })).toHaveAttribute(
+      'href',
+      '/admin/modules/m1/test',
     );
     await user.click(screen.getByRole('checkbox', { name: 'Test: Birinchi' }));
     await waitFor(() =>
