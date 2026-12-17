@@ -9,6 +9,27 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — fix/certificate-no-sign-stamp
+
+- Done: removed the director's signature and stamp from certificates. They were drawn into the
+  background image, so `apps/api/src/templates/certificate/assets/sino-background.jpg` (and its web
+  copy `apps/web/public/brand/sino-certificate-bg.jpg`) now has the whole signature row painted out
+  with the white background (x 240–1230, y 720–975 of 1491×1055: "Direktor", line, signature,
+  stamp, "M.Z.NURULLAYEVA"); frame, logo and "SERTIFIKAT" untouched, same size, same JPEG tables.
+  The HTML template never had signature fields; comments updated, a spec guards it. The seed's
+  default template stores no background, so it uses the new image automatically. Checked a PDF
+  rendered locally with the real renderer (Chrome) and the built-in template.
+- Issued certificates: the user asked to regenerate them. Added `POST /admin/certificates/regenerate-pdfs`
+  (ADMIN, audited `CERTIFICATE_PDFS_REGENERATED`) and the button "Berilgan sertifikatlarni
+  yangilash" on Admin → Certificates. It queues a forced re-render (`force` job, own job id) of every
+  certificate that is not revoked; number, name, course title and date are snapshots and stay, the
+  current template/background/course hours are used, and the old PDF stays downloadable until the
+  new one replaces it (same key). Nothing ran against production.
+- Admin templates with their own uploaded background (`CertificateTemplate.backgroundImageUrl`)
+  keep that image; an admin must upload a clean one, then press the button again.
+- Next: merge after green CI, release; **after the production deploy an admin presses the button
+  once** (also in USER_ACTIONS).
+
 ## 2026-12-17 — coordinator — feat/module-test-random-pool
 
 - Done: a module test can draw random questions from the module's lesson tests. Per practice:

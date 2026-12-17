@@ -1,4 +1,5 @@
 import type {
+  CertificatePdfRegenerateResult,
   CertificateTemplateInput,
   CreateStudentInput,
   DirectionInput,
@@ -87,6 +88,11 @@ export const certificateTemplatesApi = {
     adminFetch<AdminCertificateTemplate>(`/admin/certificate-templates/${id}`, {
       method: 'PUT',
       body,
+    }),
+  /** Renders every issued certificate's PDF again with the current template and background. */
+  regenerateIssuedPdfs: () =>
+    adminFetch<CertificatePdfRegenerateResult>('/admin/certificates/regenerate-pdfs', {
+      method: 'POST',
     }),
 };
 

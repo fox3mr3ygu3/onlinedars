@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { CertificateFileError, imagePageSize, toPageSize } from './certificate-file';
-import { CertificateTemplateEditor } from './Certificates';
+import { CertificateTemplateEditor, CertificateTemplatesList } from './Certificates';
 import { groupText } from './pdf-pieces';
 import type { PageGlyph, RemovedGlyphs } from './pdf-text';
 
@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  regenerateIssuedPdfs: vi.fn(),
 }));
 const content = vi.hoisted(() => ({ listCourses: vi.fn(), uploadFile: vi.fn() }));
 const file = vi.hoisted(() => ({ readCertificateFile: vi.fn(), openCertificatePdf: vi.fn() }));
@@ -114,6 +115,21 @@ beforeEach(() => {
     page: A4,
     source: source(),
   }));
+});
+
+describe('issued certificates', () => {
+  it('are made again only after the admin confirms', async () => {
+    api.list.mockResolvedValue([]);
+    api.regenerateIssuedPdfs.mockResolvedValue({ queued: 3 });
+    renderWithProviders(<CertificateTemplatesList />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Berilgan sertifikatlarni yangilash/ }),
+    );
+    expect(api.regenerateIssuedPdfs).not.toHaveBeenCalled();
+    expect(screen.getByText(/raqami, ismi, kurs nomi va sanasi o'zgarmaydi/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tasdiqlash' }));
+    await waitFor(() => expect(api.regenerateIssuedPdfs).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe('page size of the file', () => {

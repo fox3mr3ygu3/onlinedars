@@ -350,6 +350,8 @@ describe('CertificatePdfService', () => {
     await pdf.generate('cert1');
     const html = renderer.htmls[0]!;
     expect(BUILTIN_CERTIFICATE_HTML).toContain('{{certificateId}}');
+    // No director's signature block (removed 2026-12-17): no label, name, signature or stamp.
+    expect(BUILTIN_CERTIFICATE_HTML).not.toMatch(/direktor|imzo|muhr|signature|stamp/i);
     expect(html).not.toMatch(/\{\{/);
     expect(html).toContain('Ali &lt;Valiyev&gt;');
     expect(html).toContain('01.11.2026 dan 23.11.2026 gacha');
@@ -374,7 +376,7 @@ describe('certificate-pdf job', () => {
     ).resolves.toEqual({
       key: 'key',
     });
-    expect(generate).toHaveBeenCalledWith('c9');
+    expect(generate).toHaveBeenCalledWith('c9', false);
   });
 
   it('inline queue runs the job and never throws', async () => {
@@ -383,7 +385,7 @@ describe('certificate-pdf job', () => {
     });
     const q = new InlineCertificatePdfQueue({ generate } as unknown as CertificatePdfService);
     await expect(q.enqueue('c1')).resolves.toBeUndefined();
-    expect(generate).toHaveBeenCalledWith('c1');
+    expect(generate).toHaveBeenCalledWith('c1', false);
   });
 
   it('inline mode when REDIS_URL is missing', () => {

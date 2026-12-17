@@ -895,6 +895,11 @@
           "noText": "Matnni yozing."
         },
         "reopenFailed": "Asl faylni ochib bo'lmadi. Shablon ishlayveradi, lekin boshqa matnni tanlash uchun faylni qayta yuklang."
+      },
+      "regenerate": {
+        "button": "Berilgan sertifikatlarni yangilash",
+        "confirm": "Barcha berilgan sertifikatlarning PDF fayli hozirgi shablon va fon bilan qayta yaratiladi. Raqami, ismi, kurs nomi va sanasi o'zgarmaydi. Davom etasizmi?",
+        "done": "{count} ta sertifikat qayta yaratilmoqda"
       }
     },
     "students": {

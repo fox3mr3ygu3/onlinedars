@@ -15,6 +15,11 @@ Migration `0014_module_test_random_pool` (one new column with a default and a lo
 ### Added
 
 - A module test can take random questions from the module's lesson tests. For each question set the admin enters how many ("Dars testlaridan tasodifiy savollar soni", the editor shows how many are available); own questions can be added as well, or the test can be fully random. Every student gets their own questions, and a new set on every new try. Lesson tests do not change. A module test whose only questions came from lesson tests is switched off when none are left (lesson tests switched off, lessons unpublished or deleted).
+- Admin → Certificates: "Berilgan sertifikatlarni yangilash" makes the PDF of every issued certificate again with the current template and background (after a confirmation; written to the audit log). Number, name, course title and issue date stay the same; the old PDF can be downloaded until the new one is ready. **After this release, click it once** so certificates issued earlier lose the signature and stamp.
+
+### Changed
+
+- Certificates no longer show the director's signature block: the default background (also the admin editor's preview background) has the "Direktor" label, signature line, signature, stamp and name painted out; frame, logo and title are unchanged. Templates with their own uploaded background keep that image.
 
 ## [1.9.0] - 2026-12-16
 

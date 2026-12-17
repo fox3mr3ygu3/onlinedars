@@ -9,8 +9,10 @@ import {
 } from '../../jobs/certificate-pdf.queue';
 import { createStorage } from '../files/files.module';
 import { CertificatePdfService } from './certificate-pdf.service';
+import { CertificateRegenerationService } from './certificate-regeneration.service';
 import { CertificateTemplatesService } from './certificate-templates.service';
 import {
+  AdminCertificatesController,
   AdminCertificateTemplatesController,
   CertificatesPublicController,
   MeCertificatesController,
@@ -38,11 +40,13 @@ const pdfProviders: Provider[] = [
     CertificatesPublicController,
     MeCertificatesController,
     AdminCertificateTemplatesController,
+    AdminCertificatesController,
   ],
   providers: [
     ...pdfProviders,
     CertificatesService,
     CertificateTemplatesService,
+    CertificateRegenerationService,
     {
       provide: CertificatePdfQueue,
       inject: [CertificatePdfService],
