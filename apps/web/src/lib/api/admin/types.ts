@@ -215,6 +215,11 @@ export interface AdminExam {
   timeLimitMinutes: number;
   passScore: number;
   maxAttempts: number | null;
+  /** The pool also holds the course's lesson-test questions (used where they are). */
+  includeLessonQuestions: boolean;
+  /** Pick at random from the pool; off: the first ones by position. */
+  randomPick: boolean;
+  /** Shuffle the order of the picked questions and their options. */
   shuffleQuestions: boolean;
   isActive: boolean;
   updatedAt: string;
@@ -226,6 +231,10 @@ export interface AdminExamConfig {
   /** Null until the exam is configured. */
   exam: AdminExam | null;
   poolSize: number;
+  /** The exam's own questions. */
+  ownQuestions: number;
+  /** Lesson-test questions of the course's published lessons (included or not). */
+  lessonQuestions: number;
   poolTooSmall: boolean;
   attempts: number;
 }

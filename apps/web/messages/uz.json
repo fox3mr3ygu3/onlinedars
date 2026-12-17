@@ -768,11 +768,17 @@
         "timeLimitMinutes": "Vaqt chegarasi (daqiqa)",
         "passScore": "O'tish bali (%)",
         "maxAttempts": "Urinishlar soni (bo'sh — cheklanmagan)",
+        "includeLessonQuestions": "Dars testlari savollarini ham qo'shish",
+        "includeLessonQuestionsHint": "Imtihon bazasiga dars testlaridagi {count} ta savol ham qo'shiladi (faqat e'lon qilingan darslar). Ular nusxalanmaydi: darsdagi savol o'zgartirilsa, imtihonda ham o'zgaradi. Talabalar bu savollarni javoblari bilan dars testlarida ko'rgan bo'lishi mumkin.",
+        "randomPick": "Savollarni tasodifiy tanlash",
+        "randomPickHint": "Har bir urinishga bazadan tasodifiy savollar tanlanadi. O'chirilsa — bazadagi birinchi savollar tartib bo'yicha.",
         "shuffleQuestions": "Savollarni aralashtirish",
+        "shuffleQuestionsHint": "Tanlangan savollar va javob variantlari tartibi aralashtiriladi. O'chirilsa — bazadagi tartibda.",
         "isActive": "Imtihon faol"
       },
       "pool": "Imtihon savollar bazasi",
       "poolCount": "Bazada {count} ta savol",
+      "poolFromLessons": "+ dars testlaridan {count} ta",
       "poolTooSmall": "Bazada savollar soni ({pool}) urinishdagi savollar sonidan ({count}) kam",
       "unlockHint": "Imtihon talaba barcha majburiy darslarni tugatgandan so'ng ochiladi. Baholash serverda avtomatik."
     },

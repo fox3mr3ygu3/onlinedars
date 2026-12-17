@@ -313,6 +313,11 @@ export const examConfigSchema = z.object({
   timeLimitMinutes: z.number().int().min(1).max(600),
   passScore: z.number().int().min(1).max(100),
   maxAttempts: z.number().int().min(1).max(100).nullable().optional(),
+  /** The pool also holds the lesson-test questions of the course's published lessons. */
+  includeLessonQuestions: z.boolean().default(false),
+  /** Pick `questionCount` at random from the pool; off: the first ones by position. */
+  randomPick: z.boolean().default(true),
+  /** Shuffle the order of the picked questions and their options; off: position order. */
   shuffleQuestions: z.boolean().default(true),
   isActive: z.boolean().default(true),
 });

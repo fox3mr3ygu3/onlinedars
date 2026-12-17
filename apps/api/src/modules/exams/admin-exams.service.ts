@@ -8,6 +8,7 @@ import {
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { courseLessonQuestionsWhere } from './exam.logic';
 import {
   questionWithOptionsSelect,
   type StoredQuestion,
@@ -22,12 +23,18 @@ export interface AdminExamConfig {
     timeLimitMinutes: number;
     passScore: number;
     maxAttempts: number | null;
+    includeLessonQuestions: boolean;
+    randomPick: boolean;
     shuffleQuestions: boolean;
     isActive: boolean;
     updatedAt: string;
   } | null;
-  /** Number of questions in the exam's pool. */
+  /** Questions in the exam's pool: its own, plus the lesson-test ones when they are included. */
   poolSize: number;
+  /** The exam's own questions. */
+  ownQuestions: number;
+  /** Lesson-test questions of the course's published lessons (counted whether included or not). */
+  lessonQuestions: number;
   /** True when the pool has fewer questions than `questionCount` (attempts get the whole pool). */
   poolTooSmall: boolean;
   attempts: number;
@@ -43,6 +50,8 @@ const examSelect = {
   timeLimitMinutes: true,
   passScore: true,
   maxAttempts: true,
+  includeLessonQuestions: true,
+  randomPick: true,
   shuffleQuestions: true,
   isActive: true,
   updatedAt: true,
@@ -82,15 +91,31 @@ export class AdminExamsService {
   async getConfig(courseId: string): Promise<AdminExamConfig> {
     await this.assertCourse(courseId);
     const exam = await this.prisma.exam.findUnique({ where: { courseId }, select: examSelect });
-    if (!exam) return { courseId, exam: null, poolSize: 0, poolTooSmall: false, attempts: 0 };
-    const [poolSize, attempts] = await Promise.all([
+    const lessonQuestions = await this.prisma.question.count({
+      where: courseLessonQuestionsWhere(courseId),
+    });
+    if (!exam) {
+      return {
+        courseId,
+        exam: null,
+        poolSize: 0,
+        ownQuestions: 0,
+        lessonQuestions,
+        poolTooSmall: false,
+        attempts: 0,
+      };
+    }
+    const [ownQuestions, attempts] = await Promise.all([
       this.prisma.examQuestion.count({ where: { examId: exam.id } }),
       this.prisma.examAttempt.count({ where: { examId: exam.id } }),
     ]);
+    const poolSize = ownQuestions + (exam.includeLessonQuestions ? lessonQuestions : 0);
     return {
       courseId,
       exam: { ...exam, updatedAt: exam.updatedAt.toISOString() },
       poolSize,
+      ownQuestions,
+      lessonQuestions,
       poolTooSmall: poolSize < exam.questionCount,
       attempts,
     };
@@ -105,6 +130,8 @@ export class AdminExamsService {
       timeLimitMinutes: input.timeLimitMinutes,
       passScore: input.passScore,
       maxAttempts: input.maxAttempts ?? null,
+      includeLessonQuestions: input.includeLessonQuestions,
+      randomPick: input.randomPick,
       shuffleQuestions: input.shuffleQuestions,
       isActive: input.isActive,
     };

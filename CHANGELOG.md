@@ -10,6 +10,18 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+Migration `0015_exam_lesson_questions_random_pick` (two new columns with defaults; existing exams keep their behaviour; safe to roll back).
+
+### Added
+
+- Final exam: "Dars testlari savollarini ham qo'shish" adds the test questions of the course's published lessons to the exam's pool. They are used where they are, not copied: an edit in a lesson shows in the exam too. The page shows how many there are.
+- Final exam: "Savollarni tasodifiy tanlash" (pick at random) is now its own setting, apart from "Savollarni aralashtirish" (shuffle the order and the answer options). Existing exams keep what they did.
+
+### Fixed
+
+- Editing a final exam question failed (the page sent a request the server does not accept).
+- The exam question list showed at most 100 questions.
+
 ## [1.10.0] - 2026-12-17
 
 Migration `0014_module_test_random_pool` runs by itself after the backup (one new column with a default and a looser trigger; safe to roll back). No new settings. **After the deploy, an admin presses "Berilgan sertifikatlarni yangilash" once** (Admin → Certificates).

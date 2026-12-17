@@ -11,18 +11,36 @@ import {
 
 describe('drawQuestionIds', () => {
   const pool = ['a', 'b', 'c', 'd', 'e'];
-  it('takes the first N in order when not shuffling', () => {
-    expect(drawQuestionIds(pool, 3, false)).toEqual(['a', 'b', 'c']);
+  it('neither random pick nor shuffle: the first N in position order', () => {
+    expect(drawQuestionIds(pool, 3, false, false)).toEqual(['a', 'b', 'c']);
   });
-  it('takes a random distinct subset of size N when shuffling', () => {
-    const ids = drawQuestionIds(pool, 3, true);
+  it('random pick without shuffle: a random subset, shown in position order', () => {
+    for (let i = 0; i < 20; i++) {
+      const ids = drawQuestionIds(pool, 3, true, false);
+      expect(ids).toHaveLength(3);
+      expect(new Set(ids).size).toBe(3);
+      expect(ids).toEqual([...ids].sort());
+      ids.forEach((id) => expect(pool).toContain(id));
+    }
+  });
+  it('shuffle without random pick: always the first N, in a shuffled order', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const ids = drawQuestionIds(pool, 3, false, true);
+      expect([...ids].sort()).toEqual(['a', 'b', 'c']);
+      seen.add(ids.join(''));
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+  it('both: a random subset in random order', () => {
+    const ids = drawQuestionIds(pool, 3, true, true);
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
     ids.forEach((id) => expect(pool).toContain(id));
   });
   it('a pool smaller than N yields the whole pool', () => {
-    expect(drawQuestionIds(['a', 'b'], 10, false)).toEqual(['a', 'b']);
-    expect(drawQuestionIds([], 10, true)).toEqual([]);
+    expect(drawQuestionIds(['a', 'b'], 10, false, false)).toEqual(['a', 'b']);
+    expect(drawQuestionIds([], 10, true, true)).toEqual([]);
   });
 });
 

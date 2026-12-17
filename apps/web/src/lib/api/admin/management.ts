@@ -58,22 +58,28 @@ export const updateSettings = (body: AdminSettings) =>
 // ---------- exams ----------
 /** Returns null when the course has no exam yet (404). */
 /** Both answer `{ courseId, exam, poolSize, … }`; `exam` is null until it is configured. */
-export const getExam = async (courseId: string) =>
-  (await adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`)).exam;
+export const getExamConfig = (courseId: string) =>
+  adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`);
 export const saveExam = async (courseId: string, body: ExamConfigInput) =>
   (await adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`, { method: 'PUT', body }))
     .exam;
-export const listExamQuestions = async (courseId: string) =>
-  itemsOf(
-    await adminFetch<AdminQuestion[] | Paginated<AdminQuestion>>(
-      `/admin/courses/${courseId}/exam/questions${qs({ pageSize: 100 })}`,
-    ),
-  );
+/** Every own question of the exam (the list is paged; a big pool holds more than a page). */
+export const listExamQuestions = async (courseId: string) => {
+  const all: AdminQuestion[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await adminFetch<AdminQuestion[] | Paginated<AdminQuestion>>(
+      `/admin/courses/${courseId}/exam/questions${qs({ page, pageSize: 100 })}`,
+    );
+    all.push(...itemsOf(r));
+    if (Array.isArray(r) || all.length >= r.total || r.items.length === 0) break;
+  }
+  return all;
+};
 export const createExamQuestion = (courseId: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/courses/${courseId}/exam/questions`, { method: 'POST', body });
 export const updateExamQuestion = (courseId: string, id: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/courses/${courseId}/exam/questions/${id}`, {
-    method: 'PATCH',
+    method: 'PUT',
     body,
   });
 export const deleteExamQuestion = (courseId: string, id: string) =>
