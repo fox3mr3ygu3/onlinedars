@@ -10,7 +10,9 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
-Migration `0016_module_test_linked_questions` runs by itself after the backup (a new table; module-test practices that drew random questions per student get that many fixed ones; safe to roll back).
+## [1.12.0] - 2026-12-18
+
+Migration `0016_module_test_linked_questions` runs by itself after the backup (a new table; module-test practices that drew random questions per student get that many fixed ones; safe to roll back). No new settings.
 
 ### Changed
 

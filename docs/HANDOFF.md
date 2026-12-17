@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-18 — coordinator — release v1.12.0
+
+- Done: changelog for v1.12.0 (#75 "auto-create test" for module tests: N random lesson-test
+  questions linked once, the same for every student; replaces the per-student draw).
+- Deploy: migration `0016_module_test_linked_questions` runs by itself after the backup.
+- Still open on production (from v1.11.0): GDP final exam has 0 own questions; tick
+  "Dars testlari savollarini ham qo'shish" on its exam page and save.
+- Next: merge, tag `v1.12.0`, the user approves `production`.
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — feat/module-test-auto-create
 
 - Done: replaced the per-student random draw of module tests with "auto-create test": the admin
