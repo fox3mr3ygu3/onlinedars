@@ -103,11 +103,7 @@ export class PracticesService {
         }
         const data = { testEnabled: enabled };
         if ('lessonId' in owner) {
-          const lesson = await tx.lesson.update({
-            where: { id: owner.lessonId },
-            data,
-            select: { moduleId: true },
-          });
+          await tx.lesson.update({ where: { id: owner.lessonId }, data });
           if (!enabled) {
             await tx.lessonProgress.updateMany({
               where: {
@@ -117,8 +113,6 @@ export class PracticesService {
               },
               data: { completedAt: new Date() },
             });
-            // Its questions no longer feed the module test's random draw.
-            await disableModuleTestIfEmpty(tx, lesson.moduleId);
           }
         } else {
           await tx.module.update({ where: { id: owner.moduleId }, data });

@@ -29,8 +29,12 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
   let b = '';
   let mp = '';
   let mixed = '';
-  /** Lesson-test question ids: A has 3, B has 2. */
+  /** Lesson-test practices of A and B. */
+  const lessonPractice: Record<string, string> = {};
+  /** Lesson-test question ids of module 1: A has 3, B has 2. */
   const poolIds: string[] = [];
+  /** Lesson-test question ids of module 2: never drawn by module 1's test. */
+  const otherModuleIds: string[] = [];
 
   const call = async (
     who: keyof typeof tokens,
@@ -60,18 +64,25 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
       selectedOptionIds: options.filter((o) => o.questionId === questionId).map((o) => o.id),
     }));
   };
-  const lessonWithTest = async (title: string, questions: number): Promise<string> => {
-    const { id } = await admin(`/modules/${m1}/lessons`, { title });
+  const lessonWithTest = async (
+    moduleId: string,
+    title: string,
+    questions: number,
+    ids: string[],
+    enableTest = true,
+  ): Promise<string> => {
+    const { id } = await admin(`/modules/${moduleId}/lessons`, { title });
     await admin(`/lessons/${id}/publish`, undefined, 200);
     const practice = await admin(`/lessons/${id}/practices`, { title: `${title} test` });
+    lessonPractice[id] = practice.id;
     for (let q = 1; q <= questions; q++) {
       const created = await admin(
         `/practices/${practice.id}/questions`,
         trueFalse(`${title} savol ${q}`),
       );
-      poolIds.push(created.id);
+      ids.push(created.id);
     }
-    await admin(`/lessons/${id}/test`, { enabled: true }, 200);
+    if (enableTest) await admin(`/lessons/${id}/test`, { enabled: true }, 200);
     return id;
   };
   const finishLesson = async (lessonId: string) => {
@@ -103,8 +114,11 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     }
     courseId = (await admin('/courses', { slug: RUN, title: `Kurs ${RUN}` })).id;
     m1 = (await admin(`/courses/${courseId}/modules`, { title: 'Modul' })).id;
-    a = await lessonWithTest('Dars A', 3);
-    b = await lessonWithTest('Dars B', 2);
+    a = await lessonWithTest(m1, 'Dars A', 3, poolIds);
+    b = await lessonWithTest(m1, 'Dars B', 2, poolIds);
+    // Another module with its own lesson questions (its lesson test is off).
+    const m2 = (await admin(`/courses/${courseId}/modules`, { title: 'Boshqa modul' })).id;
+    await lessonWithTest(m2, 'Dars C', 4, otherModuleIds, false);
     await admin(`/courses/${courseId}/status`, { status: 'PUBLISHED' }, 200);
     await prisma.enrollment.create({ data: { userId: studentId, courseId, source: 'ADMIN' } });
   });
@@ -143,6 +157,8 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     const served: string[] = first.questions.map((q: { id: string }) => q.id);
     expect(served).toHaveLength(4);
     for (const id of served) expect(poolIds).toContain(id);
+    // Questions of another module are never mixed in.
+    for (const id of served) expect(otherModuleIds).not.toContain(id);
     expect(JSON.stringify(first)).not.toContain('isCorrect');
     const again = await call('student', 'get', `/me/practices/${mp}`, 200);
     expect(again.questions.map((q: { id: string }) => q.id).sort()).toEqual([...served].sort());
@@ -169,13 +185,36 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     expect(ids).toContain(own.id);
   });
 
-  it('the module test switches off once the pool is empty and it has no own questions', async () => {
+  it('another module is never mixed in, for any student try', async () => {
+    const tries = await prisma.practiceAttempt.count({
+      where: { practiceId: mp, userId: studentId },
+    });
+    expect(tries).toBeGreaterThan(0);
+    const again = await call('student', 'get', `/me/practices/${mp}`, 200);
+    for (const q of again.questions as { id: string }[]) {
+      expect(poolIds).toContain(q.id);
+      expect(otherModuleIds).not.toContain(q.id);
+    }
+    const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
+    expect(c.poolSize).toBe(5);
+  });
+
+  it('lesson tests that are switched off still feed the module test', async () => {
     await call('manager', 'delete', `/admin/practices/${mixed}`, 200);
     await admin(`/lessons/${a}/test`, { enabled: false }, 200);
+    await admin(`/lessons/${b}/test`, { enabled: false }, 200);
+    const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
+    expect(c).toMatchObject({ testEnabled: true, poolSize: 5, totalQuestions: 4 });
+    const practice = await call('student', 'get', `/me/practices/${mp}`, 200);
+    expect(practice.questions).toHaveLength(4);
+  });
+
+  it('the module test switches off once the pool is empty and it has no own questions', async () => {
+    await call('manager', 'delete', `/admin/practices/${lessonPractice[a]}`, 200);
     expect(
       (await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200)).testEnabled,
     ).toBe(true);
-    await admin(`/lessons/${b}/test`, { enabled: false }, 200);
+    await call('manager', 'delete', `/admin/practices/${lessonPractice[b]}`, 200);
     const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
     expect(c).toMatchObject({ testEnabled: false, poolSize: 0, totalQuestions: 0, ready: false });
     expect((await admin(`/modules/${m1}/test`, { enabled: true }, 409)).code).toBe(
@@ -190,10 +229,11 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     ).toBeNull();
   });
 
-  it('the trigger lets a pool-only test on again once there is a pool', async () => {
-    await admin(`/lessons/${a}/test`, { enabled: true }, 200);
+  it('the trigger lets a pool-only test on again once there is a pool (lesson test off)', async () => {
+    const practice = await admin(`/lessons/${a}/practices`, { title: 'Yangi' });
+    await admin(`/practices/${practice.id}/questions`, trueFalse('Yangi savol'));
     await prisma.module.update({ where: { id: m1 }, data: { testEnabled: true } });
     const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
-    expect(c).toMatchObject({ testEnabled: true, poolSize: 3, totalQuestions: 3 });
+    expect(c).toMatchObject({ testEnabled: true, poolSize: 1, totalQuestions: 1 });
   });
 });

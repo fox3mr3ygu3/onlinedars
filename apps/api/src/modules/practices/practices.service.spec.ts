@@ -215,15 +215,10 @@ describe('PracticesService', () => {
       expect(e.code).toBe(ErrorCode.TEST_INCOMPLETE);
     });
 
-    it('switching a lesson test off re-checks its module test', async () => {
+    it('switching a lesson test off keeps its questions in the module test pool', async () => {
       prisma.lesson.findUnique.mockResolvedValue(test([3], true));
-      prisma.question.count.mockResolvedValue(0);
-      prisma.module.updateMany.mockResolvedValue({ count: 1 });
       await service.setTest({ lessonId: 'l1' }, false);
-      expect(prisma.module.updateMany).toHaveBeenCalledWith({
-        where: { id: 'm1', testEnabled: true },
-        data: { testEnabled: false },
-      });
+      expect(prisma.module.updateMany).not.toHaveBeenCalled();
     });
   });
 

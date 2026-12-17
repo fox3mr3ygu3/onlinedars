@@ -689,7 +689,7 @@
         "passScore": "O'tish bali (%)",
         "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi",
         "randomQuestionCount": "Dars testlaridan tasodifiy savollar soni",
-        "randomQuestionCountHint": "{available} ta mavjud. Har bir talabaga o'zining savollari tanlanadi; 0 — o'chirilgan."
+        "randomQuestionCountHint": "{available} ta mavjud: shu modulning e'lon qilingan darslaridagi test savollari (dars testi yoqilmagan bo'lsa ham). Boshqa modullarning savollari olinmaydi. Har bir talabaga o'zining savollari tanlanadi; 0 — o'chirilgan."
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",

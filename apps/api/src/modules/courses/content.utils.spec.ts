@@ -149,7 +149,7 @@ describe('computeCompleteness (size of a test)', () => {
 });
 
 describe('poolSizeOf', () => {
-  it('counts questions of published lessons with their test on', () => {
+  it('counts questions of published lessons, whether their test is on or off', () => {
     const lesson = (isPublished: boolean, testEnabled: boolean, counts: number[]) => ({
       isPublished,
       testEnabled,
@@ -162,7 +162,7 @@ describe('poolSizeOf', () => {
         lesson(true, false, [10]),
         lesson(true, true, []),
       ]),
-    ).toBe(5);
+    ).toBe(15);
   });
 });
 
@@ -228,7 +228,7 @@ describe('small helpers', () => {
     prisma.practice.count.mockResolvedValue(1);
     expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(true);
     expect(prisma.question.count).toHaveBeenLastCalledWith({
-      where: { practice: { lesson: { moduleId: 'm1', isPublished: true, testEnabled: true } } },
+      where: { practice: { lesson: { moduleId: 'm1', isPublished: true } } },
     });
     prisma.question.count.mockResolvedValueOnce(0);
     prisma.practice.count.mockResolvedValue(0);

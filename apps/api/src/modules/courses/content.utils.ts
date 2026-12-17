@@ -118,14 +118,13 @@ export interface PracticeCountRow {
 /** A lesson as far as the random-question pool of its module's test is concerned. */
 export interface PoolLessonRow {
   isPublished: boolean;
-  testEnabled: boolean;
   practices: { _count: { questions: number } }[];
 }
 
-/** Questions a module test can draw from: those of published lessons with their test on. */
+/** Questions a module test can draw from: lesson tests of published lessons (on or off). */
 export function poolSizeOf(lessons: readonly PoolLessonRow[]): number {
   return lessons
-    .filter((l) => l.isPublished && l.testEnabled)
+    .filter((l) => l.isPublished)
     .reduce((n, l) => n + l.practices.reduce((m, p) => m + p._count.questions, 0), 0);
 }
 
@@ -187,7 +186,6 @@ export const poolCountsSelect = {
   lessons: {
     select: {
       isPublished: true,
-      testEnabled: true,
       practices: { select: { _count: { select: { questions: true } } } },
     },
   },
@@ -223,7 +221,7 @@ async function disableIfEmpty(tx: Prisma.TransactionClient, owner: TestOwner): P
 /**
  * A live module test whose only questions were drawn from its lesson tests is switched off once
  * that pool is empty (a lesson-test question, practice or lesson removed, a lesson unpublished or
- * its test switched off). Returns true if it was on.
+ * moved out of the module). Returns true if it was on.
  */
 export function disableModuleTestIfEmpty(
   tx: Prisma.TransactionClient,

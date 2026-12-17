@@ -10,6 +10,12 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+Migration `0015_module_pool_all_lesson_tests` (replaces one trigger function; safe to roll back).
+
+### Fixed
+
+- Random questions of a module test: questions in lesson tests that are switched off now count too ("0 ta mavjud" although the lessons had questions). The pool is every lesson-test question of the module's published lessons; questions of other modules are never mixed in. The editor hint says where the questions come from.
+
 ## [1.10.0] - 2026-12-17
 
 Migration `0014_module_test_random_pool` runs by itself after the backup (one new column with a default and a looser trigger; safe to roll back). No new settings. **After the deploy, an admin presses "Berilgan sertifikatlarni yangilash" once** (Admin → Certificates).

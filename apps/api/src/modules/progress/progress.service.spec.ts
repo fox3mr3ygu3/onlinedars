@@ -658,7 +658,8 @@ describe('module test', () => {
       expect((await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id)).toEqual(served);
       expect(mock.question.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { practice: { lesson: { moduleId: 'm1', isPublished: true, testEnabled: true } } },
+          // Only this module's published lessons (their test on or off): no other module mixes in.
+          where: { practice: { lesson: { moduleId: 'm1', isPublished: true } } },
         }),
       );
 

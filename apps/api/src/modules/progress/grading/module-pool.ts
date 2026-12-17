@@ -9,17 +9,18 @@ import type { Prisma } from '@prisma/client';
 import { seededRand, shuffle } from './public-question';
 
 /**
- * Questions students can see in the lesson tests of a module: published lessons whose test is on.
- * Questions of the module test itself have no lesson, so they are never part of the pool.
+ * Questions in the lesson tests of this module's published lessons, whether the lesson test is
+ * switched on or not (an admin may keep lesson tests off and only use them as the module test's
+ * question bank). Only this module: other modules' questions are never mixed in. Questions of the
+ * module test itself have no lesson, so they are never part of the pool.
  */
 export function modulePoolWhere(moduleId: string): Prisma.QuestionWhereInput {
-  return { practice: { lesson: { moduleId, isPublished: true, testEnabled: true } } };
+  return { practice: { lesson: { moduleId, isPublished: true } } };
 }
 
 /** The same pool as a `LessonWhereInput` filter: a lesson whose questions are in the pool. */
 export const poolLessonWhere = {
   isPublished: true,
-  testEnabled: true,
   practices: { some: { questions: { some: {} } } },
 } as const satisfies Prisma.LessonWhereInput;
 

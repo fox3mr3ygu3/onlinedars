@@ -689,7 +689,7 @@
         "passScore": "Pass score (%)",
         "passScoreHint": "0 — any submission counts, so tries are not limited",
         "randomQuestionCount": "Random questions from the lesson tests",
-        "randomQuestionCountHint": "{available} available. Each student gets their own draw; 0 = off."
+        "randomQuestionCountHint": "{available} available: questions in the lesson tests of this module's published lessons (even if the lesson test is off). Other modules' questions are never used. Each student gets their own draw; 0 = off."
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",

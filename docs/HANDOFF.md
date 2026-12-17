@@ -9,6 +9,19 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — fix/module-pool-all-lesson-tests
+
+- Done: the user saw "0 ta mavjud" for random module-test questions although questions were uploaded
+  to the module's lesson tests: the pool required the lesson test to be switched on. Now the pool is
+  every lesson-test question of the module's published lessons (test on or off), still only that
+  module. Trigger replaced (migration `0015_module_pool_all_lesson_tests`); switching a lesson test
+  off no longer switches a pool-only module test off. Editor hint explains the source. API e2e now
+  checks that another module's questions are never drawn and that switched-off lesson tests count.
+- Not checked: the live data (no access from here). If the count is still 0 after the deploy, the
+  questions are in draft lessons (publish them) or in another module.
+- Next: merge after green CI, release as v1.10.1 (the user decides).
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — chore/release-v1.10.0
 
 - Done: changelog for v1.10.0 (module test random questions #69, certificate without signature and
