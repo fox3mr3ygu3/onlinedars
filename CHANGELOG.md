@@ -10,12 +10,18 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
-Migration `0015_exam_lesson_questions_random_pick` (two new columns with defaults; existing exams keep their behaviour; safe to roll back).
+## [1.11.0] - 2026-12-17
+
+Migration `0015_exam_lesson_questions_random_pick` runs by itself after the backup (two new columns with defaults; existing exams keep their behaviour; safe to roll back). No new settings. **After the deploy:** on the GDP course's final exam page, tick "Dars testlari savollarini ham qo'shish" and press "Saqlash" (its own question list is empty).
 
 ### Added
 
 - Final exam: "Dars testlari savollarini ham qo'shish" adds the test questions of the course's published lessons to the exam's pool. They are used where they are, not copied: an edit in a lesson shows in the exam too. The page shows how many there are.
 - Final exam: "Savollarni tasodifiy tanlash" (pick at random) is now its own setting, apart from "Savollarni aralashtirish" (shuffle the order and the answer options). Existing exams keep what they did.
+
+### Changed
+
+- Course program: the "test at the end of the module" row now has worded buttons ("Test yaratish" / "Testni tahrirlash" and "Talabalar uchun yoqilgan") and says it is a separate test, not the lesson tests, so it no longer reads as a rule about lesson tests.
 
 ### Fixed
 

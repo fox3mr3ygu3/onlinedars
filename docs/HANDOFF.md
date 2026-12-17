@@ -9,6 +9,26 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — release v1.11.0
+
+- Done: changelog for v1.11.0 (#73 final exam uses lesson-test questions, random pick and shuffle
+  split; #74 module-test row reads as its own test). The release commit rides on #74's branch to
+  save a CI round; the user asked for merge and release.
+- Deploy: migration `0015_exam_lesson_questions_random_pick` runs by itself after the backup.
+- After the production deploy: GDP final exam is active with 0 own questions; tick
+  "Dars testlari savollarini ham qo'shish" on its exam page and save.
+- Next: merge #74 after green CI, tag `v1.11.0`, the user approves `production`.
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — fix/module-test-row-button
+
+- Done: the module-test row on the course program page had an icon-only edit link and a bare
+  "Test" switch; the user read it as "students must pass the lesson tests". Now: "Test yaratish" /
+  "Testni tahrirlash" button, "Talabalar uchun yoqilgan" switch, and a hint that it is a separate
+  test after the module's lessons. Lesson rows keep their compact controls.
+- Next: merge, then release v1.11.0 (with #73).
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — feat/exam-lesson-questions
 
 - Done: final exam can also draw from the course's lesson-test questions (tick, default off; used

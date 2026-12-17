@@ -1094,7 +1094,7 @@
     "tests": {
       "title": "Test",
       "moduleTitle": "Test at the end of the module",
-      "moduleHint": "Optional. When on, students must finish it to continue.",
+      "moduleHint": "A separate test after the module's lessons (not the lesson tests: those are set in each lesson). Optional: when on, students cannot go on to the next module until they pass it.",
       "add": "Add test",
       "create": "Create test",
       "edit": "Edit test",

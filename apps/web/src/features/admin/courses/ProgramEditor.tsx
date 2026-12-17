@@ -525,6 +525,7 @@ function ModuleRow({
               name={m.title}
               item={m}
               onToggle={(on) => onToggleTest({ kind: 'modules', id: m.id }, on)}
+              labelled
             />
           </div>
           <div className="flex flex-wrap items-start gap-2">

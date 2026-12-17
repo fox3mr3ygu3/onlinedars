@@ -1094,7 +1094,7 @@
     "tests": {
       "title": "Test",
       "moduleTitle": "Modul yakunidagi test",
-      "moduleHint": "Ixtiyoriy. Yoqilsa, talaba davom etish uchun uni yakunlashi kerak.",
+      "moduleHint": "Modul darslaridan keyin topshiriladigan alohida test (darslardagi testlar emas: ular har bir darsda sozlanadi). Ixtiyoriy: yoqilsa, talaba uni topshirmaguncha keyingi modulga o'ta olmaydi.",
       "add": "Test qo'shish",
       "create": "Test yaratish",
       "edit": "Testni tahrirlash",
