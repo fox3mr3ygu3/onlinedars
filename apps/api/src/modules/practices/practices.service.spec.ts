@@ -18,8 +18,21 @@ const practiceRow = (over: Record<string, unknown> = {}) => ({
   position: 1,
   isRequired: true,
   passScore: 0,
+  randomQuestionCount: 0,
   _count: { questions: 0 },
   ...over,
+});
+
+const test = (counts: number[], testEnabled = false, random: number[] = [], pool = 0) => ({
+  testEnabled,
+  practices: counts.map((n, i) => ({
+    id: `p${i}`,
+    title: `P${i}`,
+    position: i + 1,
+    randomQuestionCount: random[i] ?? 0,
+    _count: { questions: n },
+  })),
+  lessons: [{ isPublished: true, testEnabled: true, practices: [{ _count: { questions: pool } }] }],
 });
 
 describe('PracticesService', () => {
@@ -29,7 +42,10 @@ describe('PracticesService', () => {
   beforeEach(() => {
     prisma = createPrismaMock();
     service = new PracticesService(asPrisma(prisma));
-    prisma.lesson.findUnique.mockResolvedValue({ id: 'l1' });
+    prisma.lesson.findUnique.mockResolvedValue({ id: 'l1', moduleId: 'm1' });
+    prisma.lesson.update.mockResolvedValue({ moduleId: 'm1' });
+    prisma.module.updateMany.mockResolvedValue({ count: 0 });
+    prisma.practice.count.mockResolvedValue(0);
   });
 
   describe('create (any number per test)', () => {
@@ -38,7 +54,7 @@ describe('PracticesService', () => {
       prisma.practice.create.mockResolvedValue(practiceRow({ id: 'p8', position: 8 }));
       const p = await service.create(
         { lessonId: 'l1' },
-        { title: 'P8', isRequired: true, passScore: 70 },
+        { title: 'P8', isRequired: true, passScore: 70, randomQuestionCount: 0 },
       );
       expect(prisma.practice.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ lessonId: 'l1', position: 8 }) }),
@@ -49,7 +65,10 @@ describe('PracticesService', () => {
     it('404 for an unknown lesson', async () => {
       prisma.lesson.findUnique.mockResolvedValue(null);
       const e = await errorOf(() =>
-        service.create({ lessonId: 'nope' }, { title: 'P', isRequired: true, passScore: 0 }),
+        service.create(
+          { lessonId: 'nope' },
+          { title: 'P', isRequired: true, passScore: 0, randomQuestionCount: 0 },
+        ),
       );
       expect(e.code).toBe(ErrorCode.NOT_FOUND);
     });
@@ -57,7 +76,7 @@ describe('PracticesService', () => {
 
   describe('the test of a module', () => {
     it('adds practices to the module', async () => {
-      prisma.module.findUnique.mockResolvedValue({ id: 'm1' });
+      prisma.module.findUnique.mockResolvedValue({ id: 'm1', lessons: [] });
       prisma.practice.aggregate.mockResolvedValue({
         _count: { _all: 0 },
         _max: { position: null },
@@ -65,7 +84,7 @@ describe('PracticesService', () => {
       prisma.practice.create.mockResolvedValue(practiceRow({ lessonId: null, moduleId: 'm1' }));
       const p = await service.create(
         { moduleId: 'm1' },
-        { title: 'P1', isRequired: true, passScore: 0 },
+        { title: 'P1', isRequired: true, passScore: 0, randomQuestionCount: 0 },
       );
       expect(prisma.practice.create.mock.calls[0]![0].data).toMatchObject({
         moduleId: 'm1',
@@ -83,16 +102,6 @@ describe('PracticesService', () => {
   });
 
   describe('setTest (needs a question to be on)', () => {
-    const test = (counts: number[], testEnabled = false) => ({
-      testEnabled,
-      practices: counts.map((n, i) => ({
-        id: `p${i}`,
-        title: `P${i}`,
-        position: i + 1,
-        _count: { questions: n },
-      })),
-    });
-
     it.each([[[0]], [[0, 0]], [[]]])(
       'refuses %j with 409 TEST_INCOMPLETE and the counters in details',
       async (counts) => {
@@ -141,6 +150,80 @@ describe('PracticesService', () => {
       );
       const e = await errorOf(() => service.setTest({ lessonId: 'l1' }, true));
       expect(e.code).toBe(ErrorCode.TEST_INCOMPLETE);
+    });
+  });
+
+  describe('random questions from the lesson tests', () => {
+    it('only a module test may draw them (create and update)', async () => {
+      const e = await errorOf(() =>
+        service.create(
+          { lessonId: 'l1' },
+          { title: 'P', isRequired: true, passScore: 0, randomQuestionCount: 3 },
+        ),
+      );
+      expect(e.code).toBe(ErrorCode.VALIDATION_FAILED);
+      prisma.practice.findUnique.mockResolvedValue({ lessonId: 'l1', moduleId: null });
+      const u = await errorOf(() => service.update('p1', { randomQuestionCount: 3 }));
+      expect(u.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(prisma.practice.create).not.toHaveBeenCalled();
+      expect(prisma.practice.update).not.toHaveBeenCalled();
+    });
+
+    it('returns the count and the pool size for a module practice', async () => {
+      prisma.practice.findUnique.mockResolvedValue({ lessonId: null, moduleId: 'm1' });
+      prisma.practice.update.mockResolvedValue(
+        practiceRow({ lessonId: null, moduleId: 'm1', randomQuestionCount: 5 }),
+      );
+      prisma.module.findUnique.mockResolvedValue({
+        lessons: [
+          { isPublished: true, testEnabled: true, practices: [{ _count: { questions: 7 } }] },
+        ],
+      });
+      const p = await service.update('p1', { randomQuestionCount: 5 });
+      expect(p).toMatchObject({ randomQuestionCount: 5, poolSize: 7, questionCount: 0 });
+    });
+
+    it('a lesson practice reports no pool', async () => {
+      prisma.practice.aggregate.mockResolvedValue({ _max: { position: 0 } });
+      prisma.practice.create.mockResolvedValue(practiceRow());
+      const p = await service.create(
+        { lessonId: 'l1' },
+        { title: 'P', isRequired: true, passScore: 0, randomQuestionCount: 0 },
+      );
+      expect(p).toMatchObject({ randomQuestionCount: 0, poolSize: null });
+    });
+
+    it('switching the draw off re-checks whether the module test still has questions', async () => {
+      prisma.practice.findUnique.mockResolvedValue({ lessonId: null, moduleId: 'm1' });
+      prisma.practice.update.mockResolvedValue(practiceRow({ lessonId: null, moduleId: 'm1' }));
+      prisma.module.findUnique.mockResolvedValue({ lessons: [] });
+      prisma.question.count.mockResolvedValue(0);
+      prisma.module.updateMany.mockResolvedValue({ count: 1 });
+      await service.update('p1', { randomQuestionCount: 0 });
+      expect(prisma.module.updateMany).toHaveBeenCalledWith({
+        where: { id: 'm1', testEnabled: true },
+        data: { testEnabled: false },
+      });
+    });
+
+    it('a module test without own questions can be switched on when it draws from a pool', async () => {
+      prisma.module.findUnique.mockResolvedValue(test([0], false, [4], 9));
+      const c = await service.setTest({ moduleId: 'm1' }, true);
+      expect(c).toMatchObject({ testEnabled: true, totalQuestions: 4, poolSize: 9 });
+      prisma.module.findUnique.mockResolvedValue(test([0], false, [4], 0));
+      const e = await errorOf(() => service.setTest({ moduleId: 'm1' }, true));
+      expect(e.code).toBe(ErrorCode.TEST_INCOMPLETE);
+    });
+
+    it('switching a lesson test off re-checks its module test', async () => {
+      prisma.lesson.findUnique.mockResolvedValue(test([3], true));
+      prisma.question.count.mockResolvedValue(0);
+      prisma.module.updateMany.mockResolvedValue({ count: 1 });
+      await service.setTest({ lessonId: 'l1' }, false);
+      expect(prisma.module.updateMany).toHaveBeenCalledWith({
+        where: { id: 'm1', testEnabled: true },
+        data: { testEnabled: false },
+      });
     });
   });
 

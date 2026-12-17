@@ -20,6 +20,7 @@ import { MaterialFilesService, storedKeys } from '../files/material-files.servic
 import {
   assertSamePermutation,
   computeCompleteness,
+  disableModuleTestIfEmpty,
   listOf,
   nextPosition,
   withContentErrors,
@@ -43,6 +44,7 @@ const detailSelect = {
       position: true,
       isRequired: true,
       passScore: true,
+      randomQuestionCount: true,
       _count: { select: { questions: true } },
     },
   },
@@ -120,7 +122,7 @@ export class LessonsService {
       ...summary,
       courseId: row.module.courseId,
       materials: row.materials.map(toAdminMaterial),
-      practices: row.practices.map(toAdminPractice),
+      practices: row.practices.map((p) => toAdminPractice(p)),
       completeness: computeCompleteness({ lessonId: row.id }, row),
     };
   }
@@ -137,10 +139,18 @@ export class LessonsService {
     );
   }
 
-  /** Deletes the lesson with its materials (and their files), practices and student progress. */
+  /**
+   * Deletes the lesson with its materials (and their files), practices and student progress.
+   * A module test that only drew questions from it is switched off.
+   */
   async remove(id: string): Promise<void> {
     const keys = await this.files.keysOf({ lessonId: id });
-    await withContentErrors(() => this.prisma.lesson.delete({ where: { id } }));
+    await withContentErrors(() =>
+      this.prisma.$transaction(async (tx) => {
+        const { moduleId } = await tx.lesson.delete({ where: { id }, select: { moduleId: true } });
+        await disableModuleTestIfEmpty(tx, moduleId);
+      }),
+    );
     await this.files.removeUnused(keys);
   }
 
@@ -205,6 +215,8 @@ export class LessonsService {
           for (const [i, lessonId] of (await idsOf(lesson.moduleId)).entries()) {
             await tx.lesson.update({ where: { id: lessonId }, data: { position: i + 1 } });
           }
+          // Its questions left the old module's random-question pool.
+          await disableModuleTestIfEmpty(tx, lesson.moduleId);
         }
         return toAdminLessonSummary(
           await tx.lesson.findUniqueOrThrow({ where: { id }, select: lessonSummarySelect }),
@@ -225,10 +237,16 @@ export class LessonsService {
   }
 
   private async setPublished(id: string, on: boolean): Promise<AdminLessonSummary> {
-    // Only a real change touches `publishedAt`.
-    await this.prisma.lesson.updateMany({
-      where: { id, isPublished: !on },
-      data: { isPublished: on, publishedAt: on ? new Date() : null },
+    await this.prisma.$transaction(async (tx) => {
+      // Only a real change touches `publishedAt`.
+      const { count } = await tx.lesson.updateMany({
+        where: { id, isPublished: !on },
+        data: { isPublished: on, publishedAt: on ? new Date() : null },
+      });
+      if (on || count === 0) return;
+      // A hidden lesson's questions leave the module test's random-question pool.
+      const lesson = await tx.lesson.findUnique({ where: { id }, select: { moduleId: true } });
+      if (lesson) await disableModuleTestIfEmpty(tx, lesson.moduleId);
     });
     const row = await this.prisma.lesson.findUnique({ where: { id }, select: lessonSummarySelect });
     if (!row) throw AppException.notFound();

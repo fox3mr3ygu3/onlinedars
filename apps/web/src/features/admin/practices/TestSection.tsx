@@ -1,6 +1,11 @@
 'use client';
 
-import { DEFAULT_PASS_SCORE, MAX_TEST_TRIES, practiceInputSchema } from '@onlinedars/shared';
+import {
+  DEFAULT_PASS_SCORE,
+  MAX_RANDOM_QUESTIONS,
+  MAX_TEST_TRIES,
+  practiceInputSchema,
+} from '@onlinedars/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -37,12 +42,15 @@ interface PracticeForm {
   description: string;
   isRequired: boolean;
   passScore: string;
+  /** Module tests only; a lesson practice always sends 0. */
+  randomQuestionCount: string;
 }
 const toPracticeInput = (v: PracticeForm) => ({
   title: v.title.trim(),
   description: v.description.trim() || null,
   isRequired: v.isRequired,
   passScore: v.passScore === '' ? 0 : Number(v.passScore),
+  randomQuestionCount: v.randomQuestionCount === '' ? 0 : Number(v.randomQuestionCount),
 });
 
 /** The optional test of a lesson or a module: create it, add questions, switch it on. */
@@ -68,6 +76,7 @@ export function TestSection({ owner }: { owner: TestOwner }) {
         title: t('practices.autoTitle', { n: 1 }),
         isRequired: true,
         passScore: DEFAULT_PASS_SCORE,
+        randomQuestionCount: 0,
       }),
     onError: (e) => toast.error(errMsg(e)),
     onSettled: refresh,
@@ -133,6 +142,7 @@ export function TestSection({ owner }: { owner: TestOwner }) {
           description: '',
           isRequired: true,
           passScore: String(DEFAULT_PASS_SCORE),
+          randomQuestionCount: '0',
         }}
         toInput={toPracticeInput}
         onSubmit={async (input) => {
@@ -161,6 +171,25 @@ export function TestSection({ owner }: { owner: TestOwner }) {
                 <Input id={id} type="number" min={0} max={100} {...f.register('passScore')} />
               )}
             </Field>
+            {owner.kind === 'modules' && (
+              <Field
+                label={t('practices.fields.randomQuestionCount')}
+                hint={t('practices.fields.randomQuestionCountHint', {
+                  available: completeness.data.poolSize,
+                })}
+                error={vmsg(f.formState.errors.randomQuestionCount?.message)}
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="number"
+                    min={0}
+                    max={MAX_RANDOM_QUESTIONS}
+                    {...f.register('randomQuestionCount')}
+                  />
+                )}
+              </Field>
+            )}
             <CheckboxField label={t('practices.fields.isRequired')} {...f.register('isRequired')} />
           </>
         )}
@@ -195,7 +224,9 @@ export function TestSwitch({
       <CheckboxField
         label={<span className="font-semibold">{t('tests.enable')}</span>}
         hint={
-          ready ? t(`tests.hint.${owner.kind}`, { tries: MAX_TEST_TRIES }) : t('tests.notReady')
+          ready
+            ? t(`tests.hint.${owner.kind}`, { tries: MAX_TEST_TRIES })
+            : t(owner.kind === 'modules' ? 'tests.notReadyModule' : 'tests.notReady')
         }
         checked={testEnabled}
         disabled={pending || (!ready && !testEnabled)}

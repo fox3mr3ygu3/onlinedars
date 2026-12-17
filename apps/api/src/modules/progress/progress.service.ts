@@ -37,6 +37,7 @@ import {
   seededRand,
   toShuffledPublicQuestions,
 } from './grading/public-question';
+import { drawCount, modulePoolWhere, testQuestionsFor } from './grading/module-pool';
 import {
   isLessonComplete,
   isPracticePassed,
@@ -210,7 +211,7 @@ export class ProgressService {
     userId: string,
     owner: { lessonId: string } | { moduleId: string },
   ): Promise<PracticeSummary[]> {
-    const [practices, attempts] = await Promise.all([
+    const [practices, attempts, poolSize] = await Promise.all([
       this.prisma.practice.findMany({
         where: { ...owner, ...hasQuestions },
         orderBy: { position: 'asc' },
@@ -221,6 +222,7 @@ export class ProgressService {
           position: true,
           isRequired: true,
           passScore: true,
+          randomQuestionCount: true,
           _count: { select: { questions: true } },
         },
       }),
@@ -228,6 +230,9 @@ export class ProgressService {
         where: { userId, practice: owner },
         select: { practiceId: true, score: true, maxScore: true, passed: true, triesReset: true },
       }),
+      'moduleId' in owner
+        ? this.prisma.question.count({ where: modulePoolWhere(owner.moduleId) })
+        : 0,
     ]);
     return practices.map((p) => {
       const mine = attempts.filter((a) => a.practiceId === p.id);
@@ -240,7 +245,9 @@ export class ProgressService {
         position: p.position,
         isRequired: p.isRequired,
         passScore: p.passScore,
-        questionCount: p._count.questions,
+        // Own questions plus the ones each student gets drawn from the lesson tests.
+        questionCount:
+          p._count.questions + drawCount(p.randomQuestionCount, poolSize, p._count.questions),
         attempts: mine.length,
         bestPercent: mine.reduce<number | null>(
           (b, a) => Math.max(b ?? 0, percentOf(a.score, a.maxScore)),
@@ -457,6 +464,7 @@ export class ProgressService {
         description: true,
         passScore: true,
         isRequired: true,
+        randomQuestionCount: true,
         lesson: {
           select: { isPublished: true, testEnabled: true, module: { select: { courseId: true } } },
         },
@@ -473,8 +481,32 @@ export class ProgressService {
     const s: CourseState = await this.state.load(userId, courseId);
     if (practice.lessonId) this.state.assertLessonOpen(s, practice.lessonId);
     else this.state.assertTestOpen(s, practice.moduleId!);
-    const questions = practice.questions as unknown as StoredQuestion[];
-    if (questions.length === 0) throw AppException.notFound();
+    const own = practice.questions as unknown as StoredQuestion[];
+    // A module test may also draw questions from the module's lesson tests (rule 2).
+    const pool =
+      practice.moduleId && practice.randomQuestionCount > 0
+        ? ((await this.prisma.question.findMany({
+            where: modulePoolWhere(practice.moduleId),
+            select: questionWithOptionsSelect,
+          })) as unknown as StoredQuestion[])
+        : [];
+    if (own.length === 0 && drawCount(practice.randomQuestionCount, pool.length) === 0) {
+      throw AppException.notFound();
+    }
+    /**
+     * The questions of the student's try number `tries` (= attempts so far): own questions plus
+     * a draw from the pool that is the same every time for that try, so the test that was served
+     * is the test that gets graded.
+     */
+    const questionsFor = (tries: number): StoredQuestion[] =>
+      testQuestionsFor({
+        practiceId,
+        userId,
+        tries,
+        own,
+        pool,
+        randomQuestionCount: practice.randomQuestionCount,
+      });
 
     const passed =
       (await this.prisma.practiceAttempt.count({ where: { userId, practiceId, passed: true } })) >
@@ -484,20 +516,20 @@ export class ProgressService {
         ? m.lessons.some((l) => l.id === practice.lessonId)
         : m.id === practice.moduleId,
     )!;
-    const own = module.lessons.find((l) => l.id === practice.lessonId);
-    const mustWatch = own
-      ? !own.materialViewed || own.mustRewatch
+    const ownLesson = module.lessons.find((l) => l.id === practice.lessonId);
+    const mustWatch = ownLesson
+      ? !ownLesson.materialViewed || ownLesson.mustRewatch
       : Boolean(module.test?.mustRewatch);
     // A passed practice stays open for repetition.
     if (!passed && mustWatch) throw AppException.forbidden(ErrorCode.WATCH_LESSON_FIRST);
     return {
       practice,
-      questions,
+      questionsFor,
       courseId,
       passed,
       // A set added to a lesson the student has completed is extra practice for them.
-      isRequired: practice.isRequired && !own?.isCompleted,
-      rewatchIds: own ? [own.id] : rewatchTargets(module.lessons).map((l) => l.id),
+      isRequired: practice.isRequired && !ownLesson?.isCompleted,
+      rewatchIds: ownLesson ? [ownLesson.id] : rewatchTargets(module.lessons).map((l) => l.id),
     };
   }
 
@@ -524,7 +556,7 @@ export class ProgressService {
   }
 
   async getPractice(userId: string, practiceId: string): Promise<StudentPracticeView> {
-    const { practice, questions, courseId, passed, isRequired } = await this.openPractice(
+    const { practice, questionsFor, courseId, passed, isRequired } = await this.openPractice(
       userId,
       practiceId,
     );
@@ -551,7 +583,7 @@ export class ProgressService {
       description: practice.description,
       passScore: practice.passScore,
       isRequired: practice.isRequired,
-      questions: toShuffledPublicQuestions(questions, rand),
+      questions: toShuffledPublicQuestions(questionsFor(tries), rand),
       attempts: attempts.map(toAttemptSummary),
       triesLeft: triesLeft({ isRequired, passScore: practice.passScore, passed }, failed),
     };
@@ -563,20 +595,24 @@ export class ProgressService {
     input: PracticeSubmitInput,
   ): Promise<PracticeResult> {
     const opened = await this.openPractice(userId, practiceId);
-    const { practice, questions, courseId, rewatchIds } = opened;
-    const graded = gradeAll(questions, input.answers);
-    const passed = isPracticePassed(graded.percent, practice.passScore);
-    const byId = indexAnswers(questions, input.answers);
+    const { practice, courseId, rewatchIds } = opened;
     const now = new Date();
 
     const owner = practice.lessonId
       ? { lessonId: practice.lessonId }
       : { moduleId: practice.moduleId! };
     const rule = { isRequired: opened.isRequired, passScore: practice.passScore };
-    const { attempt, left, mustRewatch } = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       // One submission of a test at a time, so parallel requests can't get extra tries.
       const lock = `test:${practice.lessonId ?? practice.moduleId}:${userId}`;
       await tx.$executeRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${lock}))`;
+      // The same try number as when the test was served, so the same drawn questions are graded.
+      // Answers to questions outside this try are ignored (indexAnswers / gradeAll).
+      const tries = await tx.practiceAttempt.count({ where: { userId, practiceId } });
+      const questions = opened.questionsFor(tries);
+      const graded = gradeAll(questions, input.answers);
+      const passed = isPracticePassed(graded.percent, practice.passScore);
+      const byId = indexAnswers(questions, input.answers);
       const isRewatching = await tx.lessonProgress.count({
         where: { userId, lessonId: { in: rewatchIds }, rewatchFrom: { not: null } },
       });
@@ -611,10 +647,12 @@ export class ProgressService {
         where: { userId, practiceId, passed: false, triesReset: false },
       });
       const left = triesLeft({ ...rule, passed: passed || opened.passed }, failed);
-      if (left !== 0) return { attempt, left, mustRewatch: false };
+      const done = { questions, graded, byId, attempt };
+      if (left !== 0) return { ...done, left, mustRewatch: false };
       await this.startRewatch(tx, userId, owner, rewatchIds);
-      return { attempt, left: MAX_TEST_TRIES, mustRewatch: true };
+      return { ...done, left: MAX_TEST_TRIES, mustRewatch: true };
     });
+    const { questions, graded, byId, attempt, left, mustRewatch } = result;
 
     const lesson = practice.lessonId ? await this.recomputeLesson(userId, practice.lessonId) : null;
     const s = await this.state.load(userId, courseId);

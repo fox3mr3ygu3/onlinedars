@@ -218,6 +218,9 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
       `0013_support_tickets`; `apps/api/src/modules/support`; cabinet `/cabinet/support`, signed-out
       `/password-help`, admin `/admin/support`. Tests: API unit + e2e, web unit, Playwright
       `acceptance/support-ticket`. Why and how: `docs/DECISIONS.md` (2026-12-15).
+- [x] **Module test with random questions from the lesson tests** — asked by the user 2026-12-17.
+      Migration `0014_module_test_random_pool`; rule in `CLAUDE.md` (2), why and how in
+      `docs/DECISIONS.md` (2026-12-17). Tests: API unit + e2e (`module-test-pool.e2e-spec.ts`), web unit.
 - [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
       `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 
