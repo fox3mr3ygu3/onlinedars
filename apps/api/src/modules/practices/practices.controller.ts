@@ -11,8 +11,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type AdminLinkedQuestion,
   type AdminPractice,
   type AdminPracticeDetail,
+  type AutoQuestionsResult,
   CONTENT_ROLES,
   type Paginated,
   type TestCompletenessResponse,
@@ -20,6 +22,7 @@ import {
 import { Roles } from '../../common/decorators';
 import type { ContentDeleteResult } from '../courses/content.utils';
 import {
+  AutoQuestionsDto,
   PracticeInputDto,
   PracticeUpdateDto,
   ReorderDto,
@@ -139,5 +142,33 @@ export class PracticesController {
   })
   remove(@Param('id') id: string): Promise<ContentDeleteResult> {
     return this.practices.remove(id);
+  }
+
+  // ---------- auto-create test (module tests) ----------
+
+  @Get('practices/:id/linked-questions')
+  @ApiOperation({ summary: 'Lesson-test questions linked into a module-test practice' })
+  listLinked(@Param('id') id: string): Promise<Paginated<AdminLinkedQuestion>> {
+    return this.practices.listLinked(id);
+  }
+
+  @Post('practices/:id/auto-questions')
+  @ApiOperation({
+    summary:
+      'Auto-create test: link N random lesson-test questions of the module (same for every student)',
+  })
+  autoCreate(@Param('id') id: string, @Body() dto: AutoQuestionsDto): Promise<AutoQuestionsResult> {
+    return this.practices.autoCreate(id, dto.count);
+  }
+
+  @Delete('practices/:id/linked-questions/:questionId')
+  @ApiOperation({
+    summary: 'Take a linked question out of the module test (it stays in its lesson)',
+  })
+  unlink(
+    @Param('id') id: string,
+    @Param('questionId') questionId: string,
+  ): Promise<ContentDeleteResult> {
+    return this.practices.unlink(id, questionId);
   }
 }

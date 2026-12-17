@@ -25,7 +25,7 @@ import {
   nextPosition,
   withContentErrors,
 } from '../courses/content.utils';
-import { toAdminPractice } from '../practices/practice.mapper';
+import { practiceSelect, toAdminPractice } from '../practices/practice.mapper';
 import { lessonSummarySelect, toAdminLessonSummary, toAdminMaterial } from './lesson.mapper';
 import { sanitizeRichText } from './sanitize';
 
@@ -33,21 +33,7 @@ const detailSelect = {
   ...lessonSummarySelect,
   module: { select: { courseId: true } },
   materials: { orderBy: { position: 'asc' } },
-  practices: {
-    orderBy: { position: 'asc' },
-    select: {
-      id: true,
-      lessonId: true,
-      moduleId: true,
-      title: true,
-      description: true,
-      position: true,
-      isRequired: true,
-      passScore: true,
-      randomQuestionCount: true,
-      _count: { select: { questions: true } },
-    },
-  },
+  practices: { orderBy: { position: 'asc' }, select: practiceSelect },
 } satisfies Prisma.LessonSelect;
 
 /** Normalises a material before storage: only the fields of its type, sanitised HTML. */
@@ -244,7 +230,7 @@ export class LessonsService {
         data: { isPublished: on, publishedAt: on ? new Date() : null },
       });
       if (on || count === 0) return;
-      // A hidden lesson's questions leave the module test's random-question pool.
+      // A hidden lesson's questions no longer count in a module test they are linked into.
       const lesson = await tx.lesson.findUnique({ where: { id }, select: { moduleId: true } });
       if (lesson) await disableModuleTestIfEmpty(tx, lesson.moduleId);
     });

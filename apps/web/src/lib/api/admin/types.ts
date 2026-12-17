@@ -133,11 +133,14 @@ export interface AdminPractice {
   questionsCount?: number;
   /** Own questions. */
   questionCount?: number;
-  /** Module tests: questions drawn per student from the lesson tests (0 = off). */
-  randomQuestionCount?: number;
-  /** Module tests: lesson-test questions there are to draw from; null on lessons. */
-  poolSize?: number | null;
+  /** Module tests: lesson-test questions put in by "auto-create test"; 0 on lessons. */
+  linkedQuestionCount?: number;
+  /** Module tests: lesson-test questions auto-create can still pick from; null on lessons. */
+  poolAvailable?: number | null;
 }
+
+/** A module-test practice's lesson-test question (linked, not copied). */
+export type { AdminLinkedQuestion } from '@onlinedars/shared';
 
 export interface AdminQuestionOption {
   id?: string;

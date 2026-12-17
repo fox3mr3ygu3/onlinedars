@@ -13,7 +13,7 @@ import {
   nextStep,
   rewatchTargets,
 } from './progress.logic';
-import { poolLessonWhere } from './grading/module-pool';
+import { linkedVisibleWhere } from './grading/module-pool';
 
 export interface StateLesson {
   id: string;
@@ -70,13 +70,10 @@ export interface CourseState extends NextStep {
 
 /**
  * A practice without questions is still being written: students don't see it. A module-test
- * practice that draws random questions counts as soon as there is something to draw from.
+ * practice also counts lesson-test questions linked into it ("auto-create test").
  */
 export const hasQuestions = {
-  OR: [
-    { questions: { some: {} } },
-    { randomQuestionCount: { gt: 0 }, module: { lessons: { some: poolLessonWhere } } },
-  ],
+  OR: [{ questions: { some: {} } }, { linkedQuestions: { some: linkedVisibleWhere } }],
 } satisfies Prisma.PracticeWhereInput;
 
 /**

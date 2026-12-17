@@ -8,6 +8,7 @@ import type { MaterialFilesService } from '../../files/material-files.service';
 
 const METHODS = [
   'findUnique',
+  'findUniqueOrThrow',
   'findFirst',
   'findMany',
   'count',
@@ -30,6 +31,7 @@ const MODELS = [
   'practice',
   'question',
   'questionOption',
+  'practiceQuestionLink',
   'examQuestion',
   'certificateTemplate',
   'videoAsset',

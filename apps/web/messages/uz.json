@@ -687,16 +687,22 @@
         "description": "Tavsif",
         "isRequired": "Majburiy amaliyot",
         "passScore": "O'tish bali (%)",
-        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi",
-        "randomQuestionCount": "Dars testlaridan tasodifiy savollar soni",
-        "randomQuestionCountHint": "{available} ta mavjud. Har bir talabaga o'zining savollari tanlanadi; 0 — o'chirilgan."
+        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi"
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",
       "autoTitle": "Amaliyot {n}",
       "questionCount": "Savollar: {count}",
       "hint": "Bitta amaliyot yetarli. Savollarni bo'lib bermoqchi bo'lsangiz, yana qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi.",
-      "randomCount": "+{count} tasodifiy"
+      "linkedCount": "+{count} dars testlaridan",
+      "auto": {
+        "title": "Avtomatik test yaratish",
+        "hint": "{available} ta savol bor. Modul darslari testlaridan shuncha savolni tasodifiy tanlab, shu testga qo'shadi. Tanlangan savollar barcha talabalar uchun bir xil bo'ladi va pastdagi ro'yxatda ko'rinadi.",
+        "empty": "Modul darslari testlarida qo'shiladigan savol qolmadi. Avval darslarga test savollarini qo'shing.",
+        "count": "Nechta savol",
+        "submit": "Tanlab qo'shish",
+        "added": "{count} ta savol qo'shildi"
+      }
     },
     "questions": {
       "title": "Savollar",
@@ -713,7 +719,11 @@
         "IMAGE_BASED": "Rasmli savol"
       },
       "points": "{points} ball",
-      "backToTest": "Testga qaytish"
+      "backToTest": "Testga qaytish",
+      "fromLesson": "Dars: {title}",
+      "editInLesson": "Darsda tahrirlash",
+      "unlink": "Testdan olib tashlash",
+      "unlinkConfirm": "Savol shu testdan olib tashlanadi, lekin o'z darsida qoladi."
     },
     "questionEditor": {
       "newTitle": "Yangi savol",
@@ -1111,7 +1121,7 @@
       "enabledToast": "Test yoqildi",
       "disabledToast": "Test o'chirib qo'yildi",
       "autoDisabled": "Testda savol qolmadi, shuning uchun u talabalar uchun o'chirib qo'yildi.",
-      "notReadyModule": "Yoqish uchun testda kamida bitta savol bo'lishi yoki dars testlaridan tasodifiy savollar olinishi kerak."
+      "notReadyModule": "Yoqish uchun testda kamida bitta savol bo'lishi kerak: o'zingiz qo'shing yoki amaliyot ichida \"Avtomatik test yaratish\" bilan dars testlaridan oling."
     }
   },
   "validation": {
@@ -1188,7 +1198,8 @@
     "SUPPORT_TICKET_NOT_FOUND": "Murojaat topilmadi",
     "SUPPORT_TICKET_CLOSED": "Murojaat yopilgan, unga javob yozib bo'lmaydi",
     "SUPPORT_TOO_MANY": "Juda ko'p murojaat. Birozdan keyin urinib ko'ring",
-    "SUPPORT_ATTACHMENT_INVALID": "Rasm topilmadi yoki allaqachon ishlatilgan. Qayta yuklang"
+    "SUPPORT_ATTACHMENT_INVALID": "Rasm topilmadi yoki allaqachon ishlatilgan. Qayta yuklang",
+    "POOL_EMPTY": "Qo'shish uchun savol qolmadi: modul darslari testlaridagi barcha savollar allaqachon qo'shilgan yoki testda joy yo'q"
   },
   "lesson": {
     "back": "Kursga qaytish",

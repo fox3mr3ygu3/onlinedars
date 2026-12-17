@@ -1,8 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  type AdminLinkedQuestion,
   type AdminPractice,
   type AdminPracticeDetail,
+  type AutoQuestionsResult,
   ErrorCode,
+  MAX_QUESTIONS_PER_PRACTICE,
   type Paginated,
   type PracticeInput,
   type PracticeUpdateInput,
@@ -16,16 +19,14 @@ import {
   cancelRewatch,
   computeCompleteness,
   type ContentDeleteResult,
-  disableModuleTestIfEmpty,
   disableTestIfEmpty,
   listOf,
   nextPosition,
-  poolCountsSelect,
-  poolSizeOf,
   testCountsSelect,
   type TestOwner,
   withContentErrors,
 } from '../courses/content.utils';
+import { modulePoolWhere, pickRandom } from '../progress/grading/module-pool';
 import { questionInclude, toAdminQuestion } from '../questions/question.mapper';
 import { practiceSelect, toAdminPractice } from './practice.mapper';
 
@@ -49,37 +50,26 @@ export class PracticesService {
     }
     const row = await tx.module.findUnique({
       where: { id: owner.moduleId },
-      select: { ...testCountsSelect, ...poolCountsSelect },
+      select: testCountsSelect,
     });
     if (!row) throw AppException.notFound();
-    return computeCompleteness(owner, row, poolSizeOf(row.lessons));
+    return computeCompleteness(owner, row);
   }
 
-  /** Questions the practices of a module test can draw from; 0 for a lesson. */
-  private async poolSize(
-    owner: { lessonId: string | null; moduleId: string | null },
+  /**
+   * Lesson-test questions "auto-create test" can still put into a module-test practice: those of
+   * the module's published lessons not in it yet. 0 for a lesson practice.
+   */
+  private async poolAvailable(
+    practice: { id: string; moduleId: string | null },
     tx: Prisma.TransactionClient | PrismaService = this.prisma,
   ): Promise<number> {
-    if (!owner.moduleId) return 0;
-    const row = await tx.module.findUnique({
-      where: { id: owner.moduleId },
-      select: poolCountsSelect,
-    });
-    return row ? poolSizeOf(row.lessons) : 0;
+    if (!practice.moduleId) return 0;
+    return tx.question.count({ where: this.freePoolWhere(practice.id, practice.moduleId) });
   }
 
-  /** Random questions come from a module's lesson tests, so only a module test may draw them. */
-  private assertRandomAllowed(
-    owner: { lessonId: string | null } | TestOwner,
-    randomQuestionCount: number | undefined,
-  ): void {
-    if (randomQuestionCount && 'lessonId' in owner && owner.lessonId) {
-      throw AppException.badRequest(
-        ErrorCode.VALIDATION_FAILED,
-        'Only a module test can draw random questions',
-        [{ path: ['randomQuestionCount'], message: 'validation.moduleTestOnly' }],
-      );
-    }
+  private freePoolWhere(practiceId: string, moduleId: string): Prisma.QuestionWhereInput {
+    return { ...modulePoolWhere(moduleId), linkedIn: { none: { practiceId } } };
   }
 
   /**
@@ -103,11 +93,7 @@ export class PracticesService {
         }
         const data = { testEnabled: enabled };
         if ('lessonId' in owner) {
-          const lesson = await tx.lesson.update({
-            where: { id: owner.lessonId },
-            data,
-            select: { moduleId: true },
-          });
+          await tx.lesson.update({ where: { id: owner.lessonId }, data });
           if (!enabled) {
             await tx.lessonProgress.updateMany({
               where: {
@@ -117,8 +103,6 @@ export class PracticesService {
               },
               data: { completedAt: new Date() },
             });
-            // Its questions no longer feed the module test's random draw.
-            await disableModuleTestIfEmpty(tx, lesson.moduleId);
           }
         } else {
           await tx.module.update({ where: { id: owner.moduleId }, data });
@@ -133,21 +117,18 @@ export class PracticesService {
 
   async listFor(owner: TestOwner): Promise<Paginated<AdminPractice>> {
     await this.assertOwner(owner);
-    const [rows, poolSize] = await Promise.all([
-      this.prisma.practice.findMany({
-        where: owner,
-        orderBy: { position: 'asc' },
-        select: practiceSelect,
-      }),
-      this.poolSize({ lessonId: null, moduleId: null, ...owner }),
-    ]);
-    return listOf(rows.map((p) => toAdminPractice(p, poolSize)));
+    const rows = await this.prisma.practice.findMany({
+      where: owner,
+      orderBy: { position: 'asc' },
+      select: practiceSelect,
+    });
+    const available = await Promise.all(rows.map((p) => this.poolAvailable(p)));
+    return listOf(rows.map((p, i) => toAdminPractice(p, available[i])));
   }
 
   /** As many as the admin wants; students see a practice once it has a question. */
   async create(owner: TestOwner, input: PracticeInput): Promise<AdminPractice> {
     await this.assertOwner(owner);
-    this.assertRandomAllowed(owner, input.randomQuestionCount);
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const agg = await tx.practice.aggregate({
@@ -158,7 +139,7 @@ export class PracticesService {
           data: { ...input, ...owner, position: nextPosition(agg._max.position) },
           select: practiceSelect,
         });
-        return toAdminPractice(row, await this.poolSize(row, tx));
+        return toAdminPractice(row, await this.poolAvailable(row, tx));
       }),
     );
   }
@@ -174,32 +155,142 @@ export class PracticesService {
     });
     if (!row) throw AppException.notFound();
     return {
-      ...toAdminPractice(row, await this.poolSize(row)),
+      ...toAdminPractice(row, await this.poolAvailable(row)),
       questions: row.questions.map(toAdminQuestion),
     };
   }
 
-  /** Setting the random count to 0 can leave a module test with nothing to ask: it is switched off. */
   update(id: string, input: PracticeUpdateInput): Promise<AdminPractice> {
+    return withContentErrors(async () => {
+      const row = await this.prisma.practice.update({
+        where: { id },
+        data: input,
+        select: practiceSelect,
+      });
+      return toAdminPractice(row, await this.poolAvailable(row));
+    });
+  }
+
+  // ---------- auto-create test (module tests) ----------
+
+  /** The lesson-test questions linked into a module-test practice, in order. */
+  async listLinked(id: string): Promise<Paginated<AdminLinkedQuestion>> {
+    await this.moduleTestPractice(id);
+    const rows = await this.prisma.practiceQuestionLink.findMany({
+      where: { practiceId: id },
+      orderBy: { position: 'asc' },
+      select: {
+        position: true,
+        question: {
+          select: {
+            id: true,
+            type: true,
+            prompt: true,
+            points: true,
+            practice: {
+              select: { id: true, lesson: { select: { id: true, title: true } } },
+            },
+          },
+        },
+      },
+    });
+    return listOf(
+      rows.map(({ position, question: q }) => ({
+        questionId: q.id,
+        position,
+        type: q.type,
+        prompt: q.prompt,
+        points: q.points,
+        lessonId: q.practice.lesson!.id,
+        lessonTitle: q.practice.lesson!.title,
+        lessonPracticeId: q.practice.id,
+      })),
+    );
+  }
+
+  /**
+   * "Auto-create test": picks `count` questions at random from the module's lesson tests (published
+   * lessons, not yet in this practice) and links them in after the ones already there. Fewer are
+   * added when the pool or the per-practice limit runs out; none at all is 409 POOL_EMPTY.
+   */
+  autoCreate(id: string, count: number): Promise<AutoQuestionsResult> {
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
-        const current = await tx.practice.findUnique({
-          where: { id },
-          select: { lessonId: true, moduleId: true },
-        });
-        if (!current) throw AppException.notFound();
-        this.assertRandomAllowed(current, input.randomQuestionCount);
-        const row = await tx.practice.update({
-          where: { id },
-          data: input,
-          select: practiceSelect,
-        });
-        if (row.moduleId && input.randomQuestionCount === 0) {
-          await disableModuleTestIfEmpty(tx, row.moduleId);
+        const practice = await this.moduleTestPractice(id, tx);
+        const [own, linked, pool] = await Promise.all([
+          tx.question.count({ where: { practiceId: id } }),
+          tx.practiceQuestionLink.aggregate({
+            where: { practiceId: id },
+            _count: true,
+            _max: { position: true },
+          }),
+          tx.question.findMany({
+            where: this.freePoolWhere(id, practice.moduleId),
+            select: { id: true },
+          }),
+        ]);
+        const room = Math.max(0, MAX_QUESTIONS_PER_PRACTICE - own - linked._count);
+        const picked = pickRandom(
+          pool.map((q) => q.id),
+          Math.min(count, room),
+        );
+        if (picked.length === 0) {
+          throw new AppException(
+            ErrorCode.POOL_EMPTY,
+            HttpStatus.CONFLICT,
+            room === 0 ? 'The practice is full' : 'No lesson-test questions left to pick from',
+          );
         }
-        return toAdminPractice(row, await this.poolSize(row, tx));
+        const start = linked._max.position ?? 0;
+        await tx.practiceQuestionLink.createMany({
+          data: picked.map((questionId, i) => ({
+            practiceId: id,
+            questionId,
+            position: start + i + 1,
+          })),
+        });
+        const row = await tx.practice.findUniqueOrThrow({ where: { id }, select: practiceSelect });
+        return {
+          added: picked.length,
+          practice: toAdminPractice(row, await this.poolAvailable(row, tx)),
+        };
       }),
     );
+  }
+
+  /**
+   * Takes a linked question out of the module test; the question itself stays in its lesson.
+   * A test that is on and is left with nothing to ask is switched off.
+   */
+  unlink(id: string, questionId: string): Promise<ContentDeleteResult> {
+    return withContentErrors(() =>
+      this.prisma.$transaction(async (tx) => {
+        const practice = await this.moduleTestPractice(id, tx);
+        const { count } = await tx.practiceQuestionLink.deleteMany({
+          where: { practiceId: id, questionId },
+        });
+        if (count === 0) throw AppException.notFound();
+        const testDisabled = await disableTestIfEmpty(tx, practice);
+        return { deleted: true as const, testDisabled };
+      }),
+    );
+  }
+
+  /** 404 unless `id` is a practice of a module test (only those take lesson-test questions). */
+  private async moduleTestPractice(
+    id: string,
+    tx: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<{ lessonId: null; moduleId: string }> {
+    const row = await tx.practice.findUnique({ where: { id }, select: { moduleId: true } });
+    if (!row) throw AppException.notFound();
+    if (!row.moduleId) {
+      throw AppException.badRequest(
+        ErrorCode.VALIDATION_FAILED,
+        'Only a module test takes questions from lesson tests',
+        [{ path: ['id'], message: 'validation.moduleTestOnly' }],
+      );
+    }
+    return { lessonId: null, moduleId: row.moduleId };
   }
 
   /** Deleting the last questions of a test that is on switches it off in the same transaction. */

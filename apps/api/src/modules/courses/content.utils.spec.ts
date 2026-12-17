@@ -8,7 +8,6 @@ import {
   disableTestIfEmpty,
   listOf,
   nextPosition,
-  poolSizeOf,
   rethrowContentError,
   testHasQuestions,
   triggerErrorCode,
@@ -20,13 +19,12 @@ const known = (code: string, message = 'x', meta?: Record<string, unknown>) =>
 const unknown = (message: string) =>
   new Prisma.PrismaClientUnknownRequestError(message, { clientVersion: '6.19.3' });
 
-const practices = (counts: number[], random: number[] = []) =>
+const practices = (counts: number[], linked: number[] = []) =>
   counts.map((n, i) => ({
     id: `p${i + 1}`,
     title: `P${i + 1}`,
     position: i + 1,
-    randomQuestionCount: random[i] ?? 0,
-    _count: { questions: n },
+    _count: { questions: n, linkedQuestions: linked[i] ?? 0 },
   }));
 
 describe('triggerErrorCode (DB triggers → ErrorCode)', () => {
@@ -116,53 +114,26 @@ describe('computeCompleteness (size of a test)', () => {
     expect(c).toMatchObject({ lessonId: null, moduleId: 'm', testEnabled: true });
   });
 
-  it('a module test counts the questions drawn from its lesson tests', () => {
+  it('a module test counts the lesson-test questions linked into it', () => {
     const c = computeCompleteness(
       { moduleId: 'm' },
-      { testEnabled: false, practices: practices([0, 2], [5, 50]) },
-      8,
+      { testEnabled: false, practices: practices([0, 2], [5, 8]) },
     );
-    expect(c.questionsPerPractice.map((p) => [p.questions, p.randomQuestions])).toEqual([
+    expect(c.questionsPerPractice.map((p) => [p.questions, p.linkedQuestions])).toEqual([
       [0, 5],
       [2, 8],
     ]);
-    expect(c).toMatchObject({ totalQuestions: 15, poolSize: 8, ready: true });
+    expect(c).toMatchObject({ totalQuestions: 15, ready: true });
   });
 
-  it('a fully random module test is not ready while the pool is empty', () => {
-    const c = computeCompleteness(
-      { moduleId: 'm' },
-      { testEnabled: false, practices: practices([0], [5]) },
-      0,
-    );
-    expect(c).toMatchObject({ totalQuestions: 0, poolSize: 0, ready: false });
-  });
-
-  it('a lesson never draws, whatever the row says', () => {
-    const c = computeCompleteness(
-      { lessonId: 'l' },
-      { testEnabled: false, practices: practices([0], [5]) },
-      9,
-    );
-    expect(c).toMatchObject({ totalQuestions: 0, poolSize: 0, ready: false });
-  });
-});
-
-describe('poolSizeOf', () => {
-  it('counts questions of published lessons with their test on', () => {
-    const lesson = (isPublished: boolean, testEnabled: boolean, counts: number[]) => ({
-      isPublished,
-      testEnabled,
-      practices: counts.map((n) => ({ _count: { questions: n } })),
-    });
-    expect(
-      poolSizeOf([
-        lesson(true, true, [3, 2]),
-        lesson(false, true, [10]),
-        lesson(true, false, [10]),
-        lesson(true, true, []),
-      ]),
-    ).toBe(5);
+  it('a test with only linked questions is ready; with none it is not', () => {
+    const ready = (linked: number) =>
+      computeCompleteness(
+        { moduleId: 'm' },
+        { testEnabled: false, practices: practices([0], [linked]) },
+      ).ready;
+    expect(ready(1)).toBe(true);
+    expect(ready(0)).toBe(false);
   });
 });
 
@@ -221,24 +192,28 @@ describe('small helpers', () => {
     );
     expect(prisma.lesson.updateMany).not.toHaveBeenCalled();
   });
-  it('a module test that draws from a non-empty pool is not empty', async () => {
-    const prisma = createPrismaMock();
-    // No own questions, one drawing practice, 4 questions in the pool.
-    prisma.question.count.mockResolvedValueOnce(0).mockResolvedValueOnce(4);
-    prisma.practice.count.mockResolvedValue(1);
-    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(true);
-    expect(prisma.question.count).toHaveBeenLastCalledWith({
-      where: { practice: { lesson: { moduleId: 'm1', isPublished: true, testEnabled: true } } },
-    });
-    prisma.question.count.mockResolvedValueOnce(0);
-    prisma.practice.count.mockResolvedValue(0);
-    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(false);
-  });
-
-  it('losing the last lesson-test question also switches off a pool-only module test', async () => {
+  it('a module test with a linked question of a published lesson is not empty', async () => {
     const prisma = createPrismaMock();
     prisma.question.count.mockResolvedValue(0);
-    prisma.practice.count.mockResolvedValue(1);
+    prisma.practiceQuestionLink.count.mockResolvedValueOnce(3);
+    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(true);
+    expect(prisma.practiceQuestionLink.count).toHaveBeenLastCalledWith({
+      where: {
+        practice: { moduleId: 'm1' },
+        question: { practice: { lesson: { isPublished: true } } },
+      },
+    });
+    prisma.practiceQuestionLink.count.mockResolvedValueOnce(0);
+    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(false);
+    // A lesson test never counts links.
+    expect(await testHasQuestions(prisma as never, { lessonId: 'l1' })).toBe(false);
+    expect(prisma.practiceQuestionLink.count).toHaveBeenCalledTimes(2);
+  });
+
+  it('losing the last lesson-test question also switches off a module test of links only', async () => {
+    const prisma = createPrismaMock();
+    prisma.question.count.mockResolvedValue(0);
+    prisma.practiceQuestionLink.count.mockResolvedValue(0);
     prisma.lesson.findUnique.mockResolvedValue({ moduleId: 'm1' });
     prisma.lesson.updateMany.mockResolvedValue({ count: 0 });
     prisma.module.updateMany.mockResolvedValue({ count: 1 });

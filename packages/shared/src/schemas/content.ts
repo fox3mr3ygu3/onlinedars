@@ -145,13 +145,18 @@ export const practiceInputSchema = z.object({
   isRequired: z.boolean().default(true),
   /** Minimum percent to count the practice as passed; 0 = any submission counts. */
   passScore: z.number().int().min(0).max(100).default(0),
-  /**
-   * Module tests only: questions drawn at random for each student from the module's lesson tests,
-   * on top of the practice's own questions; 0 = off. The API refuses a value above 0 on a lesson.
-   */
-  randomQuestionCount: z.number().int().min(0).max(MAX_RANDOM_QUESTIONS).default(0),
 });
 export type PracticeInput = z.infer<typeof practiceInputSchema>;
+
+/**
+ * POST /admin/practices/:id/auto-questions — "auto-create test" (module tests only): picks `count`
+ * questions at random from the module's lesson tests and puts them into the practice, the same for
+ * every student (CLAUDE.md rule 2). They are linked, not copied.
+ */
+export const autoQuestionsInputSchema = z.object({
+  count: z.number().int().min(1).max(MAX_RANDOM_QUESTIONS),
+});
+export type AutoQuestionsInput = z.infer<typeof autoQuestionsInputSchema>;
 
 export const questionOptionInputSchema = z.object({
   text: z.string().trim().min(1).max(1000),
