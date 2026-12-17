@@ -6,7 +6,7 @@ import { SINO_CERTIFICATE_HTML } from '@onlinedars/shared';
  * Built-in certificate, used when neither the course nor the platform has an admin-managed
  * template (`CertificateTemplate`). The HTML lives in @onlinedars/shared (the admin editor starts
  * from it too); the background (`assets/sino-background.jpg`) is the academy's certificate with
- * the per-student parts blanked out.
+ * the per-student parts and the director's signature block (signature, stamp, name) blanked out.
  */
 export const BUILTIN_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;
 

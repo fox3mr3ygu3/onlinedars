@@ -9,6 +9,22 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — fix/certificate-no-sign-stamp
+
+- Done: removed the director's signature and stamp from certificates. They were drawn into the
+  background image, so `apps/api/src/templates/certificate/assets/sino-background.jpg` (and its web
+  copy `apps/web/public/brand/sino-certificate-bg.jpg`) now has the whole signature row painted out
+  with the white background (x 240–1230, y 720–975 of 1491×1055: "Direktor", line, signature,
+  stamp, "M.Z.NURULLAYEVA"); frame, logo and "SERTIFIKAT" untouched, same size, same JPEG tables.
+  The HTML template never had signature fields; comments updated, a spec guards it. The seed's
+  default template stores no background, so it uses the new image automatically. Checked a PDF
+  rendered locally with the real renderer (Chrome) and the built-in template.
+- Not done on purpose: already issued PDFs were **not** regenerated (they still show signature and
+  stamp) — waiting for the user's decision. Admin templates with their own uploaded background
+  (`CertificateTemplate.backgroundImageUrl`) keep that image; an admin must upload a clean one.
+- Next: PR + merge after green CI; release with the next version.
+- Blockers / questions: regenerate issued certificates or not (user decides).
+
 ## 2026-12-16 — coordinator — chore/release-v1.9.0
 
 - Done: changelog for v1.9.0 (per-student test shuffle #67, background image cleanup on deploy #66).

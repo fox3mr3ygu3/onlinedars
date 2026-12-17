@@ -350,6 +350,8 @@ describe('CertificatePdfService', () => {
     await pdf.generate('cert1');
     const html = renderer.htmls[0]!;
     expect(BUILTIN_CERTIFICATE_HTML).toContain('{{certificateId}}');
+    // No director's signature block (removed 2026-12-17): no label, name, signature or stamp.
+    expect(BUILTIN_CERTIFICATE_HTML).not.toMatch(/direktor|imzo|muhr|signature|stamp/i);
     expect(html).not.toMatch(/\{\{/);
     expect(html).toContain('Ali &lt;Valiyev&gt;');
     expect(html).toContain('01.11.2026 dan 23.11.2026 gacha');

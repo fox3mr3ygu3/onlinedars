@@ -10,6 +10,10 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+### Changed
+
+- Certificates no longer show the director's signature block: the default background (also the admin editor's preview background) has the "Direktor" label, signature line, signature, stamp and name painted out; frame, logo and title are unchanged. Applies to certificates generated from now on; PDFs already issued are not regenerated. Templates with their own uploaded background keep that image.
+
 ## [1.9.0] - 2026-12-16
 
 No migrations and no new settings.
