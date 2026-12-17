@@ -10,7 +10,9 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
-Migration `0014_module_test_random_pool` (one new column with a default and a looser trigger; safe to roll back).
+## [1.10.0] - 2026-12-17
+
+Migration `0014_module_test_random_pool` runs by itself after the backup (one new column with a default and a looser trigger; safe to roll back). No new settings. **After the deploy, an admin presses "Berilgan sertifikatlarni yangilash" once** (Admin → Certificates).
 
 ### Added
 
