@@ -687,13 +687,16 @@
         "description": "Description",
         "isRequired": "Required practice set",
         "passScore": "Pass score (%)",
-        "passScoreHint": "0 — any submission counts, so tries are not limited"
+        "passScoreHint": "0 — any submission counts, so tries are not limited",
+        "randomQuestionCount": "Random questions from the lesson tests",
+        "randomQuestionCountHint": "{available} available. Each student gets their own draw; 0 = off."
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",
       "autoTitle": "Practice set {n}",
       "questionCount": "Questions: {count}",
-      "hint": "One practice set is enough. Add more to split the questions up. Students don't see a set without questions."
+      "hint": "One practice set is enough. Add more to split the questions up. Students don't see a set without questions.",
+      "randomCount": "+{count} random"
     },
     "questions": {
       "title": "Questions",
@@ -1096,7 +1099,8 @@
       },
       "enabledToast": "Test switched on",
       "disabledToast": "Test switched off",
-      "autoDisabled": "The test has no questions left, so it was switched off for students."
+      "autoDisabled": "The test has no questions left, so it was switched off for students.",
+      "notReadyModule": "To switch the test on, it needs at least one question or random questions from the lesson tests."
     }
   },
   "validation": {

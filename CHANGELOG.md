@@ -10,6 +10,12 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+Migration `0014_module_test_random_pool` (one new column with a default and a looser trigger; safe to roll back).
+
+### Added
+
+- A module test can take random questions from the module's lesson tests. For each question set the admin enters how many ("Dars testlaridan tasodifiy savollar soni", the editor shows how many are available); own questions can be added as well, or the test can be fully random. Every student gets their own questions, and a new set on every new try. Lesson tests do not change. A module test whose only questions came from lesson tests is switched off when none are left (lesson tests switched off, lessons unpublished or deleted).
+
 ## [1.9.0] - 2026-12-16
 
 No migrations and no new settings.

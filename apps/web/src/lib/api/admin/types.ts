@@ -131,6 +131,12 @@ export interface AdminPractice {
   isRequired: boolean;
   passScore: number;
   questionsCount?: number;
+  /** Own questions. */
+  questionCount?: number;
+  /** Module tests: questions drawn per student from the lesson tests (0 = off). */
+  randomQuestionCount?: number;
+  /** Module tests: lesson-test questions there are to draw from; null on lessons. */
+  poolSize?: number | null;
 }
 
 export interface AdminQuestionOption {

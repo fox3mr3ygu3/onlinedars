@@ -98,7 +98,10 @@ export const practiceCompletenessSchema = z.object({
   practiceId: z.string(),
   title: z.string(),
   position: z.number().int(),
+  /** Own questions. */
   questions: z.number().int(),
+  /** Questions each student gets drawn from the pool: min(randomQuestionCount, poolSize). */
+  randomQuestions: z.number().int(),
 });
 export type PracticeCompleteness = z.infer<typeof practiceCompletenessSchema>;
 
@@ -113,7 +116,10 @@ export const testCompletenessResponseSchema = z.object({
   testEnabled: z.boolean(),
   practices: z.number().int(),
   questionsPerPractice: z.array(practiceCompletenessSchema),
+  /** Own questions plus those drawn from the pool, per student. */
   totalQuestions: z.number().int(),
+  /** Module tests: questions of the module's published lessons with their test on; 0 for lessons. */
+  poolSize: z.number().int(),
   ready: z.boolean(),
 });
 export type TestCompletenessResponse = z.infer<typeof testCompletenessResponseSchema>;
@@ -276,7 +282,12 @@ export interface AdminPractice {
   position: number;
   isRequired: boolean;
   passScore: number;
+  /** Own questions. */
   questionCount: number;
+  /** Module tests: questions drawn per student from the lesson tests; always 0 on lessons. */
+  randomQuestionCount: number;
+  /** Module tests: how many lesson-test questions there are to draw from; null on lessons. */
+  poolSize: number | null;
 }
 
 export interface AdminPracticeDetail extends AdminPractice {

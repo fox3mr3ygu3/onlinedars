@@ -687,13 +687,16 @@
         "description": "Tavsif",
         "isRequired": "Majburiy amaliyot",
         "passScore": "O'tish bali (%)",
-        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi"
+        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi",
+        "randomQuestionCount": "Dars testlaridan tasodifiy savollar soni",
+        "randomQuestionCountHint": "{available} ta mavjud. Har bir talabaga o'zining savollari tanlanadi; 0 — o'chirilgan."
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",
       "autoTitle": "Amaliyot {n}",
       "questionCount": "Savollar: {count}",
-      "hint": "Bitta amaliyot yetarli. Savollarni bo'lib bermoqchi bo'lsangiz, yana qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi."
+      "hint": "Bitta amaliyot yetarli. Savollarni bo'lib bermoqchi bo'lsangiz, yana qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi.",
+      "randomCount": "+{count} tasodifiy"
     },
     "questions": {
       "title": "Savollar",
@@ -1096,7 +1099,8 @@
       },
       "enabledToast": "Test yoqildi",
       "disabledToast": "Test o'chirib qo'yildi",
-      "autoDisabled": "Testda savol qolmadi, shuning uchun u talabalar uchun o'chirib qo'yildi."
+      "autoDisabled": "Testda savol qolmadi, shuning uchun u talabalar uchun o'chirib qo'yildi.",
+      "notReadyModule": "Yoqish uchun testda kamida bitta savol bo'lishi yoki dars testlaridan tasodifiy savollar olinishi kerak."
     }
   },
   "validation": {

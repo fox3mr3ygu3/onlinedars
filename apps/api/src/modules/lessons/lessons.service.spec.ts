@@ -33,6 +33,9 @@ describe('LessonsService publish rules', () => {
   beforeEach(() => {
     prisma = createPrismaMock();
     service = new LessonsService(asPrisma(prisma), noFiles());
+    prisma.lesson.updateMany.mockResolvedValue({ count: 1 });
+    prisma.question.count.mockResolvedValue(1);
+    prisma.module.updateMany.mockResolvedValue({ count: 0 });
   });
 
   it('publishes a lesson without any test', async () => {
@@ -218,8 +221,13 @@ describe('stored files of deleted materials', () => {
       { fileKey: null, videoKey: video },
       { fileKey: null, videoKey: null },
     ]);
+    prisma.lesson.delete.mockResolvedValue({ moduleId: 'm1' });
+    prisma.module.updateMany.mockResolvedValue({ count: 0 });
     await service.remove('l1');
-    expect(prisma.lesson.delete).toHaveBeenCalledWith({ where: { id: 'l1' } });
+    expect(prisma.lesson.delete).toHaveBeenCalledWith({
+      where: { id: 'l1' },
+      select: { moduleId: true },
+    });
     expect([...storage.objects.keys()]).toEqual([certificate]);
     expect(prisma.videoAsset.deleteMany).toHaveBeenCalledWith({ where: { videoKey: video } });
   });

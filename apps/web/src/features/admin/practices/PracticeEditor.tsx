@@ -1,6 +1,6 @@
 'use client';
 
-import { practiceInputSchema } from '@onlinedars/shared';
+import { MAX_RANDOM_QUESTIONS, practiceInputSchema } from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -38,12 +38,15 @@ interface PracticeForm {
   description: string;
   isRequired: boolean;
   passScore: string;
+  /** Module tests only; a lesson practice always sends 0. */
+  randomQuestionCount: string;
 }
 const toInput = (v: PracticeForm) => ({
   title: v.title.trim(),
   description: v.description.trim() || null,
   isRequired: v.isRequired,
   passScore: v.passScore === '' ? 0 : Number(v.passScore),
+  randomQuestionCount: v.randomQuestionCount === '' ? 0 : Number(v.randomQuestionCount),
 });
 
 function PracticeSettings({ practice }: { practice: AdminPractice }) {
@@ -51,12 +54,14 @@ function PracticeSettings({ practice }: { practice: AdminPractice }) {
   const vmsg = useValidationMessage();
   const errMsg = useApiErrorMessage();
   const qc = useQueryClient();
+  const isModule = Boolean(practice.moduleId);
   const f = useForm<PracticeForm>({
     defaultValues: {
       title: practice.title,
       description: practice.description ?? '',
       isRequired: practice.isRequired,
       passScore: String(practice.passScore),
+      randomQuestionCount: String(practice.randomQuestionCount ?? 0),
     },
     resolver: mappedZodResolver(practiceInputSchema, toInput),
   });
@@ -69,6 +74,8 @@ function PracticeSettings({ practice }: { practice: AdminPractice }) {
           try {
             const p = await updatePractice(practice.id, toInput(v));
             qc.setQueryData(['admin', 'practice', practice.id], p);
+            // The test's counters (and maybe its on/off state) depend on the random draw.
+            await qc.invalidateQueries({ queryKey: testKeys.all(ownerOf(practice)) });
             toast.success(t('common.saved'));
           } catch (e) {
             toast.error(errMsg(e));
@@ -85,6 +92,25 @@ function PracticeSettings({ practice }: { practice: AdminPractice }) {
         >
           {(id) => <Input id={id} type="number" min={0} max={100} {...f.register('passScore')} />}
         </Field>
+        {isModule && (
+          <Field
+            label={t('practices.fields.randomQuestionCount')}
+            hint={t('practices.fields.randomQuestionCountHint', {
+              available: practice.poolSize ?? 0,
+            })}
+            error={vmsg(f.formState.errors.randomQuestionCount?.message)}
+          >
+            {(id) => (
+              <Input
+                id={id}
+                type="number"
+                min={0}
+                max={MAX_RANDOM_QUESTIONS}
+                {...f.register('randomQuestionCount')}
+              />
+            )}
+          </Field>
+        )}
         <Field label={t('practices.fields.description')} className="md:col-span-2">
           {(id) => <Textarea id={id} {...f.register('description')} />}
         </Field>
