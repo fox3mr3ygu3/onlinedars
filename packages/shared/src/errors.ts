@@ -25,6 +25,8 @@ export const ErrorCode = {
   PRACTICE_QUESTION_LIMIT: 'PRACTICE_QUESTION_LIMIT',
   /** A test can only be switched on when it has a question. */
   TEST_INCOMPLETE: 'TEST_INCOMPLETE',
+  /** "Auto-create test" found nothing to add: no lesson-test questions left, or the practice is full. */
+  POOL_EMPTY: 'POOL_EMPTY',
   // content management (backend-content)
   SLUG_TAKEN: 'SLUG_TAKEN',
   COURSE_INCOMPLETE: 'COURSE_INCOMPLETE',

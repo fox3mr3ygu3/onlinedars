@@ -100,8 +100,8 @@ export const practiceCompletenessSchema = z.object({
   position: z.number().int(),
   /** Own questions. */
   questions: z.number().int(),
-  /** Questions each student gets drawn from the pool: min(randomQuestionCount, poolSize). */
-  randomQuestions: z.number().int(),
+  /** Module tests: lesson-test questions put into this practice (of published lessons). */
+  linkedQuestions: z.number().int(),
 });
 export type PracticeCompleteness = z.infer<typeof practiceCompletenessSchema>;
 
@@ -116,10 +116,8 @@ export const testCompletenessResponseSchema = z.object({
   testEnabled: z.boolean(),
   practices: z.number().int(),
   questionsPerPractice: z.array(practiceCompletenessSchema),
-  /** Own questions plus those drawn from the pool, per student. */
+  /** Own questions plus linked lesson-test questions. */
   totalQuestions: z.number().int(),
-  /** Module tests: questions of the module's published lessons with their test on; 0 for lessons. */
-  poolSize: z.number().int(),
   ready: z.boolean(),
 });
 export type TestCompletenessResponse = z.infer<typeof testCompletenessResponseSchema>;
@@ -284,14 +282,37 @@ export interface AdminPractice {
   passScore: number;
   /** Own questions. */
   questionCount: number;
-  /** Module tests: questions drawn per student from the lesson tests; always 0 on lessons. */
-  randomQuestionCount: number;
-  /** Module tests: how many lesson-test questions there are to draw from; null on lessons. */
-  poolSize: number | null;
+  /** Module tests: lesson-test questions put into it by "auto-create test"; 0 on lessons. */
+  linkedQuestionCount: number;
+  /**
+   * Module tests: lesson-test questions of the module's published lessons that are not in this
+   * practice yet, i.e. what "auto-create test" can still pick from; null on lessons.
+   */
+  poolAvailable: number | null;
 }
 
 export interface AdminPracticeDetail extends AdminPractice {
   questions: AdminQuestion[];
+}
+
+/** A lesson-test question used in a module test (linked, not copied). */
+export interface AdminLinkedQuestion {
+  questionId: string;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  points: number;
+  lessonId: string;
+  lessonTitle: string;
+  /** The lesson practice that owns the question: edit it there. */
+  lessonPracticeId: string;
+}
+
+/** POST /admin/practices/:id/auto-questions */
+export interface AutoQuestionsResult {
+  /** How many were added: fewer than asked when the pool or the practice limit runs out. */
+  added: number;
+  practice: AdminPractice;
 }
 
 export interface AdminLessonDetail extends AdminLessonSummary {

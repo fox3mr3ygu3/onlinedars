@@ -687,16 +687,22 @@
         "description": "Description",
         "isRequired": "Required practice set",
         "passScore": "Pass score (%)",
-        "passScoreHint": "0 — any submission counts, so tries are not limited",
-        "randomQuestionCount": "Random questions from the lesson tests",
-        "randomQuestionCountHint": "{available} available. Each student gets their own draw; 0 = off."
+        "passScoreHint": "0 — any submission counts, so tries are not limited"
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",
       "autoTitle": "Practice set {n}",
       "questionCount": "Questions: {count}",
       "hint": "One practice set is enough. Add more to split the questions up. Students don't see a set without questions.",
-      "randomCount": "+{count} random"
+      "linkedCount": "+{count} from lesson tests",
+      "auto": {
+        "title": "Auto-create test",
+        "hint": "{available} available. Picks this many questions at random from the module's lesson tests and adds them to this test. The picked questions are the same for every student and show in the list below.",
+        "empty": "No lesson-test questions left to add. Add questions to the lesson tests first.",
+        "count": "How many questions",
+        "submit": "Pick and add",
+        "added": "{count} questions added"
+      }
     },
     "questions": {
       "title": "Questions",
@@ -713,7 +719,11 @@
         "IMAGE_BASED": "Image question"
       },
       "points": "{points} points",
-      "backToTest": "Back to the test"
+      "backToTest": "Back to the test",
+      "fromLesson": "Lesson: {title}",
+      "editInLesson": "Edit in the lesson",
+      "unlink": "Remove from the test",
+      "unlinkConfirm": "The question leaves this test but stays in its lesson."
     },
     "questionEditor": {
       "newTitle": "New question",
@@ -1111,7 +1121,7 @@
       "enabledToast": "Test switched on",
       "disabledToast": "Test switched off",
       "autoDisabled": "The test has no questions left, so it was switched off for students.",
-      "notReadyModule": "To switch the test on, it needs at least one question or random questions from the lesson tests."
+      "notReadyModule": "To switch the test on, it needs at least one question: add your own, or take some from the lesson tests with \"Auto-create test\" inside a practice."
     }
   },
   "validation": {
@@ -1188,7 +1198,8 @@
     "SUPPORT_TICKET_NOT_FOUND": "Report not found",
     "SUPPORT_TICKET_CLOSED": "This report is closed and can't be answered",
     "SUPPORT_TOO_MANY": "Too many reports. Please try again later",
-    "SUPPORT_ATTACHMENT_INVALID": "The image was not found or is already used. Upload it again"
+    "SUPPORT_ATTACHMENT_INVALID": "The image was not found or is already used. Upload it again",
+    "POOL_EMPTY": "Nothing left to add: every lesson-test question of the module is already in, or the test is full"
   },
   "lesson": {
     "back": "Back to course",

@@ -9,6 +9,18 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — feat/module-test-auto-create
+
+- Done: replaced the per-student random draw of module tests with "auto-create test": the admin
+  picks N, the server links N random lesson-test questions once (`PracticeQuestionLink`, migration
+  0016), the same for every student, shown in the practice's question list with their lesson and
+  removable. Old `randomQuestionCount` values are converted to links by the migration; the column
+  stays (contract later). API + web + unit specs; e2e `module-test-auto-create.e2e-spec.ts` runs
+  in CI.
+- Next: PR, merge when green; release with the v1.11.0 deploy (still waiting for the user's
+  production approval when this was written).
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — release v1.11.0
 
 - Done: changelog for v1.11.0 (#73 final exam uses lesson-test questions, random pick and shuffle

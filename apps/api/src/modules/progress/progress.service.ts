@@ -37,7 +37,7 @@ import {
   seededRand,
   toShuffledPublicQuestions,
 } from './grading/public-question';
-import { drawCount, modulePoolWhere, testQuestionsFor } from './grading/module-pool';
+import { linkedVisibleWhere } from './grading/module-pool';
 import {
   isLessonComplete,
   isPracticePassed,
@@ -211,7 +211,7 @@ export class ProgressService {
     userId: string,
     owner: { lessonId: string } | { moduleId: string },
   ): Promise<PracticeSummary[]> {
-    const [practices, attempts, poolSize] = await Promise.all([
+    const [practices, attempts] = await Promise.all([
       this.prisma.practice.findMany({
         where: { ...owner, ...hasQuestions },
         orderBy: { position: 'asc' },
@@ -222,17 +222,13 @@ export class ProgressService {
           position: true,
           isRequired: true,
           passScore: true,
-          randomQuestionCount: true,
-          _count: { select: { questions: true } },
+          _count: { select: { questions: true, linkedQuestions: { where: linkedVisibleWhere } } },
         },
       }),
       this.prisma.practiceAttempt.findMany({
         where: { userId, practice: owner },
         select: { practiceId: true, score: true, maxScore: true, passed: true, triesReset: true },
       }),
-      'moduleId' in owner
-        ? this.prisma.question.count({ where: modulePoolWhere(owner.moduleId) })
-        : 0,
     ]);
     return practices.map((p) => {
       const mine = attempts.filter((a) => a.practiceId === p.id);
@@ -245,9 +241,8 @@ export class ProgressService {
         position: p.position,
         isRequired: p.isRequired,
         passScore: p.passScore,
-        // Own questions plus the ones each student gets drawn from the lesson tests.
-        questionCount:
-          p._count.questions + drawCount(p.randomQuestionCount, poolSize, p._count.questions),
+        // Own questions plus lesson-test questions linked into a module test.
+        questionCount: p._count.questions + p._count.linkedQuestions,
         attempts: mine.length,
         bestPercent: mine.reduce<number | null>(
           (b, a) => Math.max(b ?? 0, percentOf(a.score, a.maxScore)),
@@ -464,12 +459,16 @@ export class ProgressService {
         description: true,
         passScore: true,
         isRequired: true,
-        randomQuestionCount: true,
         lesson: {
           select: { isPublished: true, testEnabled: true, module: { select: { courseId: true } } },
         },
         module: { select: { courseId: true } },
         questions: { orderBy: { position: 'asc' }, select: questionWithOptionsSelect },
+        linkedQuestions: {
+          where: linkedVisibleWhere,
+          orderBy: { position: 'asc' },
+          select: { question: { select: questionWithOptionsSelect } },
+        },
       },
     });
     const { lesson } = practice ?? {};
@@ -481,32 +480,13 @@ export class ProgressService {
     const s: CourseState = await this.state.load(userId, courseId);
     if (practice.lessonId) this.state.assertLessonOpen(s, practice.lessonId);
     else this.state.assertTestOpen(s, practice.moduleId!);
-    const own = practice.questions as unknown as StoredQuestion[];
-    // A module test may also draw questions from the module's lesson tests (rule 2).
-    const pool =
-      practice.moduleId && practice.randomQuestionCount > 0
-        ? ((await this.prisma.question.findMany({
-            where: modulePoolWhere(practice.moduleId),
-            select: questionWithOptionsSelect,
-          })) as unknown as StoredQuestion[])
-        : [];
-    if (own.length === 0 && drawCount(practice.randomQuestionCount, pool.length) === 0) {
-      throw AppException.notFound();
-    }
-    /**
-     * The questions of the student's try number `tries` (= attempts so far): own questions plus
-     * a draw from the pool that is the same every time for that try, so the test that was served
-     * is the test that gets graded.
-     */
-    const questionsFor = (tries: number): StoredQuestion[] =>
-      testQuestionsFor({
-        practiceId,
-        userId,
-        tries,
-        own,
-        pool,
-        randomQuestionCount: practice.randomQuestionCount,
-      });
+    // Own questions, then lesson-test questions linked in by "auto-create test" (rule 2): the
+    // same for every student and every try; only their order is shuffled per student.
+    const questions = [
+      ...practice.questions,
+      ...practice.linkedQuestions.map((l) => l.question),
+    ] as unknown as StoredQuestion[];
+    if (questions.length === 0) throw AppException.notFound();
 
     const passed =
       (await this.prisma.practiceAttempt.count({ where: { userId, practiceId, passed: true } })) >
@@ -524,7 +504,7 @@ export class ProgressService {
     if (!passed && mustWatch) throw AppException.forbidden(ErrorCode.WATCH_LESSON_FIRST);
     return {
       practice,
-      questionsFor,
+      questions,
       courseId,
       passed,
       // A set added to a lesson the student has completed is extra practice for them.
@@ -556,7 +536,7 @@ export class ProgressService {
   }
 
   async getPractice(userId: string, practiceId: string): Promise<StudentPracticeView> {
-    const { practice, questionsFor, courseId, passed, isRequired } = await this.openPractice(
+    const { practice, questions, courseId, passed, isRequired } = await this.openPractice(
       userId,
       practiceId,
     );
@@ -583,7 +563,7 @@ export class ProgressService {
       description: practice.description,
       passScore: practice.passScore,
       isRequired: practice.isRequired,
-      questions: toShuffledPublicQuestions(questionsFor(tries), rand),
+      questions: toShuffledPublicQuestions(questions, rand),
       attempts: attempts.map(toAttemptSummary),
       triesLeft: triesLeft({ isRequired, passScore: practice.passScore, passed }, failed),
     };
@@ -606,10 +586,8 @@ export class ProgressService {
       // One submission of a test at a time, so parallel requests can't get extra tries.
       const lock = `test:${practice.lessonId ?? practice.moduleId}:${userId}`;
       await tx.$executeRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${lock}))`;
-      // The same try number as when the test was served, so the same drawn questions are graded.
-      // Answers to questions outside this try are ignored (indexAnswers / gradeAll).
-      const tries = await tx.practiceAttempt.count({ where: { userId, practiceId } });
-      const questions = opened.questionsFor(tries);
+      // Answers to questions outside the test are ignored (indexAnswers / gradeAll).
+      const { questions } = opened;
       const graded = gradeAll(questions, input.answers);
       const passed = isPracticePassed(graded.percent, practice.passScore);
       const byId = indexAnswers(questions, input.answers);

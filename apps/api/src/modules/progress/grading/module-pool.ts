@@ -1,72 +1,35 @@
 /**
- * Module tests may draw random questions from the module's lesson tests (CLAUDE.md rule 2).
- * The draw is never stored: it is worked out again from a seed (practice, student, number of
- * tries), so serving the test and grading it always see the same questions, and a new try gets a
- * new draw.
+ * "Auto-create test" (CLAUDE.md rule 2): an admin fills a module test with questions picked at
+ * random, once, from the module's lesson tests. They are linked, not copied, and every student
+ * gets the same ones (their order is shuffled per student like any other question).
  */
-import { MAX_QUESTIONS_PER_PRACTICE } from '@onlinedars/shared';
+import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
-import { seededRand, shuffle } from './public-question';
+import { shuffle } from './public-question';
 
-/**
- * Questions students can see in the lesson tests of a module: published lessons whose test is on.
- * Questions of the module test itself have no lesson, so they are never part of the pool.
- */
+/** What auto-create picks from: the questions of the module's published lessons. */
 export function modulePoolWhere(moduleId: string): Prisma.QuestionWhereInput {
-  return { practice: { lesson: { moduleId, isPublished: true, testEnabled: true } } };
+  return { practice: { lesson: { moduleId, isPublished: true } } };
 }
-
-/** The same pool as a `LessonWhereInput` filter: a lesson whose questions are in the pool. */
-export const poolLessonWhere = {
-  isPublished: true,
-  testEnabled: true,
-  practices: { some: { questions: { some: {} } } },
-} as const satisfies Prisma.LessonWhereInput;
-
-/** How many questions a practice draws: never more than the pool or than fits in one test. */
-export function drawCount(randomQuestionCount: number, poolSize: number, ownCount = 0): number {
-  return Math.max(
-    0,
-    Math.min(randomQuestionCount, poolSize, MAX_QUESTIONS_PER_PRACTICE - ownCount),
-  );
-}
-
-/** Seed of one student's draw for one try. */
-export const drawSeed = (practiceId: string, userId: string, tries: number) =>
-  `modpool:${practiceId}:${userId}:${tries}`;
 
 /**
- * Picks `count` questions from the pool with `rand`. The pool is sorted by id first, so the
- * result doesn't depend on the order the database returned it in.
+ * A linked question students get: its lesson is published. A link to a lesson that was
+ * unpublished later stays, and counts again once the lesson is back.
  */
-export function drawFromPool<T extends { id: string }>(
-  pool: readonly T[],
+export const linkedVisibleWhere = {
+  question: { practice: { lesson: { isPublished: true } } },
+} as const satisfies Prisma.PracticeQuestionLinkWhereInput;
+
+/**
+ * Picks `count` of `ids` at random (fewer if there are not that many). Sorted first, so with a
+ * fixed `rand` the result doesn't depend on the order the database returned them in.
+ */
+export function pickRandom(
+  ids: readonly string[],
   count: number,
-  rand: (max: number) => number,
-): T[] {
-  if (count <= 0 || pool.length === 0) return [];
-  const sorted = [...pool].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  rand: (max: number) => number = randomInt,
+): string[] {
+  if (count <= 0 || ids.length === 0) return [];
+  const sorted = [...ids].sort();
   return shuffle(sorted, rand).slice(0, Math.min(count, sorted.length));
-}
-
-/**
- * The questions of one try: all own questions, then the drawn ones (a pool question that is also
- * an own question is never drawn twice). The caller shuffles the order for the student.
- */
-export function testQuestionsFor<T extends { id: string }>(
-  input: {
-    practiceId: string;
-    userId: string;
-    tries: number;
-    own: readonly T[];
-    pool: readonly T[];
-    randomQuestionCount: number;
-  },
-  secret?: string,
-): T[] {
-  const ownIds = new Set(input.own.map((q) => q.id));
-  const pool = input.pool.filter((q) => !ownIds.has(q.id));
-  const count = drawCount(input.randomQuestionCount, pool.length, input.own.length);
-  const rand = seededRand(drawSeed(input.practiceId, input.userId, input.tries), secret);
-  return [...input.own, ...drawFromPool(pool, count, rand)];
 }

@@ -1,7 +1,8 @@
 /**
- * API e2e for module tests that draw random questions from the module's lesson tests: a fully
- * random test, a mixed test (own + drawn), grading of exactly the drawn set, and the test switching
- * off once the pool is empty. Needs a migrated Postgres at DATABASE_URL; skipped when it is not set.
+ * API e2e for "auto-create test": an admin links N random lesson-test questions into a module
+ * test once; every student then gets the same questions, graded as served. Linked questions are
+ * not copies, can be taken out again, and the test switches off when none is left. Needs a
+ * migrated Postgres at DATABASE_URL; skipped when it is not set.
  */
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -14,10 +15,10 @@ import { configureApp } from '../src/bootstrap';
 import { createUserAndLogin } from './users';
 
 const hasDb = Boolean(process.env.DATABASE_URL);
-const RUN = `pool${Date.now()}`;
+const RUN = `auto${Date.now()}`;
 const PASSWORD = 'Parol12345!';
 
-describe.skipIf(!hasDb)('module test random pool e2e', () => {
+describe.skipIf(!hasDb)('module test auto-create e2e', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const prisma = new PrismaClient();
@@ -28,7 +29,8 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
   let a = '';
   let b = '';
   let mp = '';
-  let mixed = '';
+  /** The questions auto-create linked into `mp`. */
+  let linked: string[] = [];
   /** Lesson-test question ids: A has 3, B has 2. */
   const poolIds: string[] = [];
 
@@ -116,68 +118,98 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     await app?.close();
   });
 
-  it('only a module test may draw random questions', async () => {
-    const res = await admin(`/lessons/${a}/practices`, { title: 'X', randomQuestionCount: 2 }, 400);
+  const linkedIds = async (practiceId: string): Promise<string[]> =>
+    (
+      await call('manager', 'get', `/admin/practices/${practiceId}/linked-questions`, 200)
+    ).items.map((q: { questionId: string }) => q.questionId);
+
+  it('only a module test takes lesson-test questions', async () => {
+    const lessonPractice = (await call('manager', 'get', `/admin/lessons/${a}/practices`, 200))
+      .items[0];
+    const res = await admin(`/practices/${lessonPractice.id}/auto-questions`, { count: 2 }, 400);
     expect(res.code).toBe(ErrorCode.VALIDATION_FAILED);
   });
 
-  it('a fully random module test can be switched on; it shows "N of M available"', async () => {
-    const practice = await admin(`/modules/${m1}/practices`, {
-      title: 'Modul testi',
-      randomQuestionCount: 4,
-    });
+  it('auto-create links N random lesson-test questions, without copying them', async () => {
+    const practice = await admin(`/modules/${m1}/practices`, { title: 'Modul testi' });
     mp = practice.id;
-    expect(practice).toMatchObject({ randomQuestionCount: 4, poolSize: 5, questionCount: 0 });
+    expect(practice).toMatchObject({ questionCount: 0, linkedQuestionCount: 0, poolAvailable: 5 });
+    const questionsBefore = await prisma.question.count({ where: { practice: { lessonId: a } } });
+
+    const res = await admin(`/practices/${mp}/auto-questions`, { count: 3 });
+    expect(res.added).toBe(3);
+    expect(res.practice).toMatchObject({ linkedQuestionCount: 3, poolAvailable: 2 });
+    linked = await linkedIds(mp);
+    expect(linked).toHaveLength(3);
+    for (const id of linked) expect(poolIds).toContain(id);
+    expect(await prisma.question.count({ where: { practice: { lessonId: a } } })).toBe(
+      questionsBefore,
+    );
+    const list = await call('manager', 'get', `/admin/practices/${mp}/linked-questions`, 200);
+    expect(list.items[0]).toMatchObject({ lessonTitle: expect.stringMatching(/^Dars [AB]$/) });
+
     const on = await admin(`/modules/${m1}/test`, { enabled: true }, 200);
-    expect(on).toMatchObject({ testEnabled: true, totalQuestions: 4, poolSize: 5, ready: true });
-    expect(on.questionsPerPractice[0]).toMatchObject({ questions: 0, randomQuestions: 4 });
+    expect(on).toMatchObject({ testEnabled: true, totalQuestions: 3, ready: true });
+    expect(on.questionsPerPractice[0]).toMatchObject({ questions: 0, linkedQuestions: 3 });
   });
 
-  it('each student gets a stable draw and the same draw is graded', async () => {
+  it('pressing it again adds more; never more than are left', async () => {
+    const res = await admin(`/practices/${mp}/auto-questions`, { count: 10 });
+    expect(res.added).toBe(2);
+    linked = await linkedIds(mp);
+    expect([...linked].sort()).toEqual([...poolIds].sort());
+    const empty = await admin(`/practices/${mp}/auto-questions`, { count: 1 }, 409);
+    expect(empty.code).toBe(ErrorCode.POOL_EMPTY);
+  });
+
+  it('every student gets the same questions and exactly those are graded', async () => {
     await finishLesson(a);
     await finishLesson(b);
     const test = await call('student', 'get', `/me/modules/${m1}/test`, 200);
-    expect(test.practices[0]).toMatchObject({ id: mp, questionCount: 4 });
+    expect(test.practices[0]).toMatchObject({ id: mp, questionCount: 5 });
 
-    const first = await call('student', 'get', `/me/practices/${mp}`, 200);
-    const served: string[] = first.questions.map((q: { id: string }) => q.id);
-    expect(served).toHaveLength(4);
-    for (const id of served) expect(poolIds).toContain(id);
-    expect(JSON.stringify(first)).not.toContain('isCorrect');
-    const again = await call('student', 'get', `/me/practices/${mp}`, 200);
-    expect(again.questions.map((q: { id: string }) => q.id).sort()).toEqual([...served].sort());
+    const served = (await call('student', 'get', `/me/practices/${mp}`, 200)).questions.map(
+      (q: { id: string }) => q.id,
+    );
+    expect([...served].sort()).toEqual([...linked].sort());
+    const view = await call('student', 'get', `/me/practices/${mp}`, 200);
+    expect(JSON.stringify(view)).not.toContain('isCorrect');
 
-    const outside = poolIds.find((id) => !served.includes(id))!;
     const result = await call('student', 'post', `/me/practices/${mp}/attempts`, 201, {
-      answers: await correctAnswers([...served, outside]),
+      answers: await correctAnswers(linked),
     });
-    expect(result.attempt).toMatchObject({ correctCount: 4, totalCount: 4, percent: 100 });
-    const stored = await prisma.practiceAnswer.findMany({
-      where: { attempt: { practiceId: mp, userId: studentId } },
-      select: { questionId: true },
-    });
-    expect(stored.map((s) => s.questionId).sort()).toEqual([...served].sort());
+    expect(result.attempt).toMatchObject({ correctCount: 5, totalCount: 5, percent: 100 });
+    // The next try asks the same questions.
+    const next = (await call('student', 'get', `/me/practices/${mp}`, 200)).questions.map(
+      (q: { id: string }) => q.id,
+    );
+    expect([...next].sort()).toEqual([...linked].sort());
   });
 
-  it('a mixed test always has its own questions next to the drawn ones', async () => {
-    mixed = (await admin(`/modules/${m1}/practices`, { title: 'Aralash', randomQuestionCount: 2 }))
-      .id;
-    const own = await admin(`/practices/${mixed}/questions`, trueFalse('Modulning savoli'));
-    const practice = await call('student', 'get', `/me/practices/${mixed}`, 200);
-    const ids = practice.questions.map((q: { id: string }) => q.id);
-    expect(ids).toHaveLength(3);
-    expect(ids).toContain(own.id);
+  it('an edit in the lesson shows in the module test (linked, not copied)', async () => {
+    const [first] = linked;
+    await call('manager', 'patch', `/admin/questions/${first}`, 200, {
+      prompt: 'Tahrirlangan savol',
+    });
+    const view = await call('student', 'get', `/me/practices/${mp}`, 200);
+    expect(view.questions.find((q: { id: string }) => q.id === first).prompt).toBe(
+      'Tahrirlangan savol',
+    );
   });
 
-  it('the module test switches off once the pool is empty and it has no own questions', async () => {
-    await call('manager', 'delete', `/admin/practices/${mixed}`, 200);
-    await admin(`/lessons/${a}/test`, { enabled: false }, 200);
-    expect(
-      (await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200)).testEnabled,
-    ).toBe(true);
-    await admin(`/lessons/${b}/test`, { enabled: false }, 200);
+  it('taking questions out keeps them in the lesson; the last one switches the test off', async () => {
+    for (const [i, id] of linked.entries()) {
+      const res = await call(
+        'manager',
+        'delete',
+        `/admin/practices/${mp}/linked-questions/${id}`,
+        200,
+      );
+      expect(res).toEqual({ deleted: true, testDisabled: i === linked.length - 1 });
+    }
+    expect(await prisma.question.count({ where: { id: { in: linked } } })).toBe(linked.length);
     const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
-    expect(c).toMatchObject({ testEnabled: false, poolSize: 0, totalQuestions: 0, ready: false });
+    expect(c).toMatchObject({ testEnabled: false, totalQuestions: 0, ready: false });
     expect((await admin(`/modules/${m1}/test`, { enabled: true }, 409)).code).toBe(
       ErrorCode.TEST_INCOMPLETE,
     );
@@ -185,15 +217,15 @@ describe.skipIf(!hasDb)('module test random pool e2e', () => {
     await expect(
       prisma.module.update({ where: { id: m1 }, data: { testEnabled: true } }),
     ).rejects.toThrow(/TEST_INCOMPLETE/);
-    expect(
-      (await call('student', 'get', `/me/courses/${courseId}`, 200)).modules[0].test,
-    ).toBeNull();
   });
 
-  it('the trigger lets a pool-only test on again once there is a pool', async () => {
-    await admin(`/lessons/${a}/test`, { enabled: true }, 200);
+  it('the trigger counts linked questions of published lessons only', async () => {
+    await admin(`/practices/${mp}/auto-questions`, { count: 5 });
+    await prisma.lesson.updateMany({ where: { id: { in: [a, b] } }, data: { isPublished: false } });
+    await expect(
+      prisma.module.update({ where: { id: m1 }, data: { testEnabled: true } }),
+    ).rejects.toThrow(/TEST_INCOMPLETE/);
+    await prisma.lesson.updateMany({ where: { id: { in: [a, b] } }, data: { isPublished: true } });
     await prisma.module.update({ where: { id: m1 }, data: { testEnabled: true } });
-    const c = await call('manager', 'get', `/admin/modules/${m1}/completeness`, 200);
-    expect(c).toMatchObject({ testEnabled: true, poolSize: 3, totalQuestions: 3 });
   });
 });

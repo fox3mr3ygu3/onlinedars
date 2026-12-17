@@ -10,6 +10,12 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+Migration `0016_module_test_linked_questions` runs by itself after the backup (a new table; module-test practices that drew random questions per student get that many fixed ones; safe to roll back).
+
+### Changed
+
+- Module test: "random questions from the lesson tests" is now **"Avtomatik test yaratish"** (auto-create test). In a practice of the module test, type how many questions and press "Tanlab qo'shish": that many are picked at random from the module's lesson tests, once. They show in the question list with their lesson, are the same for every student, and can be taken out again. They are linked, not copied: an edit in the lesson shows in the test too.
+
 ## [1.11.0] - 2026-12-17
 
 Migration `0015_exam_lesson_questions_random_pick` runs by itself after the backup (two new columns with defaults; existing exams keep their behaviour; safe to roll back). No new settings. **After the deploy:** on the GDP course's final exam page, tick "Dars testlari savollarini ham qo'shish" and press "Saqlash" (its own question list is empty).

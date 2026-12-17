@@ -1,4 +1,6 @@
 import {
+  type AdminLinkedQuestion,
+  type AutoQuestionsResult,
   type CourseInput,
   type CourseLanguage,
   type CourseStatus,
@@ -153,6 +155,25 @@ export const updateQuestion = (id: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/questions/${id}`, { method: 'PATCH', body });
 export const deleteQuestion = (id: string) =>
   adminFetch<ContentDeleteResult>(`/admin/questions/${id}`, { method: 'DELETE' });
+
+// ---------- auto-create test (module tests) ----------
+export const listLinkedQuestions = async (practiceId: string) =>
+  itemsOf(
+    await adminFetch<AdminLinkedQuestion[] | Paginated<AdminLinkedQuestion>>(
+      `/admin/practices/${practiceId}/linked-questions`,
+    ),
+  );
+/** Links `count` random lesson-test questions of the module into the practice, once. */
+export const autoCreateQuestions = (practiceId: string, count: number) =>
+  adminFetch<AutoQuestionsResult>(`/admin/practices/${practiceId}/auto-questions`, {
+    method: 'POST',
+    body: { count },
+  });
+/** Takes a linked question out of the module test; it stays in its lesson. */
+export const unlinkQuestion = (practiceId: string, questionId: string) =>
+  adminFetch<ContentDeleteResult>(`/admin/practices/${practiceId}/linked-questions/${questionId}`, {
+    method: 'DELETE',
+  });
 
 // ---------- files ----------
 /** Form with the file typed by its extension: the API checks the declared type. */

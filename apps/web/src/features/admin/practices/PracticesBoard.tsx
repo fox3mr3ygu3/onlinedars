@@ -40,9 +40,9 @@ export function PracticesBoard({
           {practices.map((p, i) => {
             const row = completeness?.questionsPerPractice.find((q) => q.practiceId === p.id);
             const own = row?.questions ?? 0;
-            // Drawn per student from the module's lesson tests (module tests only).
-            const random = row?.randomQuestions ?? 0;
-            const count = own + random;
+            // Lesson-test questions put in by "auto-create test" (module tests only).
+            const linked = row?.linkedQuestions ?? 0;
+            const count = own + linked;
             return (
               <li
                 key={p.id}
@@ -77,13 +77,13 @@ export function PracticesBoard({
                   >
                     {t('practices.questionCount', { count: own })}
                   </Badge>
-                  {random > 0 && (
+                  {linked > 0 && (
                     <Badge
-                      data-testid={`random-counter-${p.id}`}
+                      data-testid={`linked-counter-${p.id}`}
                       tone="success"
                       className="text-sm"
                     >
-                      {t('practices.randomCount', { count: random })}
+                      {t('practices.linkedCount', { count: linked })}
                     </Badge>
                   )}
                   <Button asChild size="sm" variant="outline" className="relative z-10">

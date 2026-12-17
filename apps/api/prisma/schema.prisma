@@ -379,16 +379,18 @@ model Practice {
   isRequired          Boolean  @default(true)
   /// Minimum percent to count as passed; 0 = any submission counts.
   passScore           Int      @default(0)
-  /// Module tests only: how many questions each student also gets drawn at random from the
-  /// module's lesson tests (published lessons with their test on); 0 = off. Always 0 on lessons.
+  /// Deprecated (2026-12-17, read by no code): the old per-student random draw. Migration 0016
+  /// turned every value into fixed `linkedQuestions`; dropped in a later contract step.
   randomQuestionCount Int      @default(0)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  lesson    Lesson?           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  module    Module?           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  questions Question[]
-  attempts  PracticeAttempt[]
+  lesson          Lesson?                @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  module          Module?                @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions       Question[]
+  attempts        PracticeAttempt[]
+  /// Module tests only: lesson-test questions put into this test by "auto-create test".
+  linkedQuestions PracticeQuestionLink[]
 
   @@index([lessonId, position])
   @@index([moduleId, position])
@@ -410,11 +412,29 @@ model Question {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  practice Practice         @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  practice Practice               @relation(fields: [practiceId], references: [id], onDelete: Cascade)
   options  QuestionOption[]
   answers  PracticeAnswer[]
+  linkedIn PracticeQuestionLink[]
 
   @@index([practiceId, position])
+}
+
+/// A lesson-test question used in a module test (CLAUDE.md rule 2, "auto-create test"): picked at
+/// random once by the admin, then the same for every student. Not a copy: the question stays in
+/// its lesson, so an edit there shows here too; deleting it removes the link.
+model PracticeQuestionLink {
+  practiceId String
+  questionId String
+  /// Order after the practice's own questions.
+  position   Int
+  createdAt  DateTime @default(now())
+
+  practice Practice @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([practiceId, questionId])
+  @@index([questionId])
 }
 
 /// Options belong to either a practice Question or an ExamQuestion (exactly one, CHECK constraint).

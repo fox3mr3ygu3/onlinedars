@@ -1,18 +1,11 @@
 import type { AdminPractice } from '@onlinedars/shared';
 import type { Practice } from '@prisma/client';
+import { practiceCountSelect } from '../courses/content.utils';
 
 export type PracticeRow = Pick<
   Practice,
-  | 'id'
-  | 'lessonId'
-  | 'moduleId'
-  | 'title'
-  | 'description'
-  | 'position'
-  | 'isRequired'
-  | 'passScore'
-  | 'randomQuestionCount'
-> & { _count: { questions: number } };
+  'id' | 'lessonId' | 'moduleId' | 'title' | 'description' | 'position' | 'isRequired' | 'passScore'
+> & { _count: { questions: number; linkedQuestions: number } };
 
 export const practiceSelect = {
   id: true,
@@ -23,14 +16,14 @@ export const practiceSelect = {
   position: true,
   isRequired: true,
   passScore: true,
-  randomQuestionCount: true,
-  _count: { select: { questions: true } },
+  _count: practiceCountSelect,
 } as const;
 
 /**
- * `poolSize`: questions a module-test practice can draw from (see poolSizeOf); ignored on lessons.
+ * `poolAvailable`: lesson-test questions a module-test practice can still pick with
+ * "auto-create test"; ignored on lessons.
  */
-export function toAdminPractice(p: PracticeRow, poolSize = 0): AdminPractice {
+export function toAdminPractice(p: PracticeRow, poolAvailable = 0): AdminPractice {
   return {
     id: p.id,
     lessonId: p.lessonId,
@@ -41,7 +34,7 @@ export function toAdminPractice(p: PracticeRow, poolSize = 0): AdminPractice {
     isRequired: p.isRequired,
     passScore: p.passScore,
     questionCount: p._count.questions,
-    randomQuestionCount: p.randomQuestionCount,
-    poolSize: p.moduleId ? poolSize : null,
+    linkedQuestionCount: p.moduleId ? p._count.linkedQuestions : 0,
+    poolAvailable: p.moduleId ? poolAvailable : null,
   };
 }

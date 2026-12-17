@@ -3,7 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminPractice, AdminQuestion, Completeness } from '@/lib/api/admin/types';
+import type {
+  AdminLinkedQuestion,
+  AdminPractice,
+  AdminQuestion,
+  Completeness,
+} from '@/lib/api/admin/types';
 import { QuestionsPanel } from '../questions/QuestionsPanel';
 import { renderAdmin } from '../test-utils';
 import { PracticeEditor } from './PracticeEditor';
@@ -20,6 +25,9 @@ const api = vi.hoisted(() => ({
   getPractice: vi.fn(),
   listQuestions: vi.fn(),
   updatePractice: vi.fn(),
+  listLinkedQuestions: vi.fn(),
+  autoCreateQuestions: vi.fn(),
+  unlinkQuestion: vi.fn(),
 }));
 vi.mock('@/lib/api/admin/content', async (orig) => ({ ...(await orig<object>()), ...api }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
@@ -38,11 +46,10 @@ const practice = (i: number): AdminPractice => ({
 const completeness = (
   perPractice: number[],
   testEnabled = false,
-  random: number[] = [],
-  poolSize = 0,
+  linked: number[] = [],
 ): Completeness => {
-  const drawn = perPractice.map((_, i) => Math.min(random[i] ?? 0, poolSize));
-  const totalQuestions = perPractice.reduce((a, b) => a + b, 0) + drawn.reduce((a, b) => a + b, 0);
+  const links = perPractice.map((_, i) => linked[i] ?? 0);
+  const totalQuestions = perPractice.reduce((a, b) => a + b, 0) + links.reduce((a, b) => a + b, 0);
   return {
     lessonId: 'l1',
     moduleId: null,
@@ -53,10 +60,9 @@ const completeness = (
       title: `Amaliyot ${i + 1}`,
       position: i + 1,
       questions,
-      randomQuestions: drawn[i]!,
+      linkedQuestions: links[i]!,
     })),
     totalQuestions,
-    poolSize,
     ready: totalQuestions > 0,
   };
 };
@@ -91,23 +97,23 @@ describe('PracticesBoard', () => {
     );
     expect(screen.getByTestId('questions-counter-p2')).toHaveTextContent('Savollar: 25');
     expect(screen.getByTestId('questions-counter-p3')).toHaveTextContent('Savollar: 0');
-    expect(screen.queryByTestId('random-counter-p1')).toBeNull();
+    expect(screen.queryByTestId('linked-counter-p1')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /Amaliyot qo'shish/ }));
     expect(onAdd).toHaveBeenCalled();
   });
 
-  it('shows the questions drawn from the lesson tests next to the own ones', () => {
+  it('shows the lesson-test questions put in by auto-create next to the own ones', () => {
     renderAdmin(
       <PracticesBoard
         practices={[1, 2].map(practice)}
-        completeness={completeness([0, 2], true, [4, 0], 9)}
+        completeness={completeness([0, 2], true, [4, 0])}
         onAdd={vi.fn()}
         onDelete={vi.fn()}
       />,
     );
     expect(screen.getByTestId('questions-counter-p1')).toHaveTextContent('Savollar: 0');
-    expect(screen.getByTestId('random-counter-p1')).toHaveTextContent('+4 tasodifiy');
-    expect(screen.queryByTestId('random-counter-p2')).toBeNull();
+    expect(screen.getByTestId('linked-counter-p1')).toHaveTextContent('+4 dars testlaridan');
+    expect(screen.queryByTestId('linked-counter-p2')).toBeNull();
   });
 });
 
@@ -132,40 +138,29 @@ describe('TestSection', () => {
       title: 'Amaliyot 1',
       isRequired: true,
       passScore: 70,
-      randomQuestionCount: 0,
     });
   });
 
-  it('a module test with no own questions can be switched on when it draws from the pool', async () => {
-    api.getCompleteness.mockResolvedValue(completeness([0], false, [4], 9));
+  it('a module test with only linked lesson-test questions can be switched on', async () => {
+    api.getCompleteness.mockResolvedValue(completeness([0], false, [4]));
     api.listPractices.mockResolvedValue([practice(1)]);
     renderAdmin(<TestSection owner={owner} />);
     expect(await screen.findByRole('checkbox', { name: 'Talabalar uchun yoqilgan' })).toBeEnabled();
     expect(screen.getByTestId('test-total')).toHaveTextContent('Savollar: 4');
   });
 
-  it('a module test that cannot draw says how to get it ready', async () => {
-    api.getCompleteness.mockResolvedValue(completeness([0], false, [4], 0));
+  it('an empty module test points to auto-create', async () => {
+    api.getCompleteness.mockResolvedValue(completeness([0], false, [0]));
     api.listPractices.mockResolvedValue([practice(1)]);
     renderAdmin(<TestSection owner={owner} />);
-    expect(await screen.findByText(/dars testlaridan tasodifiy savollar/)).toBeInTheDocument();
+    expect(await screen.findByText(/Avtomatik test yaratish/)).toBeInTheDocument();
   });
 
-  it('a new module practice can draw random questions ("N available")', async () => {
-    api.createPractice.mockResolvedValue({});
+  it('the new-practice form has no per-student random field any more', async () => {
     setup([1]);
     await userEvent.click(await screen.findByRole('button', { name: /Amaliyot qo'shish/ }));
-    const field = await screen.findByLabelText('Dars testlaridan tasodifiy savollar soni');
-    expect(screen.getByText(/0 ta mavjud/)).toBeInTheDocument();
-    await userEvent.clear(field);
-    await userEvent.type(field, '5');
-    await userEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
-    await waitFor(() =>
-      expect(api.createPractice).toHaveBeenCalledWith(
-        owner,
-        expect.objectContaining({ randomQuestionCount: 5 }),
-      ),
-    );
+    expect(await screen.findByLabelText('Amaliyot nomi')).toBeInTheDocument();
+    expect(screen.queryByText(/tasodifiy/)).toBeNull();
   });
 
   it('cannot be switched on without questions', async () => {
@@ -202,47 +197,105 @@ describe('TestSection', () => {
   });
 });
 
-describe('PracticeEditor (random questions of a module test)', () => {
+describe('PracticeEditor (auto-create test of a module test)', () => {
+  const modulePractice = (over: Partial<AdminPractice> = {}): AdminPractice => ({
+    ...practice(1),
+    lessonId: null,
+    moduleId: 'm1',
+    questionCount: 1,
+    linkedQuestionCount: 1,
+    poolAvailable: 12,
+    ...over,
+  });
+  const linked: AdminLinkedQuestion = {
+    questionId: 'lq1',
+    position: 1,
+    type: 'TRUE_FALSE',
+    prompt: 'Dars savoli',
+    points: 1,
+    lessonId: 'l7',
+    lessonTitle: '3-dars',
+    lessonPracticeId: 'lp7',
+  };
+
   beforeEach(() => {
     for (const f of Object.values(api)) f.mockReset();
-    api.listQuestions.mockResolvedValue([]);
+    api.listQuestions.mockResolvedValue([question(1)]);
+    api.listLinkedQuestions.mockResolvedValue([linked]);
   });
 
-  it('a module practice edits how many questions are drawn, with the pool size', async () => {
-    api.getPractice.mockResolvedValue({
-      ...practice(1),
-      lessonId: null,
-      moduleId: 'm1',
-      randomQuestionCount: 3,
-      poolSize: 12,
-    });
-    api.updatePractice.mockImplementation(async (_id: string, input: object) => ({
-      ...practice(1),
-      lessonId: null,
-      moduleId: 'm1',
-      poolSize: 12,
-      ...input,
-    }));
+  it('lists linked questions after the own ones, marked with their lesson', async () => {
+    api.getPractice.mockResolvedValue(modulePractice());
     renderAdmin(<PracticeEditor practiceId="p1" />);
-    const field = await screen.findByLabelText('Dars testlaridan tasodifiy savollar soni');
-    expect(field).toHaveValue(3);
-    expect(screen.getByText(/12 ta mavjud/)).toBeInTheDocument();
-    await userEvent.clear(field);
-    await userEvent.type(field, '8');
-    await userEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
-    await waitFor(() =>
-      expect(api.updatePractice).toHaveBeenCalledWith(
-        'p1',
-        expect.objectContaining({ randomQuestionCount: 8 }),
-      ),
+    const row = await screen.findByTestId('linked-question-row');
+    expect(row).toHaveTextContent('2-savol');
+    expect(row).toHaveTextContent('Dars: 3-dars');
+    expect(row).toHaveTextContent('Dars savoli');
+    expect(within(row).getByRole('link', { name: 'Darsda tahrirlash' })).toHaveAttribute(
+      'href',
+      '/admin/practices/lp7',
     );
+    expect(screen.getByTestId('questions-counter')).toHaveTextContent('Savollar: 2');
+    expect(api.listLinkedQuestions).toHaveBeenCalledWith('p1');
   });
 
-  it('a lesson practice has no such field', async () => {
-    api.getPractice.mockResolvedValue({ ...practice(1), randomQuestionCount: 0, poolSize: null });
+  it('auto-create picks N questions once and refreshes the list', async () => {
+    api.getPractice.mockResolvedValue(modulePractice());
+    api.autoCreateQuestions.mockResolvedValue({
+      added: 4,
+      practice: modulePractice({ linkedQuestionCount: 5, poolAvailable: 8 }),
+    });
+    renderAdmin(<PracticeEditor practiceId="p1" />);
+    const box = await screen.findByTestId('auto-create');
+    expect(box).toHaveTextContent('12 ta savol bor');
+    expect(box).toHaveTextContent('barcha talabalar uchun bir xil');
+    const field = within(box).getByLabelText('Nechta savol');
+    await userEvent.clear(field);
+    await userEvent.type(field, '4');
+    await userEvent.click(within(box).getByRole('button', { name: "Tanlab qo'shish" }));
+    await waitFor(() => expect(api.autoCreateQuestions).toHaveBeenCalledWith('p1', 4));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("4 ta savol qo'shildi"));
+    await waitFor(() => expect(api.listLinkedQuestions).toHaveBeenCalledTimes(2));
+  });
+
+  it('refuses more than are available', async () => {
+    api.getPractice.mockResolvedValue(modulePractice({ poolAvailable: 3 }));
+    renderAdmin(<PracticeEditor practiceId="p1" />);
+    const box = await screen.findByTestId('auto-create');
+    const field = within(box).getByLabelText('Nechta savol');
+    await userEvent.clear(field);
+    await userEvent.type(field, '9');
+    expect(within(box).getByRole('button', { name: "Tanlab qo'shish" })).toBeDisabled();
+  });
+
+  it('says so when nothing is left to pick', async () => {
+    api.getPractice.mockResolvedValue(modulePractice({ poolAvailable: 0 }));
+    renderAdmin(<PracticeEditor practiceId="p1" />);
+    expect(await screen.findByTestId('auto-create')).toHaveTextContent(
+      "qo'shiladigan savol qolmadi",
+    );
+    expect(screen.queryByRole('button', { name: "Tanlab qo'shish" })).toBeNull();
+  });
+
+  it('removes a linked question from the test only', async () => {
+    api.getPractice.mockResolvedValue(modulePractice());
+    api.unlinkQuestion.mockResolvedValue({ deleted: true, testDisabled: true });
+    renderAdmin(<PracticeEditor practiceId="p1" />);
+    const row = await screen.findByTestId('linked-question-row');
+    await userEvent.click(within(row).getByRole('button', { name: 'Testdan olib tashlash' }));
+    expect(await screen.findByText(/o'z darsida qoladi/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Tasdiqlash' }));
+    await waitFor(() => expect(api.unlinkQuestion).toHaveBeenCalledWith('p1', 'lq1'));
+    await waitFor(() => expect(toast.warning).toHaveBeenCalled());
+  });
+
+  it('a lesson practice has no auto-create and loads no linked questions', async () => {
+    api.getPractice.mockResolvedValue({ ...practice(1), poolAvailable: null });
     renderAdmin(<PracticeEditor practiceId="p1" />);
     expect(await screen.findByLabelText("O'tish bali (%)")).toBeInTheDocument();
-    expect(screen.queryByLabelText('Dars testlaridan tasodifiy savollar soni')).toBeNull();
+    expect(await screen.findByTestId('question-row')).toBeInTheDocument();
+    expect(screen.queryByTestId('auto-create')).toBeNull();
+    expect(api.listLinkedQuestions).not.toHaveBeenCalled();
   });
 });
 

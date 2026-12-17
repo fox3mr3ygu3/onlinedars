@@ -101,9 +101,9 @@ function practiceRow(id = 'p1', lessonId = 'L1', passScore = 50) {
     description: null,
     passScore,
     isRequired: true,
-    randomQuestionCount: 0,
     lesson: { isPublished: true, testEnabled: true, module: { courseId: 'c1' } },
     questions: [question],
+    linkedQuestions: [] as { question: typeof question }[],
   };
 }
 
@@ -621,21 +621,21 @@ describe('module test', () => {
     expect(res.course.percent).toBe(100);
   });
 
-  describe('random questions from the lesson tests', () => {
-    /** Lesson-test questions of the module; q1 (2+2) is the only correct-able one by id. */
-    const pool = ['la', 'lb', 'lc', 'ld', 'le'].map((id) => ({
+  describe('lesson-test questions linked in by "auto-create test"', () => {
+    /** Lesson-test questions of the module, linked into the module test. */
+    const linked = ['la', 'lb', 'lc'].map((id) => ({
       ...question,
       id,
       options: question.options.map((o) => ({ ...o, id: `${id}-${o.id}` })),
     }));
-    const modulePractice = (own: (typeof question)[], randomQuestionCount: number) => ({
+    const modulePractice = (own: (typeof question)[], links: (typeof question)[]) => ({
       ...practiceRow('mp1'),
       lessonId: null,
       moduleId: 'm1',
       lesson: null,
       module: { courseId: 'c1' },
-      randomQuestionCount,
       questions: own,
+      linkedQuestions: links.map((q) => ({ question: q })),
     });
     const created = () => {
       mock.practiceAttempt.create.mockImplementation(
@@ -645,83 +645,55 @@ describe('module test', () => {
 
     beforeEach(() => {
       mock.lessonProgress.findMany.mockResolvedValue([done('L1'), done('L2')]);
-      mock.question.findMany.mockResolvedValue(pool);
     });
 
-    it('a fully random test serves the draw and grades exactly that draw', async () => {
-      mock.practice.findUnique.mockResolvedValue(modulePractice([], 3));
-      const view = await progress.getPractice(USER, 'mp1');
-      const served = view.questions.map((q) => q.id);
-      expect(served).toHaveLength(3);
-      for (const id of served) expect(pool.map((q) => q.id)).toContain(id);
-      // Stable on reload.
-      expect((await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id)).toEqual(served);
-      expect(mock.question.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { practice: { lesson: { moduleId: 'm1', isPublished: true, testEnabled: true } } },
-        }),
-      );
+    it('serves own and linked questions, the same set on every try, and grades exactly them', async () => {
+      mock.practice.findUnique.mockResolvedValue(modulePractice([question], linked));
+      const sets = new Set<string>();
+      for (let tries = 0; tries < 4; tries++) {
+        mock.practiceAttempt.count.mockResolvedValue(tries);
+        const ids = (await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id);
+        sets.add([...ids].sort().join());
+      }
+      expect([...sets]).toEqual(['la,lb,lc,q1']);
+      // Only links to published lessons, in their order.
+      expect(mock.practice.findUnique.mock.calls[0]![0].select.linkedQuestions).toMatchObject({
+        where: { question: { practice: { lesson: { isPublished: true } } } },
+        orderBy: { position: 'asc' },
+      });
 
       created();
-      const notDrawn = pool.find((q) => !served.includes(q.id))!;
-      const res = await progress.submitPractice(USER, 'mp1', {
+      await progress.submitPractice(USER, 'mp1', {
         answers: [
-          ...served.map((id) => ({ questionId: id, selectedOptionIds: [`${id}-o1`] })),
-          // An answer to a question outside this try is ignored.
-          { questionId: notDrawn.id, selectedOptionIds: [`${notDrawn.id}-o1`] },
+          ...['q1', 'la', 'lb', 'lc'].map((id) => ({
+            questionId: id,
+            selectedOptionIds: [id === 'q1' ? 'o1' : `${id}-o1`],
+          })),
+          // An answer to a question that is not in the test is ignored.
+          { questionId: 'zz', selectedOptionIds: ['zz-o1'] },
         ],
       });
       const data = mock.practiceAttempt.create.mock.calls[0]![0].data;
-      expect(data.answers.create.map((a: { questionId: string }) => a.questionId).sort()).toEqual(
-        [...served].sort(),
-      );
-      expect(data).toMatchObject({ score: 3, maxScore: 3, totalCount: 3, passed: true });
-      expect(res.questions.map((q) => q.questionId).sort()).toEqual([...served].sort());
+      expect(data.answers.create.map((a: { questionId: string }) => a.questionId).sort()).toEqual([
+        'la',
+        'lb',
+        'lc',
+        'q1',
+      ]);
+      expect(data).toMatchObject({ score: 4, maxScore: 4, totalCount: 4, passed: true });
     });
 
-    it('own questions are always in the test, next to the drawn ones', async () => {
-      mock.practice.findUnique.mockResolvedValue(modulePractice([question], 2));
-      const ids = (await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id);
-      expect(ids).toHaveLength(3);
-      expect(ids).toContain('q1');
+    it('a test of linked questions only works', async () => {
+      mock.practice.findUnique.mockResolvedValue(modulePractice([], linked));
+      expect((await progress.getPractice(USER, 'mp1')).questions).toHaveLength(3);
     });
 
-    it('a new try draws again', async () => {
-      mock.practice.findUnique.mockResolvedValue(modulePractice([], 2));
-      const draws = new Set<string>();
-      for (let tries = 0; tries < 6; tries++) {
-        mock.practiceAttempt.count.mockResolvedValue(tries);
-        const ids = (await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id);
-        draws.add([...ids].sort().join());
-      }
-      expect(draws.size).toBeGreaterThan(1);
-    });
-
-    it('grading uses the try counted inside the submission lock', async () => {
-      mock.practice.findUnique.mockResolvedValue(modulePractice([], 2));
-      mock.practiceAttempt.count.mockResolvedValue(4);
-      const served = (await progress.getPractice(USER, 'mp1')).questions.map((q) => q.id);
-      created();
-      await progress.submitPractice(USER, 'mp1', { answers: [] });
-      expect(mock.$executeRaw).toHaveBeenCalled();
-      const graded = mock.practiceAttempt.create.mock.calls[0]![0].data.answers.create.map(
-        (a: { questionId: string }) => a.questionId,
-      );
-      expect(graded.sort()).toEqual([...served].sort());
-    });
-
-    it('never asks for more than the pool has', async () => {
-      mock.practice.findUnique.mockResolvedValue(modulePractice([], 50));
-      expect((await progress.getPractice(USER, 'mp1')).questions).toHaveLength(pool.length);
-    });
-
-    it('404 when there is nothing to ask: no own questions and an empty pool', async () => {
-      mock.question.findMany.mockResolvedValue([]);
-      mock.practice.findUnique.mockResolvedValue(modulePractice([], 3));
+    it('404 when there is nothing to ask', async () => {
+      mock.practice.findUnique.mockResolvedValue(modulePractice([], []));
       await expectCode(progress.getPractice(USER, 'mp1'), ErrorCode.NOT_FOUND, 404);
     });
 
-    it('the test overview counts own plus drawn questions', async () => {
+    it('the test overview counts own plus linked questions', async () => {
       mock.practice.findMany.mockResolvedValue([
         {
           id: 'mp1',
@@ -730,11 +702,9 @@ describe('module test', () => {
           position: 1,
           isRequired: true,
           passScore: 50,
-          randomQuestionCount: 10,
-          _count: { questions: 2 },
+          _count: { questions: 2, linkedQuestions: 4 },
         },
       ]);
-      mock.question.count.mockResolvedValue(4);
       const view = await progress.getModuleTest(USER, 'm1');
       expect(view.practices[0]).toMatchObject({ questionCount: 6 });
     });
