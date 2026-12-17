@@ -10,7 +10,9 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
-Migration `0015_exam_lesson_questions_random_pick` (two new columns with defaults; existing exams keep their behaviour; safe to roll back).
+## [1.11.0] - 2026-12-17
+
+Migration `0015_exam_lesson_questions_random_pick` runs by itself after the backup (two new columns with defaults; existing exams keep their behaviour; safe to roll back). No new settings. **After the deploy:** on the GDP course's final exam page, tick "Dars testlari savollarini ham qo'shish" and press "Saqlash" (its own question list is empty).
 
 ### Added
 
