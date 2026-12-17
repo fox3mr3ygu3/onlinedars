@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-17 — coordinator — chore/release-v1.10.0
+
+- Done: changelog for v1.10.0 (module test random questions #69, certificate without signature and
+  stamp + regenerate button #70; both merged). The user asked for the release.
+- Deploy: migration `0014_module_test_random_pool` (new column with default 0, CHECK, replaced
+  `enforce_test_complete`) runs by itself after the backup. No new env.
+- After the production deploy: an admin presses "Berilgan sertifikatlarni yangilash" on Admin →
+  Certificates once, so issued certificates are made again without the signature and stamp.
+- Next: merge after green CI, tag `v1.10.0` (needs the user's yes), the user approves `production`.
+- Blockers / questions: none.
+
 ## 2026-12-17 — coordinator — fix/certificate-no-sign-stamp
 
 - Done: removed the director's signature and stamp from certificates. They were drawn into the
