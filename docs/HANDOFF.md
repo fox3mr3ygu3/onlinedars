@@ -9,6 +9,17 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-21 — coordinator — release v1.13.0
+
+- Done: changelog for v1.13.0 (#78 certificate templates: own text gets a new draggable box,
+  optional serial number № 00001).
+- Deploy: migration `0017_certificate_serial_number` runs by itself after the backup and numbers
+  the certificates already issued by issue date.
+- After the production deploy: to print the number, switch "Tartib raqami" on in the template,
+  then "Berilgan sertifikatlarni yangilash" for certificates already issued.
+- Next: merge, tag `v1.13.0`, the user approves `production`.
+- Blockers / questions: were № 00001–00011 already given out on paper? The platform counts from 1.
+
 ## 2026-12-21 — coordinator — feat/certificate-text-box-serial
 
 - Done: in the certificate template editor "add your own text" creates a new box on a free place
