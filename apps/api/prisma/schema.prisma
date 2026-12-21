@@ -635,7 +635,7 @@ model CertificateTemplate {
 model Certificate {
   id             String    @id @default(cuid())
   publicId       String    @unique
-  /// 1, 2, 3 … over all certificates, printed as №0001. The database counts; a number is never used twice.
+  /// 1, 2, 3 … over all certificates, printed as № 00001. The database counts; a number is never used twice.
   serialNumber   Int       @unique @default(autoincrement())
   userId         String
   courseId       String

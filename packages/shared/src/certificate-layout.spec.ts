@@ -23,12 +23,12 @@ const errorsOf = (value: unknown) =>
   certificateLayoutSchema.safeParse(value).error?.issues.map((i) => i.message) ?? [];
 
 describe('certificate serial number', () => {
-  it('has at least four digits', () => {
-    expect([1, 42, 9999, 12345].map(formatCertificateSerial)).toEqual([
-      '№0001',
-      '№0042',
-      '№9999',
-      '№12345',
+  it('has at least five digits', () => {
+    expect([1, 42, 12345, 123456].map(formatCertificateSerial)).toEqual([
+      '№ 00001',
+      '№ 00042',
+      '№ 12345',
+      '№ 123456',
     ]);
   });
   it('is an optional field, filled in for every certificate', () => {

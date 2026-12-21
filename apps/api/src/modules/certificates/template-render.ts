@@ -11,7 +11,7 @@ export interface CertificateTemplateData {
   hours: string;
   /** The unique code of the check page, e.g. "OD-7K2M-Q9XD-4HPT". */
   certificateId: string;
-  /** Counted up over all certificates, e.g. "№0001". */
+  /** Counted up over all certificates, e.g. "№ 00001". */
   serialNumber: string;
   verifyUrl: string;
   /** QR code of verifyUrl as an image data URI: <img src="{{qrCode}}">. */
@@ -69,5 +69,5 @@ export const SAMPLE_TEMPLATE_DATA: Omit<
   startDate: '01.01.2026',
   hours: '72',
   certificateId: 'OD-0000-0000-0000',
-  serialNumber: '№0001',
+  serialNumber: '№ 00001',
 };

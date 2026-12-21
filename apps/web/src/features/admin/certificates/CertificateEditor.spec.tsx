@@ -277,7 +277,7 @@ describe('certificate editor', () => {
     expect(row('serialNumber').queryByRole('textbox')).toBeNull();
     // It comes with a box of its own, ready to be dragged.
     expect(row('serialNumber').getByText('Joylashgan')).toBeInTheDocument();
-    expect(canvas).toHaveTextContent('№0001');
+    expect(canvas).toHaveTextContent('№ 00001');
     await save();
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
     expect(api.update.mock.calls[0]![1].layout.fields.at(-1)).toMatchObject({

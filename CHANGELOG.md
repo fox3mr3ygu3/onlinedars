@@ -14,7 +14,7 @@ Migration `0017_certificate_serial_number` runs by itself after the backup (a ne
 
 ### Added
 
-- Certificate template: a new optional field **"Tartib raqami (№0001)"** (serial number). Every new certificate gets the next number, counted over all courses. The random certificate number and the QR code stay: they are what the check page uses.
+- Certificate template: a new optional field **"Tartib raqami (№ 00001)"** (serial number). Every new certificate gets the next number, counted over all courses. The random certificate number and the QR code stay: they are what the check page uses.
 
 ### Changed
 

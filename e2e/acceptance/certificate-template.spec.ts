@@ -119,7 +119,7 @@ test.describe('certificate template from a PDF @fullstack', () => {
     // The serial number brings its own box too.
     await row('serialNumber').getByRole('switch').check();
     await expect(row('serialNumber')).toContainText('Joylashgan');
-    await expect(page.locator('[data-field="serialNumber"]')).toContainText('№0001');
+    await expect(page.locator('[data-field="serialNumber"]')).toContainText('№ 00001');
 
     // Not everything required is placed: nothing is saved.
     await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();

@@ -848,7 +848,7 @@
           "issueDate": "Issue date",
           "hours": "Hours",
           "certificateId": "Certificate number",
-          "serialNumber": "Serial number (№0001)",
+          "serialNumber": "Serial number (№ 00001)",
           "qrCode": "QR code"
         },
         "courses": "Courses that use it",

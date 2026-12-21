@@ -848,7 +848,7 @@
           "issueDate": "Berilgan sana",
           "hours": "Soatlar soni",
           "certificateId": "Sertifikat raqami",
-          "serialNumber": "Tartib raqami (№0001)",
+          "serialNumber": "Tartib raqami (№ 00001)",
           "qrCode": "QR kod"
         },
         "courses": "Qaysi kurslar uchun",

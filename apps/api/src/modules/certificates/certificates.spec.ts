@@ -347,7 +347,7 @@ describe('CertificatePdfService', () => {
     mock.course.findUnique.mockResolvedValue({
       certificateTemplate: { html: '{{serialNumber}} {{certificateId}}', backgroundImageUrl: null },
     });
-    expect(await pdf.buildHtml('cert1')).toBe('№0007 OD-7K2M-Q9XD-4HPT');
+    expect(await pdf.buildHtml('cert1')).toBe('№ 00007 OD-7K2M-Q9XD-4HPT');
   });
 
   it('falls back to the built-in Sino template with every field filled', async () => {
