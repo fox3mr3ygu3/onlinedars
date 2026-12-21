@@ -9,7 +9,10 @@ export interface CertificateTemplateData {
   startDate: string;
   /** Course length in whole hours, e.g. "72". */
   hours: string;
+  /** The unique code of the check page, e.g. "OD-7K2M-Q9XD-4HPT". */
   certificateId: string;
+  /** Counted up over all certificates, e.g. "№0001". */
+  serialNumber: string;
   verifyUrl: string;
   /** QR code of verifyUrl as an image data URI: <img src="{{qrCode}}">. */
   qrCode: string;
@@ -26,7 +29,7 @@ export function escapeHtml(value: string): string {
 }
 
 const PLACEHOLDER_RE =
-  /\{\{\s*(fullName|courseTitle|issuedAt|issueDate|startDate|hours|certificateId|verifyUrl|qrCode|backgroundImageUrl)\s*\}\}/g;
+  /\{\{\s*(fullName|courseTitle|issuedAt|issueDate|startDate|hours|certificateId|serialNumber|verifyUrl|qrCode|backgroundImageUrl)\s*\}\}/g;
 
 /** Template names that differ from the data field (the admin editor offers {{issueDate}}). */
 const ALIASES: Record<string, keyof CertificateTemplateData> = { issueDate: 'issuedAt' };
@@ -66,4 +69,5 @@ export const SAMPLE_TEMPLATE_DATA: Omit<
   startDate: '01.01.2026',
   hours: '72',
   certificateId: 'OD-0000-0000-0000',
+  serialNumber: '№0001',
 };

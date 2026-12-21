@@ -17,12 +17,16 @@ export const CERTIFICATE_FIELD_KEYS = [
   'issueDate',
   'hours',
   'certificateId',
+  'serialNumber',
   'qrCode',
 ] as const;
 export type CertificateFieldKey = (typeof CERTIFICATE_FIELD_KEYS)[number];
 
 /** Always printed: whose certificate it is, and what makes it unique and checkable. */
 export const CERTIFICATE_REQUIRED_FIELDS = ['fullName', 'certificateId', 'qrCode'] as const;
+
+/** The certificate's place in the platform's register, as printed: №0001, №0002 … */
+export const formatCertificateSerial = (n: number): string => `№${String(n).padStart(4, '0')}`;
 
 /** A text the admin types once; it prints the same on every certificate of the template. */
 export const CERTIFICATE_OWN_TEXT = 'text';

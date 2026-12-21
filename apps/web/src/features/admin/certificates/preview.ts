@@ -11,6 +11,7 @@ export const CERTIFICATE_PLACEHOLDERS = [
   'issueDate',
   'hours',
   'certificateId',
+  'serialNumber',
   'verifyUrl',
   'qrCode',
   'backgroundImageUrl',

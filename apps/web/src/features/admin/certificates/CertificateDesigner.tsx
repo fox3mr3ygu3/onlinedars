@@ -30,7 +30,7 @@ import {
   putField,
   unfinishedRows,
 } from './design';
-import { boxOf, fieldFromArea, fieldFromText, overlaps } from './field-box';
+import { boxOf, fieldFromArea, fieldFromText, newBox, overlaps } from './field-box';
 import { FieldRows, type RowState } from './FieldRows';
 import { isTaken, mergePieces, removedGlyphs, type TextPiece } from './pdf-pieces';
 import type { PreviewData } from './preview';
@@ -150,6 +150,10 @@ export function CertificateDesigner({
     preview.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
 
+  /** On an empty place, ready to be dragged; no text of the design is used up. */
+  const freeBox = (base: Parameters<typeof newBox>[0]) =>
+    newBox(base, [...fields.map(boxOf), ...freePieces.map((p) => p.box)], page);
+
   const toggle = (row: FieldRow, on: boolean) => {
     setChoosing(null);
     if (!on) {
@@ -165,7 +169,10 @@ export function CertificateDesigner({
     }
     const before = switchedOff.current.get(row.id);
     const canReturn = before && !isTaken({ from: before.from ?? [] }, removed);
-    onDesign((d) => (canReturn ? putField(d, before) : { ...d, on: [...d.on, row.id] }));
+    if (canReturn) onDesign((d) => putField(d, before));
+    // Designs seldom have a place for it, so it comes with a box of its own.
+    else if (row.key === 'serialNumber') onDesign((d) => putField(d, freeBox({ key: row.key })));
+    else onDesign((d) => ({ ...d, on: [...d.on, row.id] }));
     setSelected(row.id);
   };
 
@@ -173,9 +180,11 @@ export function CertificateDesigner({
     let n = 1;
     while (design.ownTexts.some((o) => o.id === `t${n}`)) n++;
     const id = `t${n}`;
-    onDesign((d) => ({ ...d, ownTexts: [...d.ownTexts, { id, text: '' }] }));
-    setSelected(certificateFieldId({ key: CERTIFICATE_OWN_TEXT, id }));
+    const box = freeBox({ key: CERTIFICATE_OWN_TEXT, id, text: '' });
+    onDesign((d) => putField({ ...d, ownTexts: [...d.ownTexts, { id, text: '' }] }, box));
+    setSelected(certificateFieldId(box));
     setChoosing(null);
+    setLoose(null);
   };
 
   const readFile = async (file: File) => {
@@ -239,6 +248,7 @@ export function CertificateDesigner({
   };
   const sampleOf = (row: FieldRow) => {
     if (row.key === CERTIFICATE_OWN_TEXT) return '';
+    if (row.key === 'serialNumber') return sample.serialNumber;
     if (isMadeByPlatform(row.key)) return sample.certificateId;
     return samples[row.id] ?? sample[row.key];
   };

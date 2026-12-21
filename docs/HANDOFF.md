@@ -9,6 +9,16 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-21 — coordinator — feat/certificate-text-box-serial
+
+- Done: in the certificate template editor "add your own text" creates a new box on a free place
+  (`newBox` in `field-box.ts`), focused for typing and draggable. New optional field `serialNumber`
+  (№0001): `Certificate.serialNumber`, counted by a Postgres sequence over all certificates
+  (migration 0017, older certificates numbered by issue date).
+- Next: PR, merge when green, release.
+- Blockers / questions: is one count for the whole platform right, or should each course start
+  from №0001? Built as one count.
+
 ## 2026-12-18 — coordinator — release v1.12.0
 
 - Done: changelog for v1.12.0 (#75 "auto-create test" for module tests: N random lesson-test

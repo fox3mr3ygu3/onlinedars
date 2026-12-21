@@ -20,6 +20,7 @@ import {
   fieldFromArea,
   fieldFromText,
   moveField,
+  newBox,
   overlaps,
   resizeField,
 } from './field-box';
@@ -55,6 +56,37 @@ function piece(text: string, x: number, baseline: number, size = 14, step = 0): 
   });
   return base;
 }
+
+describe('newBox', () => {
+  const own = (id: string) => ({ key: 'text' as const, id, text: '' });
+
+  it('stands in the middle of an empty page', () => {
+    const box = newBox(own('t1'), [], A4);
+    expect(box).toMatchObject({ key: 'text', id: 't1', text: '' });
+    expect(box.x + box.width / 2).toBeCloseTo(148.5, 0);
+    expect(box.y + box.height! / 2).toBeCloseTo(105, 0);
+    expect(box.from).toBeUndefined();
+  });
+
+  it('goes to a free place, also next to the boxes added before', () => {
+    const taken = [{ x: 40, y: 80, width: 220, height: 50 }];
+    for (let n = 1; n <= 5; n++) {
+      const box = boxOf(newBox(own(`t${n}`), taken, A4));
+      expect(taken.some((t) => overlaps(t, box))).toBe(false);
+      expect(box.x + box.width).toBeLessThanOrEqual(A4.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(A4.height);
+      taken.push(box);
+    }
+  });
+
+  it('stays on the page when nothing is free', () => {
+    const page = { width: 90, height: 55 };
+    const box = boxOf(newBox(own('t1'), [{ x: 0, y: 0, ...page }], page));
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.height);
+  });
+});
+
 const centred = (text: string, baseline: number, size = 14, step = 0) =>
   piece(text, 148.5 - (text.length * size * 0.18) / 2, baseline, size, step);
 
@@ -199,7 +231,7 @@ describe('what is saved', () => {
     };
     const design = newDesign(layout);
     expect(layoutToSave(design)).toEqual(layout);
-    expect(designRows(design)).toHaveLength(7);
+    expect(designRows(design)).toHaveLength(8);
     expect(design.on).not.toContain('hours');
   });
 

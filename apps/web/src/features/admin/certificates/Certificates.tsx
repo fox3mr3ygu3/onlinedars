@@ -1,6 +1,10 @@
 'use client';
 
-import { certificateTemplateInputSchema, certificateVerifyPath } from '@onlinedars/shared';
+import {
+  certificateTemplateInputSchema,
+  certificateVerifyPath,
+  formatCertificateSerial,
+} from '@onlinedars/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
@@ -167,6 +171,7 @@ function TemplateForm({ template }: { template?: AdminCertificateTemplate }) {
       issueDate: formatDate(new Date().toISOString()),
       hours: '72',
       certificateId: t('certificates.sample.certificateId'),
+      serialNumber: formatCertificateSerial(1),
       verifyUrl: certificateVerifyPath(t('certificates.sample.certificateId')),
       qrCode: SAMPLE_QR_CODE,
       backgroundImageUrl: bg || defaultBg,

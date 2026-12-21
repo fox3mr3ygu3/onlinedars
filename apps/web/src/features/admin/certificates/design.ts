@@ -29,8 +29,9 @@ export interface CertificateDesign {
 export const isRequiredField = (key: string) =>
   (CERTIFICATE_REQUIRED_FIELDS as readonly string[]).includes(key);
 
-/** The platform makes the number and the QR code; the admin can't type anything for them. */
-export const isMadeByPlatform = (key: string) => key === 'certificateId' || key === 'qrCode';
+/** The platform makes the numbers and the QR code; the admin can't type anything for them. */
+export const isMadeByPlatform = (key: string) =>
+  key === 'certificateId' || key === 'serialNumber' || key === 'qrCode';
 
 export function newDesign(layout: CertificateLayout | null | undefined): CertificateDesign {
   if (!layout) {

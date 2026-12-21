@@ -618,7 +618,7 @@ model ExamAttempt {
 model CertificateTemplate {
   id                 String   @id @default(cuid())
   name               String
-  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
+  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{serialNumber}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
   html               String
   /// Positions of the fields on an uploaded PDF (CertificateLayout in packages/shared); `html` is built from it. Null: hand-written HTML.
   layout             Json?
@@ -635,6 +635,8 @@ model CertificateTemplate {
 model Certificate {
   id             String    @id @default(cuid())
   publicId       String    @unique
+  /// 1, 2, 3 … over all certificates, printed as №0001. The database counts; a number is never used twice.
+  serialNumber   Int       @unique @default(autoincrement())
   userId         String
   courseId       String
   examAttemptId  String?   @unique

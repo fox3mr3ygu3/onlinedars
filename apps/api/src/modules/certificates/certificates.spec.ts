@@ -89,6 +89,7 @@ describe('template rendering', () => {
       startDate: '',
       hours: '',
       certificateId: '',
+      serialNumber: '',
       verifyUrl: '',
       qrCode: '',
       backgroundImageUrl: '',
@@ -103,6 +104,7 @@ describe('template rendering', () => {
       startDate: '03.08.2026',
       hours: '72',
       certificateId: '',
+      serialNumber: '',
       verifyUrl: '',
       qrCode: '',
       backgroundImageUrl: '',
@@ -307,6 +309,7 @@ describe('CertificatePdfService', () => {
   const cert = {
     id: 'cert1',
     publicId: 'OD-7K2M-Q9XD-4HPT',
+    serialNumber: 7,
     fullName: 'Ali <Valiyev>',
     courseTitle: 'Kurs',
     issuedAt: new Date('2026-11-23T05:00:00Z'),
@@ -338,6 +341,13 @@ describe('CertificatePdfService', () => {
     );
     expect(storage.objects.get(key)?.contentType).toBe('application/pdf');
     expect(mock.certificate.update.mock.calls[0]![0].data).toMatchObject({ pdfKey: key });
+  });
+
+  it('prints the serial number next to the unique code', async () => {
+    mock.course.findUnique.mockResolvedValue({
+      certificateTemplate: { html: '{{serialNumber}} {{certificateId}}', backgroundImageUrl: null },
+    });
+    expect(await pdf.buildHtml('cert1')).toBe('№0007 OD-7K2M-Q9XD-4HPT');
   });
 
   it('falls back to the built-in Sino template with every field filled', async () => {
