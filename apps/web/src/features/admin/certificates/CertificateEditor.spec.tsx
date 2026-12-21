@@ -241,6 +241,50 @@ describe('certificate editor', () => {
     expect(content.uploadFile).toHaveBeenCalledTimes(1);
   });
 
+  it('own text gets a new box that can be moved, and takes no text of the design', async () => {
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    const canvas = await screen.findByTestId('certificate-canvas');
+    const add = screen.getByRole('button', { name: "O'z matningizni qo'shish" });
+    await userEvent.click(add);
+    expect(row('text-t1').getByText('Joylashgan')).toBeInTheDocument();
+    // The new box can be typed into right away.
+    expect(row('text-t1').getByLabelText("O'z matningiz")).toHaveFocus();
+    await userEvent.keyboard('Toshkent');
+    const box = canvas.querySelector('[data-field="text-t1"]')!;
+    expect(box).toHaveTextContent('Toshkent');
+    fireEvent.pointerDown(box, { clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(box);
+    fireEvent.keyDown(box, { key: 'ArrowDown', shiftKey: true });
+    await userEvent.click(add);
+    await userEvent.keyboard('Direktor');
+    await save();
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    const saved = api.update.mock.calls[0]![1].layout.fields.slice(-2);
+    expect(saved).toMatchObject([
+      { key: 'text', id: 't1', text: 'Toshkent' },
+      { key: 'text', id: 't2', text: 'Direktor' },
+    ]);
+    expect(saved[0].from).toBeUndefined();
+    expect([saved[0].x, saved[0].y]).not.toEqual([saved[1].x, saved[1].y]);
+  });
+
+  it('the serial number is optional, and made by the platform', async () => {
+    renderWithProviders(<CertificateTemplateEditor templateId="t1" />);
+    const canvas = await screen.findByTestId('certificate-canvas');
+    expect(row('serialNumber').getByRole('switch')).not.toBeChecked();
+    await userEvent.click(row('serialNumber').getByRole('switch'));
+    expect(row('serialNumber').getByText(/navbatdagi raqamni oladi/)).toBeInTheDocument();
+    expect(row('serialNumber').queryByRole('textbox')).toBeNull();
+    // It comes with a box of its own, ready to be dragged.
+    expect(row('serialNumber').getByText('Joylashgan')).toBeInTheDocument();
+    expect(canvas).toHaveTextContent('№ 00001');
+    await save();
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    expect(api.update.mock.calls[0]![1].layout.fields.at(-1)).toMatchObject({
+      key: 'serialNumber',
+    });
+  });
+
   it('says so when the saved PDF can not be opened again', async () => {
     api.get.mockResolvedValue({ ...template, layout: { ...template.layout, pdfUrl: PDF } });
     renderWithProviders(<CertificateTemplateEditor templateId="t1" />);

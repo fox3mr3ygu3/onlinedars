@@ -440,6 +440,9 @@ describe.skipIf(!hasDb)('learning e2e', () => {
     expect(qr(second)).not.toBe(qr(first));
     const rows = await prisma.certificate.findMany({ where: { courseId, templateId } });
     expect(new Set(rows.map((r) => r.publicId)).size).toBe(2);
+    // The database counts the serial numbers up.
+    const serial = (id: string) => rows.find((r) => r.publicId === id)!.serialNumber;
+    expect(serial(other.publicId)).toBeGreaterThan(serial(publicId));
     // The next tests need this student without a certificate.
     await prisma.certificate.delete({ where: { id: other.id } });
   });

@@ -9,6 +9,7 @@ import {
   type CertificateLayout,
   certificateLayoutSchema,
   defaultCertificateFields,
+  formatCertificateSerial,
 } from './certificate-layout';
 import { certificateTemplateInputSchema } from './schemas';
 
@@ -20,6 +21,29 @@ const layout = (change: (f: CertificateField[]) => CertificateField[] = (f) => f
 });
 const errorsOf = (value: unknown) =>
   certificateLayoutSchema.safeParse(value).error?.issues.map((i) => i.message) ?? [];
+
+describe('certificate serial number', () => {
+  it('has at least five digits', () => {
+    expect([1, 42, 12345, 123456].map(formatCertificateSerial)).toEqual([
+      '№ 00001',
+      '№ 00042',
+      '№ 12345',
+      '№ 123456',
+    ]);
+  });
+  it('is an optional field, filled in for every certificate', () => {
+    const plain = layout();
+    const [name] = plain.fields;
+    const parsed = certificateLayoutSchema.parse({
+      ...plain,
+      fields: [...plain.fields, { ...name!, key: 'serialNumber', height: 10 }],
+    });
+    expect(buildCertificateHtml(parsed)).toContain('{{serialNumber}}');
+    expect(buildCertificateHtml(certificateLayoutSchema.parse(plain))).not.toContain(
+      'serialNumber',
+    );
+  });
+});
 
 describe('certificate layout', () => {
   it.each([

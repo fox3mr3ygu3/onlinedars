@@ -253,6 +253,36 @@ export function fieldFromArea(
   return { ...rest, ...base, ...box, fontSize };
 }
 
+/**
+ * A new box that replaces no text of the design, in the free place closest to the middle.
+ * On a full page it goes where it covers the fewest others.
+ */
+export function newBox(
+  base: Pick<CertificateField, 'key' | 'id' | 'text'>,
+  taken: Box[],
+  page: Page,
+): CertificateField {
+  const middle = { x: page.width / 2, y: page.height / 2, width: 0, height: 0 };
+  const field = fieldFromArea(base, middle, undefined, page);
+  const box = boxOf(field);
+  const steps = (length: number, size: number) => {
+    const from = length * MARGIN;
+    const room = length - from * 2 - size;
+    return Array.from({ length: 25 }, (_, i) => from + (room * i) / 24);
+  };
+  let best = { covered: Infinity, away: Infinity, x: box.x, y: box.y };
+  for (const x of steps(page.width, box.width)) {
+    for (const y of steps(page.height, box.height)) {
+      const covered = taken.filter((t) => overlaps({ ...box, x, y }, t)).length;
+      const away = Math.hypot(x - box.x, y - box.y);
+      if (covered < best.covered || (covered === best.covered && away < best.away)) {
+        best = { covered, away, x, y };
+      }
+    }
+  }
+  return moveField(field, best.x, best.y, page, true);
+}
+
 /** Keeps a moved field on the page; it jumps onto the middle of the page when close to it. */
 export function moveField(
   field: CertificateField,

@@ -41,7 +41,10 @@ function ink(page: Page, text: string): Promise<number> {
     async ({ box, size }) => {
       const el = document.querySelector('[data-testid=certificate-canvas]')!;
       const src = /url\("(.*)"\)/.exec(getComputedStyle(el).backgroundImage)![1]!;
-      const bitmap = await createImageBitmap(await (await fetch(src)).blob());
+      // The picture was just replaced by a newer one: -1 matches nothing, so a poll asks again.
+      const file = await fetch(src).catch(() => null);
+      if (!file) return -1;
+      const bitmap = await createImageBitmap(await file.blob());
       const canvas = document.createElement('canvas');
       canvas.width = bitmap.width;
       canvas.height = bitmap.height;
@@ -95,12 +98,28 @@ test.describe('certificate template from a PDF @fullstack', () => {
     // Connected by a click on the text.
     await choose('courseTitle');
     await text('Kurs nomi').click();
+    // A new own text has its own box: it is typed and dragged, and no text of the design is used.
     await page.getByRole('button', { name: "O'z matningizni qo'shish" }).click();
+    await expect(row('text-t1')).toContainText('Joylashgan');
+    await expect(text('A. Karimov')).toBeVisible();
+    const box = page.locator('[data-field="text-t1"]');
+    const from = (await box.boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 20, from.y + from.height / 2 - 30, { steps: 4 });
+    await page.mouse.up();
+    expect((await box.boundingBox())!.y).toBeLessThan(from.y - 20);
+    // It can still take the place of a text instead.
     await choose('text-t1');
     await text('A. Karimov').click();
     await expect(row('text-t1').getByLabel("O'z matningiz", { exact: true })).toHaveValue(
       'A. Karimov',
     );
+
+    // The serial number brings its own box too.
+    await row('serialNumber').getByRole('switch').check();
+    await expect(row('serialNumber')).toContainText('Joylashgan');
+    await expect(page.locator('[data-field="serialNumber"]')).toContainText('№ 00001');
 
     // Not everything required is placed: nothing is saved.
     await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
@@ -152,6 +171,7 @@ test.describe('certificate template from a PDF @fullstack', () => {
       'fullName',
       'issueDate',
       'qrCode',
+      'serialNumber',
       'text',
     ]);
     expect(saved.html).toContain('{{fullName}}');

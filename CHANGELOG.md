@@ -10,6 +10,16 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+Migration `0017_certificate_serial_number` runs by itself after the backup (a new column filled by the database; certificates already issued are numbered in the order of issue; safe to roll back). No new settings.
+
+### Added
+
+- Certificate template: a new optional field **"Tartib raqami (№ 00001)"** (serial number). Every new certificate gets the next number, counted over all courses. The random certificate number and the QR code stay: they are what the check page uses.
+
+### Changed
+
+- Certificate template: "O'z matningizni qo'shish" (add your own text) now puts a new box on an empty place of the certificate, ready to be typed into and dragged. Before, a text of the design had to be chosen for it.
+
 ## [1.12.0] - 2026-12-18
 
 Migration `0016_module_test_linked_questions` runs by itself after the backup (a new table; module-test practices that drew random questions per student get that many fixed ones; safe to roll back). No new settings.

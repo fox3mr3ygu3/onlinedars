@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { certificateVerifyPath } from '@onlinedars/shared';
+import { certificateVerifyPath, formatCertificateSerial } from '@onlinedars/shared';
 import { AppConfig } from '../../config/app-config';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -65,6 +65,7 @@ export class CertificatePdfService {
       where: { id: certificateId },
       select: {
         publicId: true,
+        serialNumber: true,
         fullName: true,
         courseTitle: true,
         issuedAt: true,
@@ -97,6 +98,7 @@ export class CertificatePdfService {
       startDate: formatIssueDate(enrollment?.enrolledAt ?? cert.issuedAt),
       hours: courseHours(lessonMinutes),
       certificateId: cert.publicId,
+      serialNumber: formatCertificateSerial(cert.serialNumber),
       verifyUrl,
       qrCode: qrCodeDataUri(verifyUrl),
       // A template without its own background is printed on the academy's certificate image.

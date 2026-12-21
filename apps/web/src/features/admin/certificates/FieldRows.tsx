@@ -8,6 +8,7 @@ import {
 } from '@onlinedars/shared';
 import { Check, Crosshair, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -61,9 +62,16 @@ export function FieldRows({
 }) {
   const t = useTranslations('admin.certificates.design');
   const ownCount = rows.filter((r) => r.row.key === CERTIFICATE_OWN_TEXT).length;
+  const list = useRef<HTMLUListElement>(null);
+  const isAdding = useRef(false);
+  useEffect(() => {
+    // A new text box is the last row: its text can be typed right away.
+    if (isAdding.current) list.current?.querySelector<HTMLElement>('li:last-child input')?.focus();
+    isAdding.current = false;
+  }, [ownCount]);
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <ul className="grid gap-3">
+      <ul ref={list} className="grid gap-3">
         {rows.map((r) => {
           const { row, name, isOn, field } = r;
           const isOwn = row.key === CERTIFICATE_OWN_TEXT;
@@ -162,7 +170,11 @@ export function FieldRows({
                 <div className="mt-3 grid gap-3">
                   {isMadeByPlatform(row.key) ? (
                     <p className="text-muted-foreground text-sm">
-                      {row.key === 'qrCode' ? t('qrMade') : t('numberMade', { example: r.sample })}
+                      {row.key === 'qrCode'
+                        ? t('qrMade')
+                        : t(row.key === 'serialNumber' ? 'serialMade' : 'numberMade', {
+                            example: r.sample,
+                          })}
                     </p>
                   ) : isOwn ? (
                     <Field label={t('ownText')} hint={t('ownTextHint')}>
@@ -217,7 +229,10 @@ export function FieldRows({
           type="button"
           variant="outline"
           disabled={!canPlace || ownCount >= CERTIFICATE_OWN_TEXT_MAX}
-          onClick={onAddOwnText}
+          onClick={() => {
+            isAdding.current = true;
+            onAddOwnText();
+          }}
         >
           <Plus aria-hidden />
           {t('addOwnText')}
