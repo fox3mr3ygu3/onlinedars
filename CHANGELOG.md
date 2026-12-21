@@ -10,6 +10,8 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-21
+
 Migration `0017_certificate_serial_number` runs by itself after the backup (a new column filled by the database; certificates already issued are numbered in the order of issue; safe to roll back). No new settings.
 
 ### Added
