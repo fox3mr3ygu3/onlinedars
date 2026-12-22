@@ -174,7 +174,9 @@ export interface AdminCourseListItem {
   moduleCount: number;
   lessonCount: number;
   publishedLessonCount: number;
+  /** Everyone who ever had access, revoked included. */
   enrollmentCount: number;
+  certificateCount: number;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;

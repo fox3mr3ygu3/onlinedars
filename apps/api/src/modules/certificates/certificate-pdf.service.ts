@@ -35,7 +35,7 @@ export class CertificatePdfService {
   /** Template priority: the certificate's own → course's → platform default → built-in. */
   async resolveTemplate(
     templateId: string | null,
-    courseId: string,
+    courseId: string | null,
   ): Promise<{ html: string; backgroundImageUrl: string | null }> {
     const select = { html: true, backgroundImageUrl: true } as const;
     if (templateId) {
@@ -45,10 +45,12 @@ export class CertificatePdfService {
       });
       if (t) return t;
     }
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      select: { certificateTemplate: { select } },
-    });
+    const course = courseId
+      ? await this.prisma.course.findUnique({
+          where: { id: courseId },
+          select: { certificateTemplate: { select } },
+        })
+      : null;
     if (course?.certificateTemplate) return course.certificateTemplate;
     const def = await this.prisma.certificateTemplate.findFirst({
       where: { isDefault: true },
@@ -72,19 +74,25 @@ export class CertificatePdfService {
         templateId: true,
         courseId: true,
         userId: true,
+        trainingStartedAt: true,
+        courseHours: true,
       },
     });
     if (!cert) throw new Error(`Certificate ${certificateId} not found`);
     const [template, enrollment, course] = await Promise.all([
       this.resolveTemplate(cert.templateId, cert.courseId),
-      this.prisma.enrollment.findUnique({
-        where: { userId_courseId: { userId: cert.userId, courseId: cert.courseId } },
-        select: { enrolledAt: true },
-      }),
-      this.prisma.course.findUnique({
-        where: { id: cert.courseId },
-        select: { modules: { select: { lessons: { select: { durationMinutes: true } } } } },
-      }),
+      cert.courseId
+        ? this.prisma.enrollment.findUnique({
+            where: { userId_courseId: { userId: cert.userId, courseId: cert.courseId } },
+            select: { enrolledAt: true },
+          })
+        : null,
+      cert.courseId
+        ? this.prisma.course.findUnique({
+            where: { id: cert.courseId },
+            select: { modules: { select: { lessons: { select: { durationMinutes: true } } } } },
+          })
+        : null,
     ]);
     const verifyUrl = verifyUrlFor(this.config.env.WEB_URL, cert.publicId);
     const lessonMinutes = (course?.modules ?? []).flatMap((m) =>
@@ -95,8 +103,9 @@ export class CertificatePdfService {
       courseTitle: cert.courseTitle,
       issuedAt: formatIssueDate(cert.issuedAt),
       // Training period: from the student's access grant to the certificate date.
-      startDate: formatIssueDate(enrollment?.enrolledAt ?? cert.issuedAt),
-      hours: courseHours(lessonMinutes),
+      startDate: formatIssueDate(enrollment?.enrolledAt ?? cert.trainingStartedAt ?? cert.issuedAt),
+      // A deleted course left its hours on the certificate.
+      hours: cert.courseHours ?? courseHours(lessonMinutes),
       certificateId: cert.publicId,
       serialNumber: formatCertificateSerial(cert.serialNumber),
       verifyUrl,

@@ -9,6 +9,15 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-22 — coordinator — feat/course-delete-or-archive
+
+- Done: "Delete course" now offers archive or delete. An ADMIN can delete a course that has students
+  or certificates (tick to confirm, `?withStudents=true`, audited `COURSE_DELETED`); issued
+  certificates stay valid, downloadable and can be rendered again (migration
+  `0018_certificate_outlives_course`). API e2e `course-delete.e2e-spec.ts`.
+- Next: merge when green, then the phone layout (PR #44) and release v1.14.0.
+- Blockers / questions: none.
+
 ## 2026-12-21 — coordinator — release v1.13.0
 
 - Done: changelog for v1.13.0 (#78 certificate templates: own text gets a new draggable box,

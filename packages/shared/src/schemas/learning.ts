@@ -403,7 +403,8 @@ export interface StudentResultItem extends ExamResultSummary {
 export interface StudentCertificateItem {
   id: string;
   publicId: string;
-  courseId: string;
+  /** Null when the course was deleted; the certificate stays valid. */
+  courseId: string | null;
   courseTitle: string;
   fullName: string;
   issuedAt: string;

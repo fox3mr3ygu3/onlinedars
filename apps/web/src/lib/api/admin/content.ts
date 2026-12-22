@@ -51,8 +51,11 @@ export const createCourse = (body: CourseInput) =>
   adminFetch<AdminCourse>('/admin/courses', { method: 'POST', body });
 export const updateCourse = (id: string, body: Partial<CourseInput>) =>
   adminFetch<AdminCourse>(`/admin/courses/${id}`, { method: 'PATCH', body });
-export const deleteCourse = (id: string) =>
-  adminFetch<void>(`/admin/courses/${id}`, { method: 'DELETE' });
+/** `withStudents` confirms deleting a course that has students or certificates (ADMIN only). */
+export const deleteCourse = (id: string, withStudents = false) =>
+  adminFetch<void>(`/admin/courses/${id}${withStudents ? '?withStudents=true' : ''}`, {
+    method: 'DELETE',
+  });
 export const setCourseStatus = (id: string, status: CourseStatus) =>
   adminFetch<AdminCourse>(`/admin/courses/${id}/status`, { method: 'POST', body: { status } });
 

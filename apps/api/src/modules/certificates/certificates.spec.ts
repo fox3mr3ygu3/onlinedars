@@ -371,6 +371,20 @@ describe('CertificatePdfService', () => {
     expect(html).toContain('src="data:image/svg+xml;base64,');
   });
 
+  it('renders the certificate of a deleted course from what it kept', async () => {
+    mock.certificate.findUnique.mockResolvedValue({
+      ...cert,
+      courseId: null,
+      courseHours: '12',
+      trainingStartedAt: new Date('2026-11-01T05:00:00Z'),
+    });
+    const html = await pdf.buildHtml('cert1');
+    expect(html).toContain('01.11.2026 dan 23.11.2026 gacha');
+    expect(html).toContain('12 soatga');
+    expect(mock.course.findUnique).not.toHaveBeenCalled();
+    expect(mock.enrollment.findUnique).not.toHaveBeenCalled();
+  });
+
   it('is idempotent: an existing PDF is not re-rendered', async () => {
     mock.certificate.findUnique.mockResolvedValue({ ...cert, pdfKey: 'certificates/x.pdf' });
     await expect(pdf.generate('cert1')).resolves.toBe('certificates/x.pdf');

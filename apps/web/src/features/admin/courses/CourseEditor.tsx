@@ -1,15 +1,15 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ClipboardCheck, ListTree } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { createCourse, deleteCourse, getCourse, updateCourse } from '@/lib/api/admin/content';
-import { ConfirmButton } from '../common/controls';
+import { createCourse, getCourse, updateCourse } from '@/lib/api/admin/content';
 import { ErrorState, LoadingState, PageHeader } from '../common/ui';
+import { CourseDeleteButton } from './CourseDeleteButton';
 import { CourseForm } from './CourseForm';
 import { CourseStatusControl } from './CourseStatus';
 
@@ -87,17 +87,8 @@ export function CourseTabs({
 
 export function CourseEditor({ courseId }: { courseId: string }) {
   const t = useTranslations('admin');
-  const router = useRouter();
   const qc = useQueryClient();
   const q = useCourse(courseId);
-  const del = useMutation({
-    mutationFn: () => deleteCourse(courseId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'courses'] });
-      toast.success(t('common.deleted'));
-      router.push('/admin/courses');
-    },
-  });
 
   if (q.isPending) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -108,11 +99,7 @@ export function CourseEditor({ courseId }: { courseId: string }) {
       <PageHeader
         title={course.title}
         back={<BackToCourses />}
-        actions={
-          <ConfirmButton onConfirm={() => del.mutateAsync()}>
-            {t('courses.deleteCourse')}
-          </ConfirmButton>
-        }
+        actions={<CourseDeleteButton course={course} />}
       />
       <CourseTabs courseId={courseId} active="general" />
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">

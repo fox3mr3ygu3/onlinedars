@@ -638,12 +638,16 @@ model Certificate {
   /// 1, 2, 3 … over all certificates, printed as № 00001. The database counts; a number is never used twice.
   serialNumber   Int       @unique @default(autoincrement())
   userId         String
-  courseId       String
+  /// Null once the course was deleted: the certificate stays valid and downloadable.
+  courseId       String?
   examAttemptId  String?   @unique
   templateId     String?
   /// Snapshots at issue time, so later renames don't change issued certificates.
   fullName       String
   courseTitle    String
+  /// Filled when the course is deleted, so the PDF can still be rendered again (start date, hours).
+  trainingStartedAt DateTime?
+  courseHours    String?
   issuedAt       DateTime  @default(now())
   pdfKey         String?
   pdfGeneratedAt DateTime?
@@ -651,7 +655,7 @@ model Certificate {
   createdAt      DateTime  @default(now())
 
   user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
-  course      Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  course      Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
   examAttempt ExamAttempt?         @relation(fields: [examAttemptId], references: [id], onDelete: SetNull)
   template    CertificateTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
