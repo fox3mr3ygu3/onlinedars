@@ -2,7 +2,14 @@
  * The whole site on a phone, against the real API: no page may scroll sideways, and the main admin
  * and student jobs are done by tapping. Runs only in the `mobile` Playwright project.
  */
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test';
 import {
   ADMIN,
   type AdminQuestionRow,
@@ -10,6 +17,7 @@ import {
   createCourse,
   createLesson,
   createModule,
+  createPublishedCourse,
   completeTest,
   createStudent,
   DEMO_COURSE,
@@ -131,25 +139,61 @@ test.use({
   },
 });
 
+const createTicket = (request: APIRequestContext, token: string) =>
+  call<{ id: string }>(request, 'POST', '/support/tickets', {
+    token,
+    data: {
+      category: 'OTHER',
+      subject: 'Telefondagi murojaat',
+      description: `Uzun havola: https://example.com/${'juda-uzun-manzil'.repeat(12)}`,
+    },
+    expect: 201,
+  });
+
 test.describe('phone layout @fullstack', () => {
   test.setTimeout(240_000);
   test.use({ viewport: { width: 360, height: HEIGHT } });
 
-  test('public pages fit, and the menu opens on screen', async ({ page }) => {
-    for (const path of [
-      '/',
-      '/courses',
-      `/courses/${DEMO_COURSE.slug}`,
-      '/directions',
-      '/teachers',
-      '/faq',
-      '/verify',
-      '/login',
-      '/forgot-password',
-    ]) {
-      await gotoReady(page, path);
-      await expectFits(page);
-    }
+  // Russian labels are the longest of the three languages.
+  const LOCALES = ['uz', 'ru'];
+  const useLocale = (context: BrowserContext, baseURL: string, value: string) =>
+    context.addCookies([{ name: 'NEXT_LOCALE', value, url: baseURL }]);
+
+  for (const locale of LOCALES)
+    test(`every public page fits a phone (${locale})`, async ({
+      page,
+      context,
+      baseURL,
+      request,
+    }) => {
+      const admin = await loginApi(request, ADMIN);
+      const course = await createPublishedCourse(request, admin);
+      await call(request, 'PATCH', `/admin/lessons/${course.lessonId}`, {
+        token: admin,
+        data: { isPreview: true },
+      });
+      await useLocale(context, baseURL!, locale);
+      for (const path of [
+        '/',
+        '/courses',
+        `/courses/${DEMO_COURSE.slug}`,
+        '/directions',
+        '/teachers',
+        '/faq',
+        '/verify',
+        `/courses/${course.slug}/preview/${course.lessonId}`,
+        '/verify/OD-0000-0000-0000',
+        '/login',
+        '/register',
+        '/forgot-password',
+        '/password-help',
+      ]) {
+        await gotoReady(page, path);
+        await expectFits(page);
+      }
+    });
+
+  test('the public menu opens on screen', async ({ page }) => {
     await gotoReady(page, '/');
     await page.getByRole('button', { name: 'Menyuni ochish' }).tap();
     const menu = page.locator('#mobile-nav');
@@ -159,46 +203,68 @@ test.describe('phone layout @fullstack', () => {
     await expectOnScreen(page, menu.getByTestId('language-row'));
   });
 
-  test('every admin page fits a phone', async ({ page, context, baseURL, request }) => {
-    const token = await loginApi(request, ADMIN);
-    const demo = await call(request, 'GET', `/courses/${DEMO_COURSE.slug}`);
-    const course = await call(request, 'GET', `/admin/courses/${demo.id}`, { token });
-    const lessonId: string = course.modules[0].lessons[0].id;
-    const practices = itemsOf<{ id: string }>(
-      await call(request, 'GET', `/admin/lessons/${lessonId}/practices`, { token }),
-    );
-    const student = await createStudent(request, 'Abdurahmonova Gulnoraxon Muhammadjon', [demo.id]);
-    await signInBrowser(context, baseURL!, ADMIN);
-    for (const path of [
-      '',
-      '/courses',
-      '/courses/new',
-      `/courses/${demo.id}`,
-      `/courses/${demo.id}/modules`,
-      `/courses/${demo.id}/exam`,
-      `/lessons/${lessonId}`,
-      `/lessons/${lessonId}/practices`,
-      `/practices/${practices[0]!.id}`,
-      '/exams',
-      '/certificates',
-      '/certificates/new',
-      '/directions',
-      '/teachers',
-      '/faq',
-      '/students',
-      `/students/${student.id}`,
-      '/access-requests?status=',
-      '/reports',
-      '/settings',
-      '/support',
-      '/audit',
-      '/profile',
-    ]) {
-      await gotoReady(page, `/admin${path}`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expectFits(page);
-    }
-  });
+  for (const locale of LOCALES)
+    test(`every admin page fits a phone (${locale})`, async ({
+      page,
+      context,
+      baseURL,
+      request,
+    }) => {
+      const token = await loginApi(request, ADMIN);
+      const demo = await call(request, 'GET', `/courses/${DEMO_COURSE.slug}`);
+      const course = await call(request, 'GET', `/admin/courses/${demo.id}`, { token });
+      const lessonId: string = course.modules[0].lessons[0].id;
+      const practices = itemsOf<{ id: string }>(
+        await call(request, 'GET', `/admin/lessons/${lessonId}/practices`, { token }),
+      );
+      const student = await createStudent(request, 'Abdurahmonova Gulnoraxon Muhammadjon', [
+        demo.id,
+      ]);
+      const ticket = await createTicket(request, student.token);
+      const template = await call(request, 'POST', '/admin/certificate-templates', {
+        token,
+        data: {
+          name: uid('Telefon shabloni'),
+          html: '<p>{{fullName}} {{courseTitle}} {{issuedAt}} {{certificateId}} {{verifyUrl}}</p>',
+        },
+        expect: 201,
+      });
+      await signInBrowser(context, baseURL!, ADMIN);
+      await useLocale(context, baseURL!, locale);
+      for (const path of [
+        '',
+        '/courses',
+        '/courses/new',
+        `/courses/${demo.id}`,
+        `/courses/${demo.id}/modules`,
+        `/courses/${demo.id}/exam`,
+        `/lessons/${lessonId}`,
+        `/lessons/${lessonId}/practices`,
+        `/practices/${practices[0]!.id}`,
+        '/exams',
+        '/certificates',
+        '/certificates/new',
+        `/certificates/${template.id}`,
+        `/modules/${course.modules[0].id}/test`,
+        '/directions',
+        '/teachers',
+        '/faq',
+        '/students',
+        `/students/${student.id}`,
+        '/access-requests?status=',
+        '/reports',
+        '/settings',
+        '/support',
+        `/support/${ticket.id}`,
+        '/audit',
+        '/profile',
+      ]) {
+        await gotoReady(page, `/admin${path}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectFits(page);
+      }
+      await call(request, 'DELETE', `/admin/certificate-templates/${template.id}`, { token });
+    });
 
   test('an admin works from a phone', async ({ page, context, baseURL, request }) => {
     const token = await loginApi(request, ADMIN);
@@ -366,5 +432,66 @@ test.describe('phone layout @fullstack', () => {
       .tap();
     expect(await (await submitted).json()).toMatchObject({ passed: true, percent: 100 });
     await expectFits(page);
+
+    // ── the same lists with something in them, and the public check of the certificate ──
+    const certificate = itemsOf<{ publicId: string }>(
+      await call(request, 'GET', '/me/certificates', { token: student.token }),
+    )[0]!;
+    for (const locale of LOCALES) {
+      await useLocale(context, baseURL!, locale);
+      for (const path of [
+        '/cabinet',
+        '/cabinet/courses',
+        `/cabinet/courses/${course.id}`,
+        '/cabinet/results',
+        '/cabinet/certificates',
+        '/cabinet/notifications',
+        `/verify/${certificate.publicId}`,
+      ]) {
+        await gotoReady(page, path);
+        await expectFits(page);
+      }
+    }
+  });
+
+  test('module tests and support tickets fit a phone', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const admin = await loginApi(request, ADMIN);
+    const course = await createCourse(request, admin);
+    const mod = await createModule(request, admin, course.id);
+    const lesson = await createLesson(request, admin, mod.id);
+    await call(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token: admin });
+    const practiceIds = await completeTest(request, admin, mod.id, 'modules');
+    await enableTest(request, admin, 'modules', mod.id);
+    await call(request, 'POST', `/admin/courses/${course.id}/status`, {
+      token: admin,
+      data: { status: 'PUBLISHED' },
+    });
+    const student = await createStudent(request, 'Telefon');
+    await grantAccess(request, student.token, course.id);
+    await call(request, 'POST', `/me/lessons/${lesson.id}/viewed`, { token: student.token });
+    const ticket = await createTicket(request, student.token);
+
+    await signInBrowser(context, baseURL!, student);
+    const testPath = `/courses/${course.id}/modules/${mod.id}/test`;
+    for (const locale of LOCALES) {
+      await useLocale(context, baseURL!, locale);
+      for (const path of [
+        testPath,
+        `${testPath}/${practiceIds[0]}`,
+        '/support',
+        '/support/new',
+        `/support/${ticket.id}`,
+      ]) {
+        await gotoReady(page, `/cabinet${path}`);
+        // Not an error page: the header alone would fit too.
+        await expect(page.locator('main').getByRole('heading').first()).toBeVisible();
+        await expectFits(page);
+      }
+    }
   });
 });
