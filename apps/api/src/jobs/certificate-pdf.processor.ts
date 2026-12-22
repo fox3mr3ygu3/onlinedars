@@ -13,7 +13,7 @@ export async function processCertificatePdfJob(
   pdf: Pick<CertificatePdfService, 'generate'>,
   job: Pick<Job<CertificatePdfJobData>, 'data'>,
 ): Promise<{ key: string }> {
-  const key = await pdf.generate(job.data.certificateId);
+  const key = await pdf.generate(job.data.certificateId, job.data.force ?? false);
   return { key };
 }
 

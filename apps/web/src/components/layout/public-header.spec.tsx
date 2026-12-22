@@ -107,4 +107,21 @@ describe('<PublicHeader /> account area', () => {
     expect(screen.getByTestId('header-panel')).toHaveAttribute('href', '/admin');
     expect(screen.getByTestId('header-panel')).toHaveTextContent('Boshqaruv paneli');
   });
+
+  it('phone menu: nothing pops up, the languages and account links are plain rows', () => {
+    session.value = {
+      user: { fullName: 'Ali Valiyev', role: 'STUDENT', avatarUrl: null },
+      isLoading: false,
+    };
+    const { container } = renderWithIntl(<PublicHeader />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menyuni ochish' }));
+    const menu = container.querySelector<HTMLElement>('#mobile-nav')!;
+    expect(menu.querySelector('[aria-haspopup]')).toBeNull();
+    expect(menu.querySelectorAll('[data-testid="language-row"] button')).toHaveLength(3);
+    expect(
+      Array.from(menu.querySelectorAll('[data-testid="account-rows"] a')).map((a) =>
+        a.getAttribute('href'),
+      ),
+    ).toEqual(['/cabinet', '/cabinet/profile']);
+  });
 });

@@ -11,7 +11,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* Sino Education royal navy, taken from the logo (2026-12-10). */
+  /* Royal navy, taken from the logo (2026-12-10). */
   --primary: oklch(0.44 0.15 260);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.962 0.014 250);
@@ -109,10 +109,59 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Everything that reacts to a click shows the hand cursor (Tailwind v4 leaves the arrow). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([data-disabled]),
+  [role='tab']:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  label:has(input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled)),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled) {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3 {
     letter-spacing: -0.02em;
+  }
+}
+
+/*
+ * A card that opens something when clicked: lifts with a stronger shadow and a blue border on
+ * hover, presses in on tap. Never put it on a card that isn't clickable (docs/DESIGN.md).
+ */
+@utility card-link {
+  cursor: pointer;
+  transition:
+    translate 200ms,
+    scale 150ms,
+    box-shadow 200ms,
+    border-color 200ms;
+  @media (hover: hover) {
+    &:hover {
+      translate: 0 -4px;
+      box-shadow: var(--shadow-lift);
+      border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+    }
+  }
+  &:has(:focus-visible),
+  &:focus-visible {
+    border-color: var(--primary);
+  }
+  &:active {
+    scale: 0.985;
+    border-color: var(--primary);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      translate: none;
+      scale: none;
+    }
   }
 }
 

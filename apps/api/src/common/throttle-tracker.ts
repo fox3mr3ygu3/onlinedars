@@ -6,7 +6,7 @@
  * - `ip` (generous): client IP only, a ceiling against spraying many accounts from one address.
  */
 export const RATE_LIMITS = {
-  /** Sign-in attempts, OTP and password-reset requests per IP + account per minute. */
+  /** Sign-in attempts per IP + account per minute. */
   perAccount: { ttl: 60_000, limit: 20 },
   /** All throttled requests from one IP per minute (a large classroom stays well under). */
   perIp: { ttl: 60_000, limit: 600 },

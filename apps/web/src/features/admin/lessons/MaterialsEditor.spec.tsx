@@ -4,7 +4,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAdmin } from '../test-utils';
-import { MaterialsEditor, toMaterialInput } from './MaterialsEditor';
+import { toMaterialInput } from './MaterialDialog';
+import { MaterialsEditor } from './MaterialsEditor';
 
 const api = vi.hoisted(() => ({
   listMaterials: vi.fn(),

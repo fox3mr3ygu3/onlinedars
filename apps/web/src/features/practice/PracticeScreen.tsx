@@ -16,14 +16,19 @@ import { PracticeResultView } from './PracticeResultView';
 
 export function PracticeScreen({
   courseId,
-  lessonId,
   practiceId,
+  ...owner
 }: {
   courseId: string;
-  lessonId: string;
   practiceId: string;
-}) {
+  /** The test the practice belongs to: of a lesson or of a module. */
+} & ({ lessonId: string } | { moduleId: string })) {
   const t = useTranslations('practice');
+  const isModuleTest = 'moduleId' in owner;
+  const ownerKey = isModuleTest ? qk.moduleTest(owner.moduleId) : qk.lesson(owner.lessonId);
+  const backHref = isModuleTest
+    ? cabinetRoutes.moduleTest(courseId, owner.moduleId)
+    : cabinetRoutes.lesson(courseId, owner.lessonId);
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -39,19 +44,22 @@ export function PracticeScreen({
     onSuccess: (res) => {
       setResult(res);
       window.scrollTo?.({ top: 0 });
-      void queryClient.invalidateQueries({ queryKey: qk.lesson(lessonId) });
+      void queryClient.invalidateQueries({ queryKey: ownerKey });
       void queryClient.invalidateQueries({ queryKey: qk.course(courseId) });
       void queryClient.invalidateQueries({ queryKey: qk.dashboard });
-      void queryClient.invalidateQueries({ queryKey: qk.practice(practiceId) });
+      // After the last try the test is closed, so loading it again now would hide the result.
+      void queryClient.invalidateQueries({
+        queryKey: qk.practice(practiceId),
+        refetchType: res.mustRewatch ? 'none' : 'active',
+      });
+      if (res.mustRewatch) void queryClient.invalidateQueries({ queryKey: ['me', 'lesson'] });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  const backHref = cabinetRoutes.lesson(courseId, lessonId);
-
   return (
     <div className="mx-auto max-w-3xl">
-      <BackLink href={backHref}>{t('back')}</BackLink>
+      <BackLink href={backHref}>{isModuleTest ? t('backToTest') : t('back')}</BackLink>
       <QueryBoundary query={query}>
         {(practice) => (
           <div className="space-y-6">
@@ -64,9 +72,18 @@ export function PracticeScreen({
                 {practice.description ? (
                   <p className="text-muted-foreground">{practice.description}</p>
                 ) : null}
-                {practice.attempts.length > 0 ? (
-                  <Pill icon={RotateCcw}>{t('attempts', { count: practice.attempts.length })}</Pill>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {practice.attempts.length > 0 ? (
+                    <Pill icon={RotateCcw}>
+                      {t('attempts', { count: practice.attempts.length })}
+                    </Pill>
+                  ) : null}
+                  {practice.triesLeft !== null && !result ? (
+                    <Pill tone={practice.triesLeft === 1 ? 'warning' : 'primary'}>
+                      {t('triesLeft', { count: practice.triesLeft })}
+                    </Pill>
+                  ) : null}
+                </div>
               </div>
             </header>
             {result ? (
@@ -76,17 +93,21 @@ export function PracticeScreen({
                 passScore={practice.passScore}
                 actions={
                   <>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setResult(null);
-                        setRound((r) => r + 1);
-                      }}
-                    >
-                      {t('result.retry')}
-                    </Button>
+                    {result.mustRewatch ? null : (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setResult(null);
+                          setRound((r) => r + 1);
+                        }}
+                      >
+                        {t('result.retry')}
+                      </Button>
+                    )}
                     <Button asChild>
-                      <Link href={backHref}>{t('result.backToLesson')}</Link>
+                      <Link href={backHref}>
+                        {isModuleTest ? t('backToTest') : t('result.backToLesson')}
+                      </Link>
                     </Button>
                   </>
                 }

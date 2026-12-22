@@ -5,11 +5,12 @@ import { AppException } from '../../common/errors/app.exception';
 import {
   assertSamePermutation,
   computeCompleteness,
+  disableTestIfEmpty,
   listOf,
   nextPosition,
   rethrowContentError,
+  testHasQuestions,
   triggerErrorCode,
-  unpublishLessonIfPublished,
 } from './content.utils';
 import { createPrismaMock, errorOf } from './testing/prisma-mock';
 
@@ -18,34 +19,25 @@ const known = (code: string, message = 'x', meta?: Record<string, unknown>) =>
 const unknown = (message: string) =>
   new Prisma.PrismaClientUnknownRequestError(message, { clientVersion: '6.19.3' });
 
-const practices = (counts: number[]) =>
+const practices = (counts: number[], linked: number[] = []) =>
   counts.map((n, i) => ({
     id: `p${i + 1}`,
     title: `P${i + 1}`,
     position: i + 1,
-    _count: { questions: n },
+    _count: { questions: n, linkedQuestions: linked[i] ?? 0 },
   }));
 
-describe('triggerErrorCode (DB 4×6 triggers → ErrorCode)', () => {
-  it.each([
-    [
-      'LESSON_PRACTICE_LIMIT',
-      'db error: ERROR: LESSON_PRACTICE_LIMIT: lesson c1 already has 4 practices',
-    ],
-    [
-      'PRACTICE_QUESTION_LIMIT',
-      'ERROR: PRACTICE_QUESTION_LIMIT: practice c2 already has 6 questions',
-    ],
-    ['LESSON_INCOMPLETE', 'LESSON_INCOMPLETE: lesson c3 needs 4 practices x 6 questions'],
-  ])('maps %s from an unknown request error', (code, message) => {
-    expect(triggerErrorCode(unknown(message))).toBe(code);
+describe('triggerErrorCode (DB triggers → ErrorCode)', () => {
+  it('maps the trigger message of an unknown request error', () => {
+    const message = 'db error: ERROR: TEST_INCOMPLETE: test of Lesson c3 has no questions';
+    expect(triggerErrorCode(unknown(message))).toBe(ErrorCode.TEST_INCOMPLETE);
   });
 
   it('reads the database message from a known error meta (P2010 raw query failed)', () => {
     const e = known('P2010', 'Raw query failed', {
-      message: 'ERROR: LESSON_PRACTICE_LIMIT: lesson x already has 4 practices',
+      message: 'ERROR: TEST_INCOMPLETE: test of Module x has no questions',
     });
-    expect(triggerErrorCode(e)).toBe(ErrorCode.LESSON_PRACTICE_LIMIT);
+    expect(triggerErrorCode(e)).toBe(ErrorCode.TEST_INCOMPLETE);
   });
 
   it('ignores unrelated errors', () => {
@@ -57,10 +49,10 @@ describe('triggerErrorCode (DB 4×6 triggers → ErrorCode)', () => {
 describe('rethrowContentError', () => {
   it('turns a trigger violation into 409 with the same code', async () => {
     const e = await errorOf(() =>
-      rethrowContentError(unknown('PRACTICE_QUESTION_LIMIT: practice p already has 6 questions')),
+      rethrowContentError(unknown('TEST_INCOMPLETE: test of Lesson p has no questions')),
     );
     expect(e).toBeInstanceOf(AppException);
-    expect(e.code).toBe(ErrorCode.PRACTICE_QUESTION_LIMIT);
+    expect(e.code).toBe(ErrorCode.TEST_INCOMPLETE);
     expect(e.getStatus?.()).toBe(409);
   });
 
@@ -92,38 +84,56 @@ describe('rethrowContentError', () => {
   });
 });
 
-describe('computeCompleteness (4×6 rule)', () => {
-  it('is ready only with exactly 4 practices × 6 questions', () => {
-    const c = computeCompleteness({
-      id: 'l1',
-      isPublished: false,
-      practices: practices([6, 6, 6, 6]),
-    });
+describe('computeCompleteness (size of a test)', () => {
+  it.each([
+    [[], 0, false],
+    [[0, 0], 0, false],
+    [[1], 1, true],
+    [[3, 0, 25], 28, true],
+  ])('%j: %d questions, ready %s', (counts, totalQuestions, ready) => {
+    const c = computeCompleteness(
+      { lessonId: 'l1' },
+      { testEnabled: false, practices: practices(counts) },
+    );
     expect(c).toMatchObject({
       lessonId: 'l1',
-      practices: 4,
-      required: 4,
-      questionsRequired: 6,
-      totalQuestions: 24,
-      ready: true,
+      moduleId: null,
+      practices: counts.length,
+      totalQuestions,
+      ready,
     });
-    expect(c.questionsPerPractice.every((p) => p.ready && p.required === 6)).toBe(true);
-  });
-
-  it.each([[[6, 6, 6]], [[6, 6, 6, 5]], [[]], [[6, 6, 6, 0]]])('is not ready for %j', (counts) => {
-    const c = computeCompleteness({ id: 'l', isPublished: false, practices: practices(counts) });
-    expect(c.ready).toBe(false);
-    expect(c.practices).toBe(counts.length);
   });
 
   it('reports per-practice counters in position order', () => {
     const rows = practices([6, 3]).reverse();
-    const c = computeCompleteness({ id: 'l', isPublished: true, practices: rows });
-    expect(c.questionsPerPractice.map((p) => [p.position, p.questions, p.ready])).toEqual([
-      [1, 6, true],
-      [2, 3, false],
+    const c = computeCompleteness({ moduleId: 'm' }, { testEnabled: true, practices: rows });
+    expect(c.questionsPerPractice.map((p) => [p.position, p.questions])).toEqual([
+      [1, 6],
+      [2, 3],
     ]);
-    expect(c.isPublished).toBe(true);
+    expect(c).toMatchObject({ lessonId: null, moduleId: 'm', testEnabled: true });
+  });
+
+  it('a module test counts the lesson-test questions linked into it', () => {
+    const c = computeCompleteness(
+      { moduleId: 'm' },
+      { testEnabled: false, practices: practices([0, 2], [5, 8]) },
+    );
+    expect(c.questionsPerPractice.map((p) => [p.questions, p.linkedQuestions])).toEqual([
+      [0, 5],
+      [2, 8],
+    ]);
+    expect(c).toMatchObject({ totalQuestions: 15, ready: true });
+  });
+
+  it('a test with only linked questions is ready; with none it is not', () => {
+    const ready = (linked: number) =>
+      computeCompleteness(
+        { moduleId: 'm' },
+        { testEnabled: false, practices: practices([0], [linked]) },
+      ).ready;
+    expect(ready(1)).toBe(true);
+    expect(ready(0)).toBe(false);
   });
 });
 
@@ -150,15 +160,69 @@ describe('small helpers', () => {
     expect(listOf([1, 2])).toEqual({ items: [1, 2], total: 2, page: 1, pageSize: 2 });
   });
 
-  it('unpublishLessonIfPublished only touches a published lesson', async () => {
+  it('disableTestIfEmpty only touches a live test without questions, of the practice owner', async () => {
     const prisma = createPrismaMock();
+    prisma.question.count.mockResolvedValue(0);
     prisma.lesson.updateMany.mockResolvedValueOnce({ count: 1 });
-    expect(await unpublishLessonIfPublished(prisma as never, 'l1')).toBe(true);
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+      true,
+    );
     expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
-      where: { id: 'l1', isPublished: true },
-      data: { isPublished: false, publishedAt: null },
+      where: { id: 'l1', testEnabled: true },
+      data: { testEnabled: false },
     });
-    prisma.lesson.updateMany.mockResolvedValueOnce({ count: 0 });
-    expect(await unpublishLessonIfPublished(prisma as never, 'l1')).toBe(false);
+    // Nobody has to rewatch a lesson for a test that is gone.
+    expect(prisma.lessonProgress.updateMany).toHaveBeenCalledWith({
+      where: { lessonId: 'l1', rewatchFrom: { not: null } },
+      data: { rewatchFrom: null },
+    });
+    prisma.module.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: null, moduleId: 'm1' })).toBe(
+      false,
+    );
+    expect(prisma.module.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm1', testEnabled: true },
+      data: { testEnabled: false },
+    });
+
+    prisma.lesson.updateMany.mockClear();
+    prisma.question.count.mockResolvedValue(1);
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+      false,
+    );
+    expect(prisma.lesson.updateMany).not.toHaveBeenCalled();
+  });
+  it('a module test with a linked question of a published lesson is not empty', async () => {
+    const prisma = createPrismaMock();
+    prisma.question.count.mockResolvedValue(0);
+    prisma.practiceQuestionLink.count.mockResolvedValueOnce(3);
+    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(true);
+    expect(prisma.practiceQuestionLink.count).toHaveBeenLastCalledWith({
+      where: {
+        practice: { moduleId: 'm1' },
+        question: { practice: { lesson: { isPublished: true } } },
+      },
+    });
+    prisma.practiceQuestionLink.count.mockResolvedValueOnce(0);
+    expect(await testHasQuestions(prisma as never, { moduleId: 'm1' })).toBe(false);
+    // A lesson test never counts links.
+    expect(await testHasQuestions(prisma as never, { lessonId: 'l1' })).toBe(false);
+    expect(prisma.practiceQuestionLink.count).toHaveBeenCalledTimes(2);
+  });
+
+  it('losing the last lesson-test question also switches off a module test of links only', async () => {
+    const prisma = createPrismaMock();
+    prisma.question.count.mockResolvedValue(0);
+    prisma.practiceQuestionLink.count.mockResolvedValue(0);
+    prisma.lesson.findUnique.mockResolvedValue({ moduleId: 'm1' });
+    prisma.lesson.updateMany.mockResolvedValue({ count: 0 });
+    prisma.module.updateMany.mockResolvedValue({ count: 1 });
+    expect(await disableTestIfEmpty(prisma as never, { lessonId: 'l1', moduleId: null })).toBe(
+      false,
+    );
+    expect(prisma.module.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm1', testEnabled: true },
+      data: { testEnabled: false },
+    });
   });
 });

@@ -109,11 +109,12 @@ describe.skipIf(!hasDb)('content e2e', () => {
     });
   });
 
-  describe('course → module → lesson → 4 practices × 6 questions', () => {
+  describe('course → module → lesson → test of any size', () => {
     let courseId = '';
     let lessonId = '';
     const practiceIds: string[] = [];
     let firstQuestionId = '';
+    let draftId = '';
 
     it('creates direction, teacher and a paid DRAFT course; duplicate slug → SLUG_TAKEN', async () => {
       const dir = await http
@@ -162,7 +163,7 @@ describe.skipIf(!hasDb)('content e2e', () => {
       expect(res.body).not.toHaveProperty('isFree');
     });
 
-    it('creates a module and a lesson; incomplete lesson cannot be published', async () => {
+    it('creates a module and a lesson; an incomplete test cannot be switched on', async () => {
       const mod = await http
         .post(`/api/v1/admin/courses/${courseId}/modules`)
         .set(auth('manager'))
@@ -177,14 +178,15 @@ describe.skipIf(!hasDb)('content e2e', () => {
       lessonId = lesson.body.id;
       expect(lesson.body).toMatchObject({ isPublished: false, ready: false });
       const res = await http
-        .post(`/api/v1/admin/lessons/${lessonId}/publish`)
+        .post(`/api/v1/admin/lessons/${lessonId}/test`)
         .set(auth('manager'))
+        .send({ enabled: true })
         .expect(409);
-      expect(res.body.code).toBe(ErrorCode.LESSON_INCOMPLETE);
-      expect(res.body.details).toMatchObject({ practices: 0, required: 4, ready: false });
+      expect(res.body.code).toBe(ErrorCode.TEST_INCOMPLETE);
+      expect(res.body.details).toMatchObject({ practices: 0, totalQuestions: 0, ready: false });
     });
 
-    it('allows exactly 4 practices (5th → LESSON_PRACTICE_LIMIT)', async () => {
+    it('adds question sets to the test', async () => {
       for (let i = 1; i <= 4; i++) {
         const p = await http
           .post(`/api/v1/admin/lessons/${lessonId}/practices`)
@@ -194,15 +196,9 @@ describe.skipIf(!hasDb)('content e2e', () => {
         expect(p.body.position).toBe(i);
         practiceIds.push(p.body.id);
       }
-      const res = await http
-        .post(`/api/v1/admin/lessons/${lessonId}/practices`)
-        .set(auth('manager'))
-        .send({ title: 'Amaliyot 5' })
-        .expect(409);
-      expect(res.body.code).toBe(ErrorCode.LESSON_PRACTICE_LIMIT);
     });
 
-    it('allows exactly 6 questions per practice (7th → PRACTICE_QUESTION_LIMIT)', async () => {
+    it('a set has as many questions as the admin adds', async () => {
       for (const pid of practiceIds) {
         for (let n = 1; n <= 6; n++) {
           const q = await http
@@ -215,12 +211,11 @@ describe.skipIf(!hasDb)('content e2e', () => {
           expect(q.body.options[0].isCorrect).toBe(true);
         }
       }
-      const res = await http
+      await http
         .post(`/api/v1/admin/practices/${practiceIds[0]}/questions`)
         .set(auth('manager'))
         .send(tf(7))
-        .expect(409);
-      expect(res.body.code).toBe(ErrorCode.PRACTICE_QUESTION_LIMIT);
+        .expect(201);
     });
 
     it('validates question shape per type', async () => {
@@ -237,7 +232,7 @@ describe.skipIf(!hasDb)('content e2e', () => {
         .get(`/api/v1/admin/lessons/${lessonId}/completeness`)
         .set(auth('manager'))
         .expect(200);
-      expect(c.body).toMatchObject({ practices: 4, required: 4, totalQuestions: 24, ready: true });
+      expect(c.body).toMatchObject({ practices: 4, totalQuestions: 25, ready: true });
       expect(c.body.questionsPerPractice).toHaveLength(4);
       const res = await http
         .post(`/api/v1/admin/courses/${courseId}/status`)
@@ -247,8 +242,30 @@ describe.skipIf(!hasDb)('content e2e', () => {
       expect(res.body.code).toBe(ErrorCode.COURSE_INCOMPLETE);
     });
 
+    it('the DB itself refuses an incomplete test and a practice without one owner', async () => {
+      const { moduleId } = await prisma.lesson.findUniqueOrThrow({ where: { id: lessonId } });
+      await expect(
+        prisma.module.update({ where: { id: moduleId }, data: { testEnabled: true } }),
+      ).rejects.toThrow(/TEST_INCOMPLETE/);
+      await expect(prisma.practice.create({ data: { title: 'P', position: 1 } })).rejects.toThrow();
+    });
+
     it('publishes the lesson, then the course; it shows up in the public catalog', async () => {
       await http.post(`/api/v1/admin/lessons/${lessonId}/publish`).set(auth('manager')).expect(200);
+      const on = await http
+        .post(`/api/v1/admin/lessons/${lessonId}/test`)
+        .set(auth('manager'))
+        .send({ enabled: true })
+        .expect(200);
+      expect(on.body).toMatchObject({ lessonId, testEnabled: true });
+      // A draft next to it (here without any test) does not stop the course.
+      const { moduleId } = await prisma.lesson.findUniqueOrThrow({ where: { id: lessonId } });
+      const draft = await http
+        .post(`/api/v1/admin/modules/${moduleId}/lessons`)
+        .set(auth('manager'))
+        .send({ title: 'Qoralama dars' })
+        .expect(201);
+      draftId = draft.body.id;
       const course = await http
         .post(`/api/v1/admin/courses/${courseId}/status`)
         .set(auth('manager'))
@@ -261,23 +278,38 @@ describe.skipIf(!hasDb)('content e2e', () => {
       expect(list.body.items[0]).toMatchObject({ lessonCount: 1, durationMinutes: 15 });
     });
 
+    it('a lesson of a published course, without a test, is published by itself', async () => {
+      const l = await http
+        .post(`/api/v1/admin/lessons/${draftId}/publish`)
+        .set(auth('manager'))
+        .expect(200);
+      expect(l.body).toMatchObject({ isPublished: true, testEnabled: false, practiceCount: 0 });
+      const page = await http.get(`/api/v1/courses/${slug('python')}`).expect(200);
+      expect(page.body.lessonCount).toBe(2);
+      expect(page.body.modules[0].lessons.map((x: { hasTest: boolean }) => x.hasTest)).toEqual([
+        true,
+        false,
+      ]);
+      await http.delete(`/api/v1/admin/lessons/${draftId}`).set(auth('manager')).expect(204);
+    });
+
     it('moves a lesson with its practices to another module and renumbers both', async () => {
       const add = async (path: string, body: object) =>
         (await http.post(`/api/v1/admin${path}`).set(auth('manager')).send(body).expect(201)).body;
       const from = await add(`/courses/${courseId}/modules`, { title: 'Manba' });
       const to = await add(`/courses/${courseId}/modules`, { title: 'Maqsad' });
-      const practiceTitles = ['Amaliyot 1', 'Amaliyot 2', 'Amaliyot 3', 'Amaliyot 4'];
-      const a = await add(`/modules/${from.id}/lessons`, { title: 'Dars A', practiceTitles });
+      const a = await add(`/modules/${from.id}/lessons`, { title: 'Dars A' });
+      await add(`/lessons/${a.id}/practices`, { title: 'Amaliyot 1' });
       const b = await add(`/modules/${from.id}/lessons`, { title: 'Dars B' });
       const c = await add(`/modules/${to.id}/lessons`, { title: 'Dars C' });
-      expect(a).toMatchObject({ practiceCount: 4, questionCount: 0, isPublished: false });
+      expect(a).toMatchObject({ practiceCount: 0, questionCount: 0, isPublished: false });
 
       const moved = await http
         .patch(`/api/v1/admin/lessons/${a.id}/move`)
         .set(auth('manager'))
         .send({ moduleId: to.id, position: 1 })
         .expect(200);
-      expect(moved.body).toMatchObject({ moduleId: to.id, position: 1, practiceCount: 4 });
+      expect(moved.body).toMatchObject({ moduleId: to.id, position: 1, practiceCount: 1 });
       const order = async (id: string) =>
         (
           await http.get(`/api/v1/admin/modules/${id}/lessons`).set(auth('manager')).expect(200)
@@ -317,17 +349,20 @@ describe.skipIf(!hasDb)('content e2e', () => {
       expect(JSON.stringify(res.body)).not.toContain('Savol 1');
     });
 
-    it('deleting a question of a published lesson unpublishes it atomically', async () => {
-      const res = await http
-        .delete(`/api/v1/admin/questions/${firstQuestionId}`)
-        .set(auth('manager'))
-        .expect(200);
-      expect(res.body).toEqual({ deleted: true, lessonUnpublished: true });
+    it('a test stays on until its last question is deleted; the lesson stays published', async () => {
+      const remove = async (path: string) =>
+        (await http.delete(`/api/v1/admin/${path}`).set(auth('manager')).expect(200)).body;
+      const kept = { deleted: true, testDisabled: false };
+      expect(await remove(`questions/${firstQuestionId}`)).toEqual(kept);
+      for (const id of practiceIds.slice(1)) expect(await remove(`practices/${id}`)).toEqual(kept);
+      expect(await remove(`practices/${practiceIds[0]}`)).toEqual({
+        deleted: true,
+        testDisabled: true,
+      });
       const lesson = await prisma.lesson.findUniqueOrThrow({ where: { id: lessonId } });
-      expect(lesson.isPublished).toBe(false);
-      // The course page no longer lists the now-unpublished lesson.
+      expect(lesson).toMatchObject({ isPublished: true, testEnabled: false });
       const page = await http.get(`/api/v1/courses/${slug('python')}`).expect(200);
-      expect(page.body.lessonCount).toBe(0);
+      expect(page.body.modules[0].lessons[0]).toMatchObject({ id: lessonId, hasTest: false });
     });
 
     it('hidden/draft courses are not public', async () => {

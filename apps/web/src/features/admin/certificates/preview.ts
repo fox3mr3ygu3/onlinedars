@@ -11,6 +11,7 @@ export const CERTIFICATE_PLACEHOLDERS = [
   'issueDate',
   'hours',
   'certificateId',
+  'serialNumber',
   'verifyUrl',
   'qrCode',
   'backgroundImageUrl',
@@ -55,7 +56,7 @@ export function missingPlaceholders(html: string): CertificatePlaceholder[] {
   });
 }
 
-/** New templates start from the Sino Education certificate (same HTML the server uses). */
+/** New templates start from the academy's certificate (same HTML the server uses). */
 export const DEFAULT_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;
 
 /** The academy's certificate image; templates without their own background are printed on it. */

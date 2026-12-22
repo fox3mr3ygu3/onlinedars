@@ -1,14 +1,12 @@
 /**
  * Pure data builders for the seed (no DB access) so they can be unit-tested:
- * every lesson must have exactly 4 practices × 6 questions, covering all 5 question types.
+ * every demo lesson has a test of 4 practices × 6 questions, covering all 5 question types.
  */
-import {
-  PRACTICES_PER_LESSON,
-  QUESTIONS_PER_PRACTICE,
-  QuestionType,
-  LessonMaterialType,
-  SINO_CERTIFICATE_HTML,
-} from '@onlinedars/shared';
+import { QuestionType, LessonMaterialType, SINO_CERTIFICATE_HTML } from '@onlinedars/shared';
+
+/** Size of a demo test. Real tests can have any size. */
+export const DEMO_PRACTICES = 4;
+export const DEMO_QUESTIONS = 6;
 
 export interface SeedOption {
   text: string;
@@ -162,10 +160,10 @@ function rotate<T>(arr: T[], by: number): T[] {
 
 /** 4 practices × 6 questions; types cycle so each practice mixes types and the lesson covers all 5. */
 export function buildPractices(topic: LessonTopic): SeedPractice[] {
-  return Array.from({ length: PRACTICES_PER_LESSON }, (_, p) => ({
+  return Array.from({ length: DEMO_PRACTICES }, (_, p) => ({
     title: `${p + 1}-amaliyot: ${topic.title}`,
-    questions: Array.from({ length: QUESTIONS_PER_PRACTICE }, (_, q) => {
-      const i = p * QUESTIONS_PER_PRACTICE + q;
+    questions: Array.from({ length: DEMO_QUESTIONS }, (_, q) => {
+      const i = p * DEMO_QUESTIONS + q;
       return buildQuestion(at(TYPE_CYCLE, i), topic, i);
     }),
   }));
@@ -298,5 +296,5 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** The seed's default template: the Sino Education certificate (see @onlinedars/shared). */
+/** The seed's default template: the academy's certificate (see @onlinedars/shared). */
 export const DEFAULT_CERTIFICATE_HTML = SINO_CERTIFICATE_HTML;

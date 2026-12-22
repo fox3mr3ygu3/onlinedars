@@ -14,7 +14,7 @@ const api = vi.mocked(learningApi);
 
 describe('practice flow', () => {
   beforeEach(() => {
-    api.practice.mockResolvedValue(practiceView);
+    api.practice.mockReset().mockResolvedValue(practiceView);
     api.submitPractice.mockResolvedValue(practiceResult);
   });
 
@@ -72,5 +72,75 @@ describe('practice flow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Javoblarni topshirish' }));
     await waitFor(() => expect(api.submitPractice).toHaveBeenCalled());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a practice of a module test leads back to that test', async () => {
+    api.practice.mockResolvedValue({
+      ...practiceView,
+      lessonId: null,
+      moduleId: 'm1',
+      questions: practiceView.questions.slice(0, 1),
+    });
+    api.submitPractice.mockResolvedValue({
+      ...practiceResult,
+      lesson: null,
+      moduleTest: {
+        moduleId: 'm1',
+        isCompleted: true,
+        requiredPractices: 4,
+        passedRequiredPractices: 4,
+        mustRewatch: false,
+      },
+    });
+    renderWithProviders(<PracticeScreen courseId="c1" moduleId="m1" practiceId="p1" />);
+    await userEvent.click(await screen.findByLabelText('Belgilash tili'));
+    await userEvent.click(screen.getByRole('button', { name: 'Javoblarni topshirish' }));
+    expect(await screen.findByText('Modul testi tugatildi!')).toBeInTheDocument();
+    for (const link of screen.getAllByRole('link', { name: 'Modul testiga qaytish' })) {
+      expect(link).toHaveAttribute('href', '/cabinet/courses/c1/modules/m1/test');
+    }
+  });
+
+  describe('failed tries', () => {
+    const fail = async (over: object) => {
+      api.practice.mockResolvedValue({
+        ...practiceView,
+        questions: practiceView.questions.slice(0, 1),
+      });
+      api.submitPractice.mockResolvedValue({
+        ...practiceResult,
+        attempt: { ...practiceResult.attempt, passed: false, percent: 0 },
+        ...over,
+      });
+      renderWithProviders(<PracticeScreen courseId="c1" lessonId="les1" practiceId="p1" />);
+      expect(await screen.findByText('Qolgan urinishlar: 3')).toBeInTheDocument();
+      await userEvent.click(await screen.findByLabelText('Belgilash tili'));
+      await userEvent.click(screen.getByRole('button', { name: 'Javoblarni topshirish' }));
+    };
+
+    it('shows how many tries are left', async () => {
+      await fail({
+        triesLeft: 2,
+        answersHidden: true,
+        questions: practiceResult.questions.map((q) => ({
+          ...q,
+          correctAnswer: null,
+          explanation: null,
+        })),
+      });
+      expect(await screen.findByText('Qolgan urinishlar: 2')).toBeInTheDocument();
+      expect(screen.getByText(/To'g'ri javoblar testdan o'tganingizda/)).toBeInTheDocument();
+      expect(document.querySelector('[data-review]')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Qayta urinish' })).toBeInTheDocument();
+    });
+
+    it('after the last one the only way is back to the lesson; the result stays visible', async () => {
+      await fail({ triesLeft: 3, mustRewatch: true });
+      expect(await screen.findByText(/Darsni qayta ko'ring/)).toBeInTheDocument();
+      expect(screen.queryByText(/To'g'ri javoblar testdan o'tganingizda/)).toBeNull();
+      expect(document.querySelector('[data-review]')).not.toBeNull();
+      expect(screen.queryByRole('button', { name: 'Qayta urinish' })).toBeNull();
+      expect(api.practice).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  CertificatePdfRegenerateResult,
   CertificateTemplateInput,
   CreateStudentInput,
   DirectionInput,
@@ -18,7 +19,7 @@ import type {
   AdminCertificateTemplate,
   AdminDashboardStats,
   AdminDirection,
-  AdminExam,
+  AdminExamConfig,
   AdminFaq,
   AdminMe,
   AdminQuestion,
@@ -56,27 +57,29 @@ export const updateSettings = (body: AdminSettings) =>
 
 // ---------- exams ----------
 /** Returns null when the course has no exam yet (404). */
-export async function getExam(courseId: string): Promise<AdminExam | null> {
-  try {
-    return await adminFetch<AdminExam>(`/admin/courses/${courseId}/exam`);
-  } catch (e) {
-    if ((e as { status?: number }).status === 404) return null;
-    throw e;
+/** Both answer `{ courseId, exam, poolSize, … }`; `exam` is null until it is configured. */
+export const getExamConfig = (courseId: string) =>
+  adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`);
+export const saveExam = async (courseId: string, body: ExamConfigInput) =>
+  (await adminFetch<AdminExamConfig>(`/admin/courses/${courseId}/exam`, { method: 'PUT', body }))
+    .exam;
+/** Every own question of the exam (the list is paged; a big pool holds more than a page). */
+export const listExamQuestions = async (courseId: string) => {
+  const all: AdminQuestion[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await adminFetch<AdminQuestion[] | Paginated<AdminQuestion>>(
+      `/admin/courses/${courseId}/exam/questions${qs({ page, pageSize: 100 })}`,
+    );
+    all.push(...itemsOf(r));
+    if (Array.isArray(r) || all.length >= r.total || r.items.length === 0) break;
   }
-}
-export const saveExam = (courseId: string, body: ExamConfigInput) =>
-  adminFetch<AdminExam>(`/admin/courses/${courseId}/exam`, { method: 'PUT', body });
-export const listExamQuestions = async (courseId: string) =>
-  itemsOf(
-    await adminFetch<AdminQuestion[] | Paginated<AdminQuestion>>(
-      `/admin/courses/${courseId}/exam/questions${qs({ pageSize: 100 })}`,
-    ),
-  );
+  return all;
+};
 export const createExamQuestion = (courseId: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/courses/${courseId}/exam/questions`, { method: 'POST', body });
 export const updateExamQuestion = (courseId: string, id: string, body: QuestionInput) =>
   adminFetch<AdminQuestion>(`/admin/courses/${courseId}/exam/questions/${id}`, {
-    method: 'PATCH',
+    method: 'PUT',
     body,
   });
 export const deleteExamQuestion = (courseId: string, id: string) =>
@@ -86,6 +89,17 @@ export const deleteExamQuestion = (courseId: string, id: string) =>
 export const certificateTemplatesApi = {
   ...crud<AdminCertificateTemplate, CertificateTemplateInput>('/admin/certificate-templates'),
   get: (id: string) => adminFetch<AdminCertificateTemplate>(`/admin/certificate-templates/${id}`),
+  /** The API replaces the whole template (PUT), unlike the other resources (PATCH). */
+  update: (id: string, body: CertificateTemplateInput) =>
+    adminFetch<AdminCertificateTemplate>(`/admin/certificate-templates/${id}`, {
+      method: 'PUT',
+      body,
+    }),
+  /** Renders every issued certificate's PDF again with the current template and background. */
+  regenerateIssuedPdfs: () =>
+    adminFetch<CertificatePdfRegenerateResult>('/admin/certificates/regenerate-pdfs', {
+      method: 'POST',
+    }),
 };
 
 // ---------- dashboard & reports ----------

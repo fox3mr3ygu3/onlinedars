@@ -1,4 +1,4 @@
-import { LessonPracticesPage } from '@/features/admin/lessons/LessonEditor';
+import { LessonTestPage } from '@/features/admin/practices/TestPages';
 
 export default async function AdminLessonPracticesPage({
   params,
@@ -6,5 +6,5 @@ export default async function AdminLessonPracticesPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <LessonPracticesPage lessonId={id} />;
+  return <LessonTestPage lessonId={id} />;
 }

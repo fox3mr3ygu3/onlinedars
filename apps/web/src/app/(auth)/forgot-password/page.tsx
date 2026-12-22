@@ -1,17 +1,9 @@
-import { getTranslations } from 'next-intl/server';
-import { AuthCard } from '@/features/auth/auth-card';
-import { ForgotPasswordForm } from '@/features/auth/forgot-password-form';
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata() {
-  const t = await getTranslations('auth');
-  return { title: t('forgotTitle') };
-}
-
-export default async function ForgotPasswordPage() {
-  const t = await getTranslations('auth');
-  return (
-    <AuthCard title={t('forgotTitle')} subtitle={t('forgotSubtitle')}>
-      <ForgotPasswordForm />
-    </AuthCard>
-  );
+/**
+ * There is no SMS password reset: a student who forgot the password asks an admin, who sets a
+ * new one. Old links land on that request page.
+ */
+export default function ForgotPasswordPage() {
+  redirect('/password-help');
 }

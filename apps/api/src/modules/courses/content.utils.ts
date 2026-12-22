@@ -1,25 +1,16 @@
 /**
  * Helpers shared by the content modules (courses, modules, lessons, practices, questions,
  * directions, teachers, faq): Prisma/DB-trigger error mapping, list envelopes, reorder checks,
- * and the 4×6 completeness calculation.
+ * and the counters of a test.
  */
 import { HttpStatus } from '@nestjs/common';
-import {
-  ErrorCode,
-  type LessonCompletenessResponse,
-  type Paginated,
-  PRACTICES_PER_LESSON,
-  QUESTIONS_PER_PRACTICE,
-} from '@onlinedars/shared';
+import { ErrorCode, type Paginated, type TestCompletenessResponse } from '@onlinedars/shared';
 import { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
+import { linkedVisibleWhere } from '../progress/grading/module-pool';
 
-/** Error codes raised by the 4×6 triggers in migration 0001_init (message prefix). */
-const TRIGGER_CODES = [
-  ErrorCode.LESSON_PRACTICE_LIMIT,
-  ErrorCode.PRACTICE_QUESTION_LIMIT,
-  ErrorCode.LESSON_INCOMPLETE,
-] as const;
+/** Error codes raised by DB triggers (migrations 0011 and 0014; message prefix). */
+const TRIGGER_CODES = [ErrorCode.TEST_INCOMPLETE] as const;
 
 function errorText(e: unknown): string {
   if (!e || typeof e !== 'object') return '';
@@ -35,7 +26,7 @@ function errorText(e: unknown): string {
 }
 
 /**
- * Maps a Postgres `check_violation` raised by a 4×6 trigger to its ErrorCode, or null.
+ * Maps a Postgres `check_violation` raised by a content trigger to its ErrorCode, or null.
  * Prisma surfaces trigger errors as Known/Unknown request errors whose message contains
  * the RAISE text, e.g. "LESSON_PRACTICE_LIMIT: lesson … already has 4 practices".
  */
@@ -50,7 +41,7 @@ export function triggerErrorCode(e: unknown): (typeof TRIGGER_CODES)[number] | n
 
 /**
  * Converts known database errors into AppExceptions and rethrows everything else unchanged.
- * - 4×6 trigger violations → 409 with the same ErrorCode
+ * - trigger violations → 409 with the same ErrorCode
  * - P2002 unique violation on `slug` → 409 SLUG_TAKEN, other unique → 409 CONFLICT
  * - P2025 record not found → 404 NOT_FOUND
  * - P2003 foreign key → 400 VALIDATION_FAILED (e.g. unknown directionId)
@@ -120,66 +111,140 @@ export interface PracticeCountRow {
   id: string;
   title: string;
   position: number;
-  _count: { questions: number };
+  _count: { questions: number; linkedQuestions: number };
 }
 
-/** The 4×6 rule as data: exactly 4 practices, each with exactly 6 questions. */
-export function computeCompleteness(lesson: {
-  id: string;
-  isPublished: boolean;
-  practices: PracticeCountRow[];
-}): LessonCompletenessResponse {
-  const practices = [...lesson.practices].sort((a, b) => a.position - b.position);
+/** A test belongs to a lesson or stands at the end of a module. */
+export type TestOwner = { lessonId: string } | { moduleId: string };
+
+/**
+ * The size of a test; it can be switched on as soon as it has a question. A module test also
+ * counts the lesson-test questions put into it by "auto-create test".
+ */
+export function computeCompleteness(
+  owner: TestOwner,
+  test: { testEnabled: boolean; practices: PracticeCountRow[] },
+): TestCompletenessResponse {
+  const practices = [...test.practices].sort((a, b) => a.position - b.position);
   const questionsPerPractice = practices.map((p) => ({
     practiceId: p.id,
     title: p.title,
     position: p.position,
     questions: p._count.questions,
-    required: QUESTIONS_PER_PRACTICE,
-    ready: p._count.questions === QUESTIONS_PER_PRACTICE,
+    linkedQuestions: p._count.linkedQuestions,
   }));
+  const totalQuestions = questionsPerPractice.reduce(
+    (s, p) => s + p.questions + p.linkedQuestions,
+    0,
+  );
   return {
-    lessonId: lesson.id,
-    isPublished: lesson.isPublished,
+    lessonId: 'lessonId' in owner ? owner.lessonId : null,
+    moduleId: 'moduleId' in owner ? owner.moduleId : null,
+    testEnabled: test.testEnabled,
     practices: practices.length,
-    required: PRACTICES_PER_LESSON,
-    questionsRequired: QUESTIONS_PER_PRACTICE,
     questionsPerPractice,
-    totalQuestions: questionsPerPractice.reduce((s, p) => s + p.questions, 0),
-    ready: practices.length === PRACTICES_PER_LESSON && questionsPerPractice.every((p) => p.ready),
+    totalQuestions,
+    ready: totalQuestions > 0,
   };
 }
 
-/** Prisma `select` that loads what computeCompleteness needs. */
-export const completenessSelect = {
-  id: true,
-  isPublished: true,
+/** Prisma `_count` of a practice: own questions and linked ones students get. */
+export const practiceCountSelect = {
+  select: { questions: true, linkedQuestions: { where: linkedVisibleWhere } },
+} as const;
+
+/** Prisma `select` (lesson or module) that loads what computeCompleteness needs. */
+export const testCountsSelect = {
+  testEnabled: true,
   practices: {
-    select: { id: true, title: true, position: true, _count: { select: { questions: true } } },
+    select: { id: true, title: true, position: true, _count: practiceCountSelect },
     orderBy: { position: 'asc' },
   },
-} satisfies Prisma.LessonSelect;
+} satisfies Prisma.LessonSelect & Prisma.ModuleSelect;
 
 /**
- * Removing a practice/question breaks 4×6, so a published lesson is unpublished in the same
- * transaction (the DB triggers don't cover deletes). Returns true if it was unpublished.
+ * Whether a test has a question for students: an own question or, for a module test, a linked
+ * lesson-test question of a published lesson.
  */
-export async function unpublishLessonIfPublished(
+export async function testHasQuestions(
   tx: Prisma.TransactionClient,
-  lessonId: string,
+  owner: TestOwner,
 ): Promise<boolean> {
-  const { count } = await tx.lesson.updateMany({
-    where: { id: lessonId, isPublished: true },
-    data: { isPublished: false, publishedAt: null },
+  if ((await tx.question.count({ where: { practice: owner } })) > 0) return true;
+  if ('lessonId' in owner) return false;
+  const linked = await tx.practiceQuestionLink.count({
+    where: { practice: { moduleId: owner.moduleId }, ...linkedVisibleWhere },
   });
+  return linked > 0;
+}
+
+async function disableIfEmpty(tx: Prisma.TransactionClient, owner: TestOwner): Promise<boolean> {
+  if (await testHasQuestions(tx, owner)) return false;
+  const data = { testEnabled: false };
+  const { count } =
+    'lessonId' in owner
+      ? await tx.lesson.updateMany({ where: { id: owner.lessonId, testEnabled: true }, data })
+      : await tx.module.updateMany({ where: { id: owner.moduleId, testEnabled: true }, data });
+  if (count > 0) await cancelRewatch(tx, owner);
   return count > 0;
+}
+
+/**
+ * A live module test whose only questions are linked lesson-test questions is switched off once
+ * none is left for students (a lesson-test question, practice or lesson removed, or a lesson
+ * unpublished). Returns true if it was on.
+ */
+export function disableModuleTestIfEmpty(
+  tx: Prisma.TransactionClient,
+  moduleId: string,
+): Promise<boolean> {
+  return disableIfEmpty(tx, { moduleId });
+}
+
+/**
+ * A live test that just lost its last question is switched off in the same transaction (the DB
+ * trigger doesn't cover deletes); the lesson itself stays published. Returns true if it was on.
+ * A lesson test's questions may also be linked into its module test, so that is checked too.
+ */
+export async function disableTestIfEmpty(
+  tx: Prisma.TransactionClient,
+  practice: { lessonId: string | null; moduleId: string | null },
+): Promise<boolean> {
+  const owner: TestOwner = practice.lessonId
+    ? { lessonId: practice.lessonId }
+    : { moduleId: practice.moduleId! };
+  const disabled = await disableIfEmpty(tx, owner);
+  if ('lessonId' in owner) {
+    const lesson = await tx.lesson.findUnique({
+      where: { id: owner.lessonId },
+      select: { moduleId: true },
+    });
+    if (lesson) await disableModuleTestIfEmpty(tx, lesson.moduleId);
+  }
+  return disabled;
+}
+
+/** A test that is switched off must not keep students rewatching lessons for it. */
+export async function cancelRewatch(tx: Prisma.TransactionClient, owner: TestOwner): Promise<void> {
+  await tx.lessonProgress.updateMany({
+    where:
+      'lessonId' in owner
+        ? { lessonId: owner.lessonId, rewatchFrom: { not: null } }
+        : // A lesson that is not complete is being rewatched for its own test.
+          {
+            lesson: { moduleId: owner.moduleId },
+            completedAt: { not: null },
+            rewatchFrom: { not: null },
+          },
+    data: { rewatchFrom: null },
+  });
 }
 
 /** Response of DELETE on a practice or question. */
 export interface ContentDeleteResult {
   deleted: true;
-  /** True when the lesson was published and has been unpublished because 4×6 broke. */
-  lessonUnpublished: boolean;
+  /** True when the test was on and has been switched off because it has no questions left. */
+  testDisabled: boolean;
 }
 
 export const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);

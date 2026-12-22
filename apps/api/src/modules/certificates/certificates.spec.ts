@@ -1,4 +1,10 @@
-import { ErrorCode } from '@onlinedars/shared';
+import {
+  buildCertificateHtml,
+  CERTIFICATE_FIT_SCRIPT,
+  CERTIFICATE_FONTS_SLOT,
+  defaultCertificateFields,
+  ErrorCode,
+} from '@onlinedars/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception';
 import { AppConfig } from '../../config/app-config';
@@ -12,6 +18,7 @@ import {
 } from '../../jobs/certificate-pdf.queue';
 import { BUILTIN_CERTIFICATE_HTML } from '../../templates/certificate/default-template';
 import { createMockPrisma, type MockPrisma } from '../progress/testing/mock-prisma';
+import { withCertificateFonts } from './certificate-fonts';
 import { generateCertificatePublicId, normalizeCertificatePublicId } from './certificate-id';
 import { CertificatePdfService, verifyUrlFor } from './certificate-pdf.service';
 import { CertificateTemplatesService } from './certificate-templates.service';
@@ -82,6 +89,7 @@ describe('template rendering', () => {
       startDate: '',
       hours: '',
       certificateId: '',
+      serialNumber: '',
       verifyUrl: '',
       qrCode: '',
       backgroundImageUrl: '',
@@ -96,6 +104,7 @@ describe('template rendering', () => {
       startDate: '03.08.2026',
       hours: '72',
       certificateId: '',
+      serialNumber: '',
       verifyUrl: '',
       qrCode: '',
       backgroundImageUrl: '',
@@ -167,7 +176,11 @@ describe('CertificatesService', () => {
       courseTitle: 'Kurs',
     });
     expect(mock.enrollment.updateMany).toHaveBeenCalled();
-    expect(mock.notification.create).toHaveBeenCalled();
+    const note = mock.notification.create.mock.calls[0]![0].data;
+    // A readable fallback, never a bare i18n key; the course title travels in `data`.
+    expect(note.title).not.toBe('certificateIssued');
+    expect(note.body).toContain('Kurs');
+    expect(note.data).toMatchObject({ courseId: 'c1', courseTitle: 'Kurs' });
     expect(queue.enqueue).toHaveBeenCalledWith('cert1');
   });
 
@@ -296,6 +309,7 @@ describe('CertificatePdfService', () => {
   const cert = {
     id: 'cert1',
     publicId: 'OD-7K2M-Q9XD-4HPT',
+    serialNumber: 7,
     fullName: 'Ali <Valiyev>',
     courseTitle: 'Kurs',
     issuedAt: new Date('2026-11-23T05:00:00Z'),
@@ -329,6 +343,13 @@ describe('CertificatePdfService', () => {
     expect(mock.certificate.update.mock.calls[0]![0].data).toMatchObject({ pdfKey: key });
   });
 
+  it('prints the serial number next to the unique code', async () => {
+    mock.course.findUnique.mockResolvedValue({
+      certificateTemplate: { html: '{{serialNumber}} {{certificateId}}', backgroundImageUrl: null },
+    });
+    expect(await pdf.buildHtml('cert1')).toBe('№ 00007 OD-7K2M-Q9XD-4HPT');
+  });
+
   it('falls back to the built-in Sino template with every field filled', async () => {
     mock.enrollment.findUnique.mockResolvedValue({ enrolledAt: new Date('2026-11-01T05:00:00Z') });
     mock.course.findUnique
@@ -339,6 +360,8 @@ describe('CertificatePdfService', () => {
     await pdf.generate('cert1');
     const html = renderer.htmls[0]!;
     expect(BUILTIN_CERTIFICATE_HTML).toContain('{{certificateId}}');
+    // No director's signature block (removed 2026-12-17): no label, name, signature or stamp.
+    expect(BUILTIN_CERTIFICATE_HTML).not.toMatch(/direktor|imzo|muhr|signature|stamp/i);
     expect(html).not.toMatch(/\{\{/);
     expect(html).toContain('Ali &lt;Valiyev&gt;');
     expect(html).toContain('01.11.2026 dan 23.11.2026 gacha');
@@ -363,7 +386,7 @@ describe('certificate-pdf job', () => {
     ).resolves.toEqual({
       key: 'key',
     });
-    expect(generate).toHaveBeenCalledWith('c9');
+    expect(generate).toHaveBeenCalledWith('c9', false);
   });
 
   it('inline queue runs the job and never throws', async () => {
@@ -372,7 +395,7 @@ describe('certificate-pdf job', () => {
     });
     const q = new InlineCertificatePdfQueue({ generate } as unknown as CertificatePdfService);
     await expect(q.enqueue('c1')).resolves.toBeUndefined();
-    expect(generate).toHaveBeenCalledWith('c1');
+    expect(generate).toHaveBeenCalledWith('c1', false);
   });
 
   it('inline mode when REDIS_URL is missing', () => {
@@ -405,6 +428,7 @@ describe('PuppeteerPdfRenderer (mocked browser)', () => {
   it('renders via one reused browser and closes pages', async () => {
     const page = {
       setContent: vi.fn(async () => undefined),
+      evaluate: vi.fn(async () => undefined),
       pdf: vi.fn(async () => new Uint8Array([37, 80, 68, 70])),
       close: vi.fn(async () => undefined),
     };
@@ -419,8 +443,36 @@ describe('PuppeteerPdfRenderer (mocked browser)', () => {
     expect(page.pdf).toHaveBeenCalledWith(
       expect.objectContaining({ format: 'A4', landscape: true }),
     );
+    // Templates without boxes are printed as they always were.
+    expect(page.evaluate).not.toHaveBeenCalled();
+    await r.render('<div class="b" data-fit="20"><div>x</div></div>');
+    expect(page.evaluate).toHaveBeenCalledWith(CERTIFICATE_FIT_SCRIPT);
     await r.onModuleDestroy();
     expect(browser.close).toHaveBeenCalled();
+  });
+});
+
+describe('fonts of a template', () => {
+  it('puts only the used fonts into the page, and leaves other templates alone', () => {
+    const page = { width: 297, height: 210 };
+    const old = buildCertificateHtml({
+      page,
+      font: 'serif',
+      fields: defaultCertificateFields(page),
+    });
+    expect(withCertificateFonts(old)).toBe(old);
+    const html = buildCertificateHtml({
+      page,
+      font: 'serif',
+      fields: defaultCertificateFields(page).map((f) =>
+        f.key === 'fullName' ? { ...f, height: 20, font: 'great-vibes' as const } : f,
+      ),
+    });
+    const ready = withCertificateFonts(html);
+    expect(ready).toContain("font-family:'Great Vibes'");
+    expect(ready).toContain('data:font/woff2;base64,');
+    expect(ready).not.toContain("@font-face{font-family:'Montserrat'");
+    expect(ready).not.toContain(CERTIFICATE_FONTS_SLOT);
   });
 });
 
@@ -436,7 +488,8 @@ describe('CertificateTemplatesService', () => {
       isDefault: true,
       createdAt: now,
       updatedAt: now,
-      _count: { courses: 0 },
+      layout: null,
+      courses: [],
     });
     const svc = new CertificateTemplatesService(prisma, config);
     const t = await svc.create({ name: 'N', html: 'h', backgroundImageUrl: null, isDefault: true });
@@ -445,6 +498,51 @@ describe('CertificateTemplatesService', () => {
       data: { isDefault: false },
     });
     expect(t.isDefault).toBe(true);
+  });
+
+  it('builds the HTML from the layout and puts the template on the chosen courses', async () => {
+    const { mock, prisma } = createMockPrisma();
+    const page = { width: 210, height: 297 };
+    const layout = { page, font: 'serif' as const, fields: defaultCertificateFields(page) };
+    const row = {
+      id: 't1',
+      name: 'N',
+      html: 'old',
+      layout,
+      backgroundImageUrl: 'https://x.uz/a.jpg',
+      isDefault: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      courses: [{ id: 'c1' }, { id: 'c2' }],
+    };
+    mock.certificateTemplate.findUnique.mockResolvedValue(row);
+    mock.certificateTemplate.update.mockResolvedValue(row);
+    mock.course.findMany.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
+    const svc = new CertificateTemplatesService(prisma, config);
+    const input = {
+      name: 'N',
+      html: '<script>ignored</script>',
+      layout,
+      backgroundImageUrl: 'https://x.uz/a.jpg',
+      isDefault: false,
+      courseIds: ['c1', 'c2', 'c1'],
+    };
+    expect(await svc.update('t1', input)).toMatchObject({
+      courseCount: 2,
+      courseIds: ['c1', 'c2'],
+    });
+    const { data } = mock.certificateTemplate.update.mock.calls[0]![0];
+    expect(data.html).toBe(buildCertificateHtml(layout));
+    expect(data.courses).toEqual({ set: [{ id: 'c1' }, { id: 'c2' }] });
+
+    await svc.update('t1', { ...input, courseIds: undefined });
+    expect(mock.certificateTemplate.update.mock.calls[1]![0].data).not.toHaveProperty('courses');
+    mock.course.findMany.mockResolvedValue([{ id: 'c1' }]);
+    await expectCode(
+      svc.update('t1', { ...input, courseIds: ['c1', 'gone'] }),
+      ErrorCode.VALIDATION_FAILED,
+      400,
+    );
   });
 
   it('preview renders sample data', () => {

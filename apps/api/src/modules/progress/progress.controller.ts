@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import {
   type AuthPrincipal,
   type LessonViewedResult,
+  type LessonWatchResult,
   type Paginated,
   type PracticeResult,
   Role,
@@ -10,11 +11,12 @@ import {
   type StudentCourseTree,
   type StudentDashboard,
   type StudentLessonView,
+  type StudentModuleTestView,
   type StudentPracticeView,
 } from '@onlinedars/shared';
 import { CurrentUser, Roles } from '../../common/decorators';
 import { DashboardService } from './dashboard.service';
-import { PaginationQueryDto, PracticeSubmitDto } from './dto';
+import { LessonWatchDto, PaginationQueryDto, PracticeSubmitDto } from './dto';
 import { ProgressService } from './progress.service';
 
 /** Student learning endpoints. Every query is scoped to the caller's own user id. */
@@ -65,15 +67,39 @@ export class ProgressController {
     return this.progress.getLesson(user.id, lessonId);
   }
 
+  @Post('lessons/:lessonId/watch')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Report seconds the lesson page was open (0 starts the clock)' })
+  @ApiOkResponse({ description: 'LessonWatchResult' })
+  watch(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('lessonId') lessonId: string,
+    @Body() dto: LessonWatchDto,
+  ): Promise<LessonWatchResult> {
+    return this.progress.watch(user.id, lessonId, dto.seconds);
+  }
+
   @Post('lessons/:lessonId/viewed')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Mark lesson material as viewed (idempotent)' })
+  @ApiOperation({
+    summary: 'Mark lesson material as viewed (409 WATCH_TIME_NOT_REACHED too early)',
+  })
   @ApiOkResponse({ description: 'LessonViewedResult' })
   markViewed(
     @CurrentUser() user: AuthPrincipal,
     @Param('lessonId') lessonId: string,
   ): Promise<LessonViewedResult> {
     return this.progress.markViewed(user.id, lessonId);
+  }
+
+  @Get('modules/:moduleId/test')
+  @ApiOperation({ summary: 'The test at the end of a module (403 LESSON_LOCKED if not open yet)' })
+  @ApiOkResponse({ description: 'StudentModuleTestView' })
+  getModuleTest(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('moduleId') moduleId: string,
+  ): Promise<StudentModuleTestView> {
+    return this.progress.getModuleTest(user.id, moduleId);
   }
 
   @Get('practices/:practiceId')

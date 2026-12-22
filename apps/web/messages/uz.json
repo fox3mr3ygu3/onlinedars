@@ -1,6 +1,8 @@
 {
   "common": {
-    "appName": "Sino Education",
+    "appName": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
+    "brandShort": "SINO",
+    "brandRest": "TA'LIM VA TIBBIYOT AKADEMIYASI",
     "loading": "Yuklanmoqda...",
     "save": "Saqlash",
     "cancel": "Bekor qilish",
@@ -8,7 +10,7 @@
     "back": "Orqaga"
   },
   "meta": {
-    "title": "Sino Education — onlayn ta'lim platformasi",
+    "title": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI — onlayn ta'lim platformasi",
     "description": "Kurslarni o'rganing, amaliyot bajaring, imtihon topshiring va sertifikat oling."
   },
   "nav": {
@@ -23,7 +25,7 @@
     "logout": "Chiqish"
   },
   "home": {
-    "heroTitle": "Bilimingizni Sino Education bilan oshiring",
+    "heroTitle": "Bilimingizni akademiyamiz bilan oshiring",
     "heroSubtitle": "Darslar, interaktiv amaliyotlar va tasdiqlangan sertifikat — barchasi bir joyda.",
     "browseCourses": "Kurslarni ko'rish",
     "startFree": "Kirish",
@@ -32,7 +34,7 @@
     "step1Title": "Kursni tanlang",
     "step1Text": "Katalogdan mos kursni toping va kirish so'rang — administrator tasdiqlagach, kurs ochiladi.",
     "step2Title": "O'rganing va mashq qiling",
-    "step2Text": "Har bir darsdan keyin 4 ta interaktiv amaliyot bilan bilimingizni mustahkamlang.",
+    "step2Text": "Interaktiv testlar bilan bilimingizni mustahkamlang.",
     "step3Title": "Sertifikat oling",
     "step3Text": "Yakuniy imtihondan o'ting va tekshiriladigan PDF sertifikatga ega bo'ling.",
     "directionsTitle": "Yo'nalishlar",
@@ -45,9 +47,7 @@
     "ctaButton": "Kurslarni ko'rish",
     "verifyTitle": "Sertifikatni tekshirish",
     "verifyText": "Sertifikat ID raqamini kiriting va uning haqiqiyligini tekshiring.",
-    "heroKicker": "Onlayn ta'lim platformasi",
-    "visualLesson": "Joriy dars",
-    "visualLessonTitle": "Veb-dasturlash: 3-dars",
+    "heroKicker": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
     "visualPractice": "Amaliyot natijasi",
     "visualPracticeScore": "6/6 to'g'ri",
     "visualWeek": "Haftalik faollik",
@@ -63,29 +63,19 @@
     "submitLogin": "Kirish",
     "noAccount": "Hisobingiz yo'qmi?",
     "noAccountHint": "Hisobni administrator ochib beradi — login va parolni undan oling.",
-    "forgotLink": "Parolni unutdingizmi?",
     "fullName": "To'liq ism",
     "email": "Email",
     "phone": "Telefon raqam",
     "passwordHint": "Kamida 8 ta belgi",
-    "otpCode": "SMS kod",
-    "forgotTitle": "Parolni tiklash",
-    "forgotSubtitle": "Hisobingizdagi telefon raqamga tasdiqlash kodi yuboriladi",
-    "forgotSubmit": "Kod yuborish",
-    "resetTitle": "Yangi parol",
-    "resetSubtitle": "Agar bunday hisob mavjud bo'lsa, unga bog'langan telefon raqamga kod yuborildi.",
-    "newPassword": "Yangi parol",
-    "resetSubmit": "Parolni o'zgartirish",
-    "resetDone": "Parol o'zgartirildi. Endi yangi parol bilan kiring.",
-    "backToLogin": "Kirishga qaytish",
     "invalidField": "Qiymat noto'g'ri",
     "showPassword": "Parolni ko'rsatish",
-    "hidePassword": "Parolni yashirish"
+    "hidePassword": "Parolni yashirish",
+    "cantSignIn": "Kira olmayapsizmi? Administratorga yozing"
   },
   "catalog": {
     "title": "Kurslar katalogi",
     "subtitle": "Yo'nalish bo'yicha saralang yoki nom bo'yicha qidiring",
-    "metaDescription": "Sino Education'dagi barcha onlayn kurslar: qidiruv va yo'nalish bo'yicha saralash.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasining barcha onlayn kurslari: qidiruv, yo'nalish va til bo'yicha saralash.",
     "searchPlaceholder": "Kurs nomini kiriting",
     "searchLabel": "Qidiruv",
     "searchButton": "Qidirish",
@@ -103,7 +93,8 @@
     "pagination": "Sahifalar",
     "level_BEGINNER": "Boshlang'ich",
     "level_INTERMEDIATE": "O'rta",
-    "level_ADVANCED": "Yuqori"
+    "level_ADVANCED": "Yuqori",
+    "modules": "{count} ta modul"
   },
   "course": {
     "notFound": "Kurs topilmadi",
@@ -121,7 +112,6 @@
     "modules": "Modullar",
     "level": "Daraja",
     "includes": "Kursga kiradi",
-    "includesPractice": "Har bir darsda 4 ta amaliyot",
     "includesExam": "Yakuniy imtihon",
     "includesCertificate": "Tekshiriladigan PDF sertifikat",
     "introVideo": "Kurs bilan tanishing",
@@ -155,14 +145,11 @@
     "duration": "Davomiyligi",
     "durationHM": "{h} soat {m} daq",
     "durationH": "{h} soat",
-    "practicesCount": "{count} mashq",
     "instructor": "O'qituvchi",
-    "practices": "Mashqlar",
     "material_VIDEO": "Video",
     "material_TEXT": "Matn",
     "material_IMAGE": "Rasm",
     "material_FILE": "Fayl",
-    "lessonPractices": "4 ta mashq",
     "lessonState": {
       "completed": "Tugallandi",
       "current": "Joriy dars",
@@ -181,17 +168,22 @@
     "certificateHint": "Imtihondan o'tgach PDF sertifikat beriladi: ism-familiya, sana, noyob ID va tekshirish havolasi bilan.",
     "certificateName": "Ism Familiya",
     "heroIllustration": "Kurs muqovasi",
-    "modulesCount": "{count, plural, other {# ta modul}}"
+    "modulesCount": "{count, plural, other {# ta modul}}",
+    "lessonNeedsAccess": "Kirish ruxsati kerak",
+    "includesTests": "Bilimni tekshirish uchun testlar",
+    "tests": "Testlar",
+    "lessonTest": "Test",
+    "moduleTest": "Modul yakunidagi test"
   },
   "teachers": {
     "title": "O'qituvchilar",
     "subtitle": "Kurslarimizni tajribali mutaxassislar tayyorlagan",
-    "metaDescription": "Sino Education kurslarini olib boruvchi o'qituvchilar.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi kurslarini olib boruvchi o'qituvchilar.",
     "empty": "O'qituvchilar ro'yxati tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.",
     "directionsTitle": "Yo'nalishlar",
     "directionsSubtitle": "O'zingizni qiziqtirgan sohani tanlang",
-    "directionsMetaDescription": "Sino Education'dagi ta'lim yo'nalishlari.",
+    "directionsMetaDescription": "Sino ta'lim va tibbiyot akademiyasidagi ta'lim yo'nalishlari.",
     "directionsEmpty": "Yo'nalishlar tez orada qo'shiladi.",
     "directionCourses": "{count, plural, =0 {Kurslar tez orada} other {# ta kurs}}",
     "directionOpen": "Kurslarni ko'rish"
@@ -199,14 +191,14 @@
   "faq": {
     "title": "Ko'p beriladigan savollar",
     "subtitle": "Javob topa olmadingizmi? Biz bilan bog'laning.",
-    "metaDescription": "Sino Education haqida ko'p beriladigan savollar va javoblar.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi haqida ko'p beriladigan savollar va javoblar.",
     "empty": "Savollar tez orada qo'shiladi.",
     "loadError": "Ma'lumotlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."
   },
   "verify": {
     "title": "Sertifikatni tekshirish",
     "subtitle": "Sertifikatdagi ID raqamni kiriting",
-    "metaDescription": "Sino Education sertifikatining haqiqiyligini tekshiring.",
+    "metaDescription": "Sino ta'lim va tibbiyot akademiyasi sertifikatining haqiqiyligini tekshiring.",
     "codeLabel": "Sertifikat ID",
     "codePlaceholder": "masalan: OD-2026-000123",
     "submit": "Tekshirish",
@@ -223,7 +215,6 @@
     "checkAnother": "Boshqa sertifikatni tekshirish"
   },
   "publicLayout": {
-    "brand": "Sino Education",
     "home": "Bosh sahifa",
     "courses": "Kurslar",
     "directions": "Yo'nalishlar",
@@ -245,10 +236,11 @@
     "footerLearn": "O'qish",
     "footerHelp": "Yordam",
     "footerAccount": "Hisob",
-    "copyright": "© {year} Sino Education. Barcha huquqlar himoyalangan.",
+    "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. Barcha huquqlar himoyalangan.",
     "notFoundTitle": "Sahifa topilmadi",
     "notFoundText": "Siz qidirgan sahifa mavjud emas yoki ko'chirilgan.",
-    "goHome": "Bosh sahifaga"
+    "goHome": "Bosh sahifaga",
+    "reportProblem": "Muammo haqida xabar berish"
   },
   "cabinet": {
     "title": "Shaxsiy kabinet",
@@ -263,7 +255,8 @@
       "catalog": "Kurslar katalogi",
       "menu": "Menyuni ochish",
       "closeMenu": "Menyuni yopish",
-      "mainNav": "Kabinet bo'limlari"
+      "mainNav": "Kabinet bo'limlari",
+      "support": "Murojaatlarim"
     },
     "state": {
       "loading": "Yuklanmoqda...",
@@ -310,7 +303,7 @@
       "module": "{position}-modul",
       "moduleLessons": "{done}/{total} dars",
       "locked": "Yopiq",
-      "lockedHint": "Avvalgi darslarni tugatgandan so'ng ochiladi",
+      "lockedHint": "Avvalgi dars va testlarni tugatgandan so'ng ochiladi",
       "completed": "Tugatildi",
       "inProgress": "Jarayonda",
       "notStarted": "Boshlanmagan",
@@ -318,14 +311,18 @@
       "practices": "Amaliyotlar: {passed}/{total}",
       "duration": "{minutes} daq",
       "exam": "Yakuniy imtihon",
-      "examLocked": "Imtihon barcha majburiy darslar tugagach ochiladi",
+      "examLocked": "Imtihon barcha majburiy darslar va testlar tugagach ochiladi",
       "examOpen": "Imtihon ochiq",
       "examPassed": "Imtihon topshirilgan",
       "goToExam": "Imtihonga o'tish",
       "certificate": "Sertifikatni ko'rish",
       "continue": "Davom etish",
       "sequential": "Darslar ketma-ket ochiladi",
-      "backToCourses": "Kurslarimga qaytish"
+      "backToCourses": "Kurslarimga qaytish",
+      "moduleTest": "Modul yakunidagi test",
+      "moduleTestLockedHint": "Moduldagi darslarni tugatgandan so'ng ochiladi",
+      "rewatch": "Qayta ko'rish kerak",
+      "rewatchForTest": "Avval darslarni qayta ko'ring"
     },
     "pager": {
       "prev": "Oldingi",
@@ -351,6 +348,18 @@
         "REVOKED": "Kirish bekor qilingan"
       },
       "revokedNote": "Administrator bu kursga kirishni bekor qilgan. Xohlasangiz, qayta so'rashingiz mumkin."
+    },
+    "available": {
+      "title": "Boshqa kurslar",
+      "hint": "Modullar ro'yxatini hamma ko'radi. Darslar administrator ruxsat bergandan keyin ochiladi.",
+      "all": "Barchasi",
+      "locked": "Kirish yopiq",
+      "modules": "{count} ta modul",
+      "lessons": "{count} ta dars",
+      "program": "Dasturni ko'rish",
+      "request": "So'rov yuborish",
+      "pending": "So'rov yuborilgan",
+      "sent": "So'rov yuborildi. Administrator javobini kuting."
     }
   },
   "admin": {
@@ -388,7 +397,8 @@
       "accessRequests": "Kirish so'rovlari",
       "reports": "Hisobotlar",
       "settings": "Sozlamalar",
-      "audit": "Audit jurnali"
+      "audit": "Audit jurnali",
+      "support": "Murojaatlar"
     },
     "common": {
       "save": "Saqlash",
@@ -490,7 +500,9 @@
         "updatedAt": "Yangilangan",
         "introVideo": "Tanishtiruv videosi",
         "introVideoHint": "YouTube yoki Vimeo havolasi. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi.",
-        "introVideoUploadHint": "MP4 yoki WebM, {max} gacha. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi."
+        "introVideoUploadHint": "MP4 yoki WebM, {max} gacha. Kurs sahifasida hamma uchun ko'rinadi — kursga yozilishdan oldin kursni tanishtiradi.",
+        "language": "Kurs tili",
+        "languageHint": "Darslar shu tilda o'tiladi. Kurs kartasida belgi bo'lib ko'rinadi."
       },
       "levels": {
         "BEGINNER": "Boshlang'ich",
@@ -510,14 +522,22 @@
         "ARCHIVED": "Arxivlash",
         "DRAFT": "Qoralamaga qaytarish",
         "changed": "Kurs holati o'zgartirildi",
-        "hint": "Nashr qilish uchun barcha darslar 4 ta amaliyot × 6 ta savol bilan to'liq bo'lishi kerak"
+        "hint": "Nashr qilish uchun kamida bitta dars nashr qilingan bo'lishi kerak. Qoralama darslar talabalarga ko'rinmaydi."
       },
       "tabs": {
         "general": "Asosiy",
         "program": "Dastur (modullar va darslar)",
         "exam": "Yakuniy imtihon"
       },
-      "deleteCourse": "Kursni o'chirish"
+      "deleteCourse": "Kursni o'chirish",
+      "visibility": {
+        "title": "Kursni kim ko'radi",
+        "any": "Ochiq va yopiq",
+        "PUBLIC": "Ochiq kurs",
+        "PUBLIC_hint": "Hamma katalogda ko'radi: nomi, modullari va darslar ro'yxati. Talabalar kirish so'rovini yuborishi mumkin.",
+        "PRIVATE": "Yopiq kurs",
+        "PRIVATE_hint": "Faqat siz kirish bergan talabalar ko'radi. Katalogda chiqmaydi va so'rov yuborib bo'lmaydi."
+      }
     },
     "modules": {
       "title": "Modullar va darslar",
@@ -529,22 +549,25 @@
       },
       "empty": "Hali modullar yo'q. Birinchi modulni qo'shing.",
       "lessonsCount": "{count} ta dars",
-      "deleteConfirm": "Modul va undagi barcha darslar o'chiriladi. Davom etasizmi?",
+      "deleteConfirm": "Modul o'chiriladi.",
       "quickAdd": "Yangi modul nomi, so'ng Enter",
       "moveTo": "Boshqa modulga ko'chirish",
       "moveToShort": "Ko'chirish…",
       "uploads": {
-        "title": "Videolar yuklanmoqda: {total} tadan {done} tasi tayyor",
+        "title": "Fayllar yuklanmoqda: {total} tadan {done} tasi tayyor",
         "waiting": "Navbatda",
         "done": "Dars yaratildi",
         "failed": "Xatolik",
         "retry": "Qayta urinish",
         "dismiss": "Ro'yxatni yashirish",
         "keepOpen": "Yuklash tugaguncha brauzerning shu oynasini yopmang.",
-        "wrongType": "{name}: faqat MP4 yoki WebM video yuklash mumkin",
+        "wrongType": "{name}: bu turdagi faylni yuklab bo'lmaydi. MP4, WebM, PDF, PowerPoint, Word, Excel, rasm, ZIP, TXT yoki CSV yuklang",
         "tooLarge": "{name}: juda katta (eng ko'pi {max})",
         "fallback": "Yangi dars"
-      }
+      },
+      "publishedCount": "Nashr qilingan: {published}/{total}",
+      "hintPublished": "Kurs nashr qilingan. Yangi dars qoralama bo'lib qo'shiladi va «Nashr qilingan» belgisi qo'yilishi bilan talabalarga ko'rinadi.",
+      "hintDraft": "Talabalar faqat «Nashr qilingan» belgisi bor darslarni ko'radi. Kursni nashr qilish uchun bitta shunday dars yetarli, qolganlari qoralama bo'lib turishi mumkin."
     },
     "lessons": {
       "add": "Dars qo'shish",
@@ -555,7 +578,9 @@
         "summary": "Qisqa mazmuni",
         "durationMinutes": "Davomiyligi (daqiqa)",
         "isRequired": "Majburiy dars (imtihon uchun talab qilinadi)",
-        "isPreview": "Bepul ko'rish (kursga yozilmaganlar ham dars materiallarini ko'ra oladi)"
+        "isPreview": "Bepul ko'rish (kursga yozilmaganlar ham dars materiallarini ko'ra oladi)",
+        "durationHint": "Talaba darsda kamida {minutes} daqiqa bo'lishi kerak, shunda u ko'rilgan hisoblanadi.",
+        "durationHintEmpty": "Bo'sh qoldirilsa, darsni ko'rish uchun eng kam vaqt bo'lmaydi."
       },
       "published": "Nashr qilingan",
       "draft": "Qoralama",
@@ -563,9 +588,7 @@
       "unpublish": "Nashrdan olish",
       "publishedToast": "Dars nashr qilindi",
       "unpublishedToast": "Dars nashrdan olindi",
-      "publishBlocked": "Nashr qilish uchun 4 ta amaliyot va har birida 6 ta savol bo'lishi kerak",
       "openEditor": "Darsni ochish",
-      "practicesLink": "Amaliyotlar",
       "breadcrumbCourse": "Kursga qaytish",
       "materials": {
         "title": "Dars materiallari",
@@ -602,16 +625,42 @@
           "wrongType": "Faqat MP4 yoki WebM video yuklash mumkin",
           "tooLarge": "Video juda katta (eng ko'pi {max})",
           "required": "Video faylni yuklang"
-        }
+        },
+        "edit": "Materialni tahrirlash",
+        "replace": "Faylni almashtirish",
+        "replaced": "Fayl almashtirildi",
+        "replaceWrongType": "Bir xil turdagi faylni tanlang (video o'rniga video, rasm o'rniga rasm)",
+        "deleteConfirm": "«{name}» o'chiriladi. Buni qaytarib bo'lmaydi."
       },
       "previewBadge": "Bepul ko'rish",
       "quickAdd": "Yangi dars nomi, so'ng Enter",
       "rename": "Dars nomini o'zgartirish",
       "moved": "Dars “{module}” moduliga ko'chirildi",
-      "upload": "Videolarni yuklash",
-      "uploadHint": "Yoki MP4 / WebM fayllarni shu yerga tashlang: har bir video alohida dars bo'ladi.",
-      "dropHere": "Videolarni shu modulga qo'shish uchun qo'yib yuboring",
-      "counters": "Amaliyotlar {practices}/4 · savollar {questions}/24"
+      "upload": "Fayllarni yuklash",
+      "uploadHint": "Yoki fayllarni shu yerga tashlang: har biri alohida dars bo'ladi. Video (MP4, WebM) 2 GB gacha; PDF, PowerPoint, Word, Excel, ZIP, TXT va CSV 50 MB gacha; rasmlar 5 MB gacha.",
+      "dropHere": "Fayllarni shu modulga qo'shish uchun qo'yib yuboring",
+      "files": "{count} ta fayl",
+      "deleteConfirm": "«{title}» darsi, undagi {files} ta material va barcha amaliyotlar o'chiriladi.",
+      "deleteProgress": "{count} ta talabaning shu darsdagi natijalari ham o'chadi.",
+      "deleteForever": "Buni qaytarib bo'lmaydi.",
+      "bulk": {
+        "title": "Tanlangan darslar",
+        "select": "Darsni tanlash",
+        "selectAll": "Moduldagi barcha darslarni tanlash",
+        "selected": "{count} ta dars tanlandi",
+        "move": "Tanlangan darslarni ko'chirish",
+        "moved": "{count} ta dars «{module}» modulida",
+        "publish": "Nashr qilish",
+        "published": "{count} ta dars nashr qilindi",
+        "unpublish": "Nashrdan olish",
+        "unpublished": "{count} ta dars nashrdan olindi",
+        "deleted": "{count} ta dars o'chirildi",
+        "clear": "Tanlovni bekor qilish",
+        "failed": "Bajarilmadi: {names}.",
+        "deleteConfirm": "{count} ta dars, ulardagi {files} ta material va barcha amaliyotlar o'chiriladi.",
+        "deleteProgress": "Talabalarning shu darslardagi natijalari ham o'chadi."
+      },
+      "publishHint": "Darsni testsiz ham nashr qilish mumkin."
     },
     "richText": {
       "toolbar": "Matn formatlash",
@@ -630,12 +679,7 @@
     },
     "practices": {
       "title": "Amaliyotlar",
-      "counter": "Amaliyotlar {count}/{required}",
-      "questionsCounter": "Savollar {count}/{required}",
-      "lessonTotal": "Darsdagi savollar: {have}/{need}",
       "add": "Amaliyot qo'shish",
-      "limitReached": "Darsda {required} ta amaliyot bo'lishi kerak — chegaraga yetildi",
-      "missing": "Yana {count} ta amaliyot qo'shing",
       "newTitle": "Yangi amaliyot",
       "editTitle": "Amaliyotni tahrirlash",
       "fields": {
@@ -643,22 +687,27 @@
         "description": "Tavsif",
         "isRequired": "Majburiy amaliyot",
         "passScore": "O'tish bali (%)",
-        "passScoreHint": "0 — har qanday topshirish hisoblanadi"
+        "passScoreHint": "0 — har qanday topshirish hisoblanadi, urinishlar cheklanmaydi"
       },
       "empty": "Hali amaliyotlar yo'q",
       "openQuestions": "Savollarni tahrirlash",
-      "ready": "Dars to'liq: nashr qilish mumkin",
-      "notReady": "Dars hali to'liq emas",
-      "complete": "To'liq",
-      "incomplete": "To'liq emas",
-      "autoTitle": "Amaliyot {n}"
+      "autoTitle": "Amaliyot {n}",
+      "questionCount": "Savollar: {count}",
+      "hint": "Bitta amaliyot yetarli. Savollarni bo'lib bermoqchi bo'lsangiz, yana qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi.",
+      "linkedCount": "+{count} dars testlaridan",
+      "auto": {
+        "title": "Avtomatik test yaratish",
+        "hint": "{available} ta savol bor. Modul darslari testlaridan shuncha savolni tasodifiy tanlab, shu testga qo'shadi. Tanlangan savollar barcha talabalar uchun bir xil bo'ladi va pastdagi ro'yxatda ko'rinadi.",
+        "empty": "Modul darslari testlarida qo'shiladigan savol qolmadi. Avval darslarga test savollarini qo'shing.",
+        "count": "Nechta savol",
+        "submit": "Tanlab qo'shish",
+        "added": "{count} ta savol qo'shildi"
+      }
     },
     "questions": {
       "title": "Savollar",
       "add": "Savol qo'shish",
-      "limitReached": "Amaliyotda {required} ta savol bo'lishi kerak — chegaraga yetildi",
       "empty": "Hali savollar yo'q",
-      "backToLesson": "Darsga qaytish",
       "created": "Savol qo'shildi",
       "updated": "Savol yangilandi",
       "number": "{n}-savol",
@@ -669,7 +718,12 @@
         "FILL_BLANK": "Bo'sh joyni to'ldirish",
         "IMAGE_BASED": "Rasmli savol"
       },
-      "points": "{points} ball"
+      "points": "{points} ball",
+      "backToTest": "Testga qaytish",
+      "fromLesson": "Dars: {title}",
+      "editInLesson": "Darsda tahrirlash",
+      "unlink": "Testdan olib tashlash",
+      "unlinkConfirm": "Savol shu testdan olib tashlanadi, lekin o'z darsida qoladi."
     },
     "questionEditor": {
       "newTitle": "Yangi savol",
@@ -716,17 +770,25 @@
       "notConfigured": "Sozlanmagan",
       "configTitle": "Yakuniy imtihon sozlamalari",
       "saved": "Imtihon sozlamalari saqlandi",
+      "notSavedTitle": "Bu kursda yakuniy imtihon hali yo'q",
+      "notSavedHint": "Quyidagi qiymatlar faqat taklif, ular saqlanmagan. Talabalar imtihon topshira olmaydi va sertifikat ololmaydi. Sozlamalarni tekshirib, «Saqlash»ni bosing, so'ng savollar qo'shing.",
       "fields": {
         "title": "Imtihon nomi",
         "questionCount": "Savollar soni (har bir urinishda)",
         "timeLimitMinutes": "Vaqt chegarasi (daqiqa)",
         "passScore": "O'tish bali (%)",
         "maxAttempts": "Urinishlar soni (bo'sh — cheklanmagan)",
+        "includeLessonQuestions": "Dars testlari savollarini ham qo'shish",
+        "includeLessonQuestionsHint": "Imtihon bazasiga dars testlaridagi {count} ta savol ham qo'shiladi (faqat e'lon qilingan darslar). Ular nusxalanmaydi: darsdagi savol o'zgartirilsa, imtihonda ham o'zgaradi. Talabalar bu savollarni javoblari bilan dars testlarida ko'rgan bo'lishi mumkin.",
+        "randomPick": "Savollarni tasodifiy tanlash",
+        "randomPickHint": "Har bir urinishga bazadan tasodifiy savollar tanlanadi. O'chirilsa — bazadagi birinchi savollar tartib bo'yicha.",
         "shuffleQuestions": "Savollarni aralashtirish",
+        "shuffleQuestionsHint": "Tanlangan savollar va javob variantlari tartibi aralashtiriladi. O'chirilsa — bazadagi tartibda.",
         "isActive": "Imtihon faol"
       },
       "pool": "Imtihon savollar bazasi",
       "poolCount": "Bazada {count} ta savol",
+      "poolFromLessons": "+ dars testlaridan {count} ta",
       "poolTooSmall": "Bazada savollar soni ({pool}) urinishdagi savollar sonidan ({count}) kam",
       "unlockHint": "Imtihon talaba barcha majburiy darslarni tugatgandan so'ng ochiladi. Baholash serverda avtomatik."
     },
@@ -749,7 +811,113 @@
       "sample": {
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python dasturlash asoslari",
-        "certificateId": "OD-2026-000123"
+        "certificateId": "OD-0000-0000-0000",
+        "longFullName": "Abdurahmonxo'jayeva Muhabbatxon Sayfiddinxo'ja qizi Nurmuhammadova-Abdullaxo'jayeva Gulchehraxon Tursunxo'ja G'aniyevna",
+        "longCourseTitle": "Tibbiyot muassasalarida yaxshi ishlab chiqarish va saqlash amaliyoti (GMP, GDP, GPN) bo'yicha malaka oshirish kursi: nazariya, amaliyot, hujjatlar yuritish va ichki nazorat"
+      },
+      "design": {
+        "file": "Sertifikat fayli (PDF)",
+        "fileHint": "Tayyor sertifikatni PDF qilib yuklang: namuna matnlari turaversin. Platforma matnlarni o'zi topadi. JPG yoki PNG ham bo'ladi, lekin undagi matnni bosib bo'lmaydi.",
+        "chooseFile": "PDF yuklash",
+        "replaceFile": "Boshqa fayl yuklash",
+        "readingFile": "Fayl tayyorlanmoqda…",
+        "fileFailed": "Faylni o'qib bo'lmadi. Parolsiz PDF, JPG yoki PNG yuklang.",
+        "uniqueHint": "Sertifikat raqami va QR kodni platforma har bir talaba uchun o'zi yaratadi. Ular hech qachon takrorlanmaydi; QR kod sertifikatni tekshirish sahifasini ochadi.",
+        "modePdf": "PDF asosida",
+        "modeHtml": "HTML (mutaxassislar uchun)",
+        "mode": "Shablon turi",
+        "place": "Maydonlarni ulash",
+        "placeHint": "Maydonni tanlab, sertifikatdagi matnni bosing. Maydonni surish va burchagidan tortib kattalashtirish mumkin. Strelkalar suradi, Alt + strelka o'lchamini o'zgartiradi.",
+        "noFile": "Boshlash uchun sertifikat faylini yuklang",
+        "alwaysShown": "Doim chiqadi",
+        "size": "Harf o'lchami (pt)",
+        "qrSize": "QR o'lchami (mm)",
+        "width": "Kengligi (mm)",
+        "align": "Tekislash",
+        "alignLeft": "Chapga",
+        "alignCenter": "Markazga",
+        "alignRight": "O'ngga",
+        "bold": "Qalin",
+        "uppercase": "BOSH HARFLAR",
+        "color": "Rangi",
+        "font": "Shrift",
+        "fieldNames": {
+          "fullName": "Talabaning ismi",
+          "courseTitle": "Kurs nomi",
+          "startDate": "Boshlanish sanasi",
+          "issueDate": "Berilgan sana",
+          "hours": "Soatlar soni",
+          "certificateId": "Sertifikat raqami",
+          "serialNumber": "Tartib raqami (№ 00001)",
+          "qrCode": "QR kod"
+        },
+        "courses": "Qaysi kurslar uchun",
+        "coursesHint": "Belgilangan kurslar shu sertifikatni beradi. Qolganlari asosiy shablondan foydalanadi. Berib bo'lingan sertifikatlar o'zgarmaydi.",
+        "noCourses": "Hali kurs yo'q",
+        "otherTemplate": "hozir: {name}",
+        "courseCount": "{count, plural, other {# ta kurs}}",
+        "usedBy": "Kurslar",
+        "fileErrors": {
+          "size": "Fayl juda katta: PDF 20 MB dan oshmasin.",
+          "pages": "PDF juda ko'p sahifali. Faqat sertifikat sahifasi bor fayl yuklang."
+        },
+        "firstPageOnly": "Faylda bir nechta sahifa bor. Sertifikat uchun birinchi sahifasi olinadi.",
+        "noText": "Bu faylda bosiladigan matn yo'q: u skaner qilingan yoki matni shaklga aylantirilgan. Maydonlar joyini o'zingiz belgilang. Eski namuna matni rasmda qoladi, shuning uchun ism, kurs va raqam joyi bo'sh fayl yuklagan ma'qul.",
+        "openingFile": "Asl fayl ochilmoqda…",
+        "example": "namuna",
+        "switch": "{field}: sertifikatda chiqsin",
+        "placed": "Joylashgan",
+        "notPlaced": "Hali joylashmagan",
+        "choose": "Sertifikatdan tanlash",
+        "chooseOther": "Boshqa joyni tanlash",
+        "chooseFor": "{field}: sertifikatdan tanlash",
+        "cancelChoose": "Bekor qilish",
+        "suggestion": "Topildi: «{text}». Maydon shu yerga qo'yilsinmi?",
+        "useSuggestion": "Ha, shu yerga",
+        "choosing": {
+          "text": "«{field}» uchun sertifikatdagi matnni bosing",
+          "words": "«{field}» uchun bir yoki bir nechta so'zni bosing",
+          "area": "«{field}» uchun joyni sichqoncha yoki barmoq bilan belgilang"
+        },
+        "modes": {
+          "text": "Butun matn",
+          "words": "Alohida so'zlar",
+          "area": "Joyni belgilash"
+        },
+        "useWords": "{count, plural, other {Tanlangan # ta so'zni ulash}}",
+        "whichField": "«{text}» o'rniga qaysi maydon chiqsin?",
+        "pieceLabel": "Matn: {text}",
+        "areaLabel": "Maydon uchun joy: belgilang yoki Enter bosing",
+        "sample": "Namuna",
+        "sampleHint": "Faqat shu yerda ko'rinadi, haqiqiy sertifikatga chiqmaydi.",
+        "qrMade": "QR kodni platforma har bir sertifikat uchun o'zi yaratadi. Bu yerda faqat joyi va o'lchami tanlanadi.",
+        "numberMade": "Raqamni platforma har bir sertifikat uchun o'zi yaratadi. Ko'rinib turgani namuna: {example}",
+        "serialMade": "Tartib raqamini platforma o'zi qo'yadi: har bir yangi sertifikat navbatdagi raqamni oladi va raqam takrorlanmaydi. Ko'rinib turgani namuna: {example}",
+        "ownText": "O'z matningiz",
+        "ownTextName": "O'z matningiz {number}",
+        "ownTextHint": "Shu shablondagi barcha sertifikatlarda bir xil chiqadi, masalan direktor ismi yoki shahar. Matnni yozing va ramkani sertifikatdagi kerakli joyga suring.",
+        "ownTextEmpty": "Matn",
+        "addOwnText": "O'z matningizni qo'shish",
+        "removeOwnText": "{field}: o'chirish",
+        "more": "Ko'rinishi",
+        "height": "Balandligi (mm)",
+        "italic": "Kursiv",
+        "fontNoCyrillic": "Bu shriftda қ, ғ, ҳ harflari yo'q: ular boshqa shriftda chiqadi.",
+        "longText": "Uzun matn bilan tekshirish",
+        "longTextHint": "Juda uzun ism va kurs nomi qanday sig'ishini ko'rsatadi.",
+        "missingFields": "Saqlash uchun bularni tugating: {list}",
+        "warnings": {
+          "small": "Matn juda kichrayib ketdi ({size} pt). Maydonni kattalashtiring.",
+          "overlap": "Maydon boshqa matn ustiga tushgan. Uni suring yoki kichraytiring.",
+          "notPlaced": "Bu maydonni sertifikatga joylashtiring.",
+          "noText": "Matnni yozing."
+        },
+        "reopenFailed": "Asl faylni ochib bo'lmadi. Shablon ishlayveradi, lekin boshqa matnni tanlash uchun faylni qayta yuklang."
+      },
+      "regenerate": {
+        "button": "Berilgan sertifikatlarni yangilash",
+        "confirm": "Barcha berilgan sertifikatlarning PDF fayli hozirgi shablon va fon bilan qayta yaratiladi. Raqami, ismi, kurs nomi va sanasi o'zgarmaydi. Davom etasizmi?",
+        "done": "{count} ta sertifikat qayta yaratilmoqda"
       }
     },
     "students": {
@@ -934,6 +1102,28 @@
         "position": "Tartib raqami",
         "isActive": "Faol"
       }
+    },
+    "tests": {
+      "title": "Test",
+      "moduleTitle": "Modul yakunidagi test",
+      "moduleHint": "Modul darslaridan keyin topshiriladigan alohida test (darslardagi testlar emas: ular har bir darsda sozlanadi). Ixtiyoriy: yoqilsa, talaba uni topshirmaguncha keyingi modulga o'ta olmaydi.",
+      "add": "Test qo'shish",
+      "create": "Test yaratish",
+      "edit": "Testni tahrirlash",
+      "enable": "Talabalar uchun yoqilgan",
+      "hint": {
+        "lessons": "Talaba darsni ko'rib bo'lgach testni topshiradi. {tries} ta urinish bor; o'ta olmasa, darsni qayta ko'radi.",
+        "modules": "Talaba moduldagi darslardan keyin testni topshiradi. {tries} ta urinish bor; o'ta olmasa, modul darslarini qayta ko'radi."
+      },
+      "notReady": "Yoqish uchun testda kamida bitta savol bo'lishi kerak.",
+      "empty": {
+        "lessons": "Bu darsda test yo'q. Test ixtiyoriy, savollar sonini o'zingiz belgilaysiz.",
+        "modules": "Bu modulda test yo'q. Test ixtiyoriy, savollar sonini o'zingiz belgilaysiz."
+      },
+      "enabledToast": "Test yoqildi",
+      "disabledToast": "Test o'chirib qo'yildi",
+      "autoDisabled": "Testda savol qolmadi, shuning uchun u talabalar uchun o'chirib qo'yildi.",
+      "notReadyModule": "Yoqish uchun testda kamida bitta savol bo'lishi kerak: o'zingiz qo'shing yoki amaliyot ichida \"Avtomatik test yaratish\" bilan dars testlaridan oling."
     }
   },
   "validation": {
@@ -943,8 +1133,6 @@
     "login": "Loginni to'g'ri kiriting",
     "username": "Login 3–32 belgi: lotin harfi bilan boshlanadi, keyin harflar, raqamlar, nuqta, _ yoki -",
     "emailOrPhone": "Email yoki telefon raqam kiriting",
-    "otp": "Kod 6 ta raqamdan iborat",
-    "otpRequired": "SMS kodni kiriting",
     "passwordMin": "Parol kamida 8 ta belgidan iborat bo'lsin",
     "passwordMax": "Parol juda uzun",
     "slug": "Faqat kichik lotin harflari, raqamlar va chiziqcha",
@@ -957,7 +1145,14 @@
     "noBlanks": "Matnda '{{0}}' kabi bo'sh joy belgisi yo'q",
     "blankWithoutAnswer": "Har bir bo'sh joy uchun javob kiriting",
     "blankIndex": "Javob mavjud bo'sh joyga tegishli emas",
-    "video": "Videoni qaytadan yuklang"
+    "video": "Videoni qaytadan yuklang",
+    "certificateFile": "Sertifikat faylini yuklang",
+    "certificateFields": "Ism, sertifikat raqami va QR kod majburiy",
+    "certificateQr": "QR kod kamida 15 mm bo'lsin",
+    "certificateOutside": "Maydon sahifadan tashqariga chiqib ketgan",
+    "certificateOwnText": "O'z matningizni yozing va sertifikatga joylashtiring",
+    "supportActual": "Aslida nima bo'lganini yozing (kamida 5 belgi)",
+    "supportDescription": "Muammoni batafsilroq yozing (kamida 10 belgi)"
   },
   "errors": {
     "INTERNAL_ERROR": "Kutilmagan xatolik. Birozdan so'ng qayta urinib ko'ring.",
@@ -974,23 +1169,17 @@
     "PHONE_TAKEN": "Bu telefon raqam bilan hisob mavjud",
     "REFRESH_TOKEN_INVALID": "Sessiya tugadi. Qaytadan kiring.",
     "REFRESH_TOKEN_REUSED": "Xavfsizlik uchun sessiya yopildi. Qaytadan kiring.",
-    "OTP_INVALID": "SMS kod noto'g'ri",
-    "OTP_EXPIRED": "SMS kod muddati tugagan",
-    "OTP_TOO_MANY_ATTEMPTS": "Urinishlar soni tugadi. Yangi kod so'rang.",
-    "OTP_RESEND_TOO_SOON": "Yangi kodni biroz kutib so'rang",
     "WRONG_PASSWORD": "Joriy parol noto'g'ri",
     "NOT_ENROLLED": "Siz bu kursga yozilmagansiz",
-    "LESSON_PRACTICE_LIMIT": "Darsda faqat 4 ta amaliyot bo'lishi mumkin",
-    "PRACTICE_QUESTION_LIMIT": "Amaliyotda faqat 6 ta savol bo'lishi mumkin",
-    "LESSON_INCOMPLETE": "Darsni nashr qilish uchun 4 ta amaliyot × 6 ta savol to'liq bo'lishi kerak",
+    "PRACTICE_QUESTION_LIMIT": "Amaliyotda ko'pi bilan 200 ta savol bo'lishi mumkin",
     "SLUG_TAKEN": "Bu manzil (slug) band. Boshqasini tanlang.",
-    "COURSE_INCOMPLETE": "Kursni nashr qilish uchun kamida bitta dars bo'lishi va barcha darslar nashr qilingan bo'lishi kerak",
+    "COURSE_INCOMPLETE": "Kursni nashr qilish uchun kamida bitta nashr qilingan dars kerak",
     "COURSE_NOT_DELETABLE": "Kursda o'quvchilar yoki sertifikatlar bor. O'chirish o'rniga arxivlang.",
     "REORDER_MISMATCH": "Tartib ro'yxati joriy elementlarga mos kelmadi. Sahifani yangilang.",
     "FILE_REQUIRED": "Faylni tanlang",
     "FILE_TOO_LARGE": "Fayl hajmi juda katta",
     "FILE_TYPE_NOT_ALLOWED": "Bu turdagi faylni yuklab bo'lmaydi",
-    "LESSON_LOCKED": "Bu dars hali ochilmagan",
+    "LESSON_LOCKED": "Hali ochilmagan: avval oldingi dars va testlarni tugating",
     "EXAM_LOCKED": "Imtihon barcha darslar tugagandan so'ng ochiladi",
     "EXAM_TIME_OVER": "Imtihon vaqti tugadi",
     "EXAM_NOT_AVAILABLE": "Bu kurs uchun imtihon hozircha mavjud emas",
@@ -1004,7 +1193,15 @@
     "ACCESS_REQUEST_PENDING": "So'rovingiz allaqachon yuborilgan va ko'rib chiqilmoqda",
     "ACCESS_REQUEST_NOT_FOUND": "So'rov topilmadi",
     "ACCESS_REQUEST_DECIDED": "Bu so'rov allaqachon ko'rib chiqilgan",
-    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi."
+    "PROFILE_INCOMPLETE": "Imtihondan oldin profilingizda to'liq ismingizni kiriting: u sertifikatga yoziladi.",
+    "TEST_INCOMPLETE": "Testni yoqish uchun kamida bitta savol qo'shing",
+    "WATCH_TIME_NOT_REACHED": "Dars hali yetarlicha ko'rilmadi. Biroz davom eting.",
+    "WATCH_LESSON_FIRST": "Test yopiq: avval darsni ko'rib chiqing",
+    "SUPPORT_TICKET_NOT_FOUND": "Murojaat topilmadi",
+    "SUPPORT_TICKET_CLOSED": "Murojaat yopilgan, unga javob yozib bo'lmaydi",
+    "SUPPORT_TOO_MANY": "Juda ko'p murojaat. Birozdan keyin urinib ko'ring",
+    "SUPPORT_ATTACHMENT_INVALID": "Rasm topilmadi yoki allaqachon ishlatilgan. Qayta yuklang",
+    "POOL_EMPTY": "Qo'shish uchun savol qolmadi: modul darslari testlaridagi barcha savollar allaqachon qo'shilgan yoki testda joy yo'q"
   },
   "lesson": {
     "back": "Kursga qaytish",
@@ -1031,9 +1228,54 @@
     "next": "Keyingi dars",
     "videoUnsupported": "Brauzeringiz videoni qo'llab-quvvatlamaydi",
     "videoTitle": "Dars videosi",
-    "noPractices": "Bu darsda amaliyotlar yo'q",
     "videoLoading": "Video yuklanmoqda",
-    "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring."
+    "videoForbidden": "Bu videoni ko'rish uchun kirish huquqi kerak. Sahifani yangilang yoki tizimga qayta kiring.",
+    "viewer": {
+      "open": "Ochish",
+      "close": "Yopish",
+      "download": "Yuklab olish",
+      "loading": "Fayl ochilmoqda...",
+      "preparing": "Fayl ko'rish uchun tayyorlanmoqda. Bu bir daqiqagacha vaqt olishi mumkin.",
+      "failed": "Bu faylni shu yerda ochib bo'lmadi.",
+      "retry": "Qayta urinish",
+      "forbidden": "Bu faylni ochish uchun ruxsat kerak. Sahifani yangilang yoki qayta kiring.",
+      "pageOf": "{page} / {pages}",
+      "page": "{page}-sahifa",
+      "prevPage": "Oldingi sahifa",
+      "nextPage": "Keyingi sahifa",
+      "zoomIn": "Kattalashtirish",
+      "zoomOut": "Kichiklashtirish",
+      "expand": "To'liq ekran",
+      "collapse": "To'liq ekrandan chiqish"
+    },
+    "completeHintNoTest": "Darsni tugatish uchun materialni ko'ring",
+    "nextTest": "Modul testi",
+    "moduleTestHint": "Davom etish uchun majburiy amaliyotlarni bajaring",
+    "moduleTestCompleted": "Modul testi tugatildi",
+    "watchTitle": "Darsni ko'rish vaqti",
+    "watchLeft": "Yana {time} ko'ring, shunda dars ko'rilgan hisoblanadi",
+    "watchPaused": "Vaqt faqat shu sahifa ochiq turganda hisoblanadi.",
+    "rewatchLesson": "Testdagi urinishlar tugadi. Darsni qayta ko'ring, shunda yana {tries} ta urinish ochiladi.",
+    "rewatchModule": "Modul testidagi urinishlar tugadi. Bu darsni qayta ko'ring.",
+    "rewatchLessons": "Urinishlar tugadi. Quyidagi darslarni qayta ko'ring, shunda yana {tries} ta urinish ochiladi:",
+    "practicesLocked": "Test darsni ko'rib bo'lganingizdan keyin ochiladi",
+    "triesLeft": "Qolgan urinishlar: {count}",
+    "player": {
+      "play": "Ijro etish",
+      "pause": "To'xtatib turish",
+      "mute": "Ovozni o'chirish",
+      "unmute": "Ovozni yoqish",
+      "volume": "Ovoz balandligi",
+      "seek": "Video vaqti",
+      "settings": "Sozlamalar",
+      "speed": "Tezlik",
+      "normal": "Oddiy",
+      "quality": "Sifat",
+      "original": "Asl nusxa",
+      "preparing": "Boshqa sifatlar tayyorlanmoqda",
+      "fullscreen": "To'liq ekran",
+      "exitFullscreen": "To'liq ekrandan chiqish"
+    }
   },
   "practice": {
     "back": "Darsga qaytish",
@@ -1081,10 +1323,16 @@
       "explanation": "Izoh",
       "retry": "Qayta urinish",
       "backToLesson": "Darsga qaytish",
-      "lessonCompleted": "Dars tugatildi!"
+      "lessonCompleted": "Dars tugatildi!",
+      "moduleTestCompleted": "Modul testi tugatildi!",
+      "rewatchLesson": "Urinishlar tugadi. Darsni qayta ko'ring va testni yana topshiring.",
+      "rewatchModule": "Urinishlar tugadi. Modul darslarini qayta ko'ring va testni yana topshiring.",
+      "answersHidden": "To'g'ri javoblar testdan o'tganingizda yoki urinishlar tugaganda ko'rinadi."
     },
     "attempts": "Urinishlar: {count}",
-    "noQuestions": "Bu amaliyotda savollar yo'q"
+    "noQuestions": "Bu amaliyotda savollar yo'q",
+    "backToTest": "Modul testiga qaytish",
+    "triesLeft": "Qolgan urinishlar: {count}"
   },
   "exam": {
     "title": "Yakuniy imtihon",
@@ -1096,7 +1344,7 @@
     "attemptsLeft": "Qolgan urinishlar: {count}",
     "locked": "Imtihon yopiq",
     "lockReason": {
-      "LESSONS_INCOMPLETE": "Imtihon barcha majburiy darslar tugagandan so'ng ochiladi",
+      "LESSONS_INCOMPLETE": "Imtihon barcha majburiy darslar va testlar tugagandan so'ng ochiladi",
       "NO_EXAM": "Bu kursda yakuniy imtihon yo'q",
       "ATTEMPTS_EXHAUSTED": "Urinishlar soni tugagan",
       "PASSED": "Siz imtihondan muvaffaqiyatli o'tgansiz"
@@ -1133,7 +1381,8 @@
       "IN_PROGRESS": "Jarayonda",
       "SUBMITTED": "Topshirilgan",
       "EXPIRED": "Vaqti tugagan"
-    }
+    },
+    "testsProgress": "Modul testlari: {done}/{total}"
   },
   "results": {
     "title": "Natijalar",
@@ -1166,7 +1415,23 @@
     "read": "O'qilgan",
     "onlyUnread": "Faqat o'qilmaganlar",
     "all": "Barchasi",
-    "bell": "Bildirishnomalar ({count} ta o'qilmagan)"
+    "bell": "Bildirishnomalar ({count} ta o'qilmagan)",
+    "openReport": "Murojaatni ochish",
+    "types": {
+      "ACCESS_GRANTED": {
+        "title": "Kursga kirish berildi",
+        "body": "\"{course}\" kursiga kirish ochildi."
+      },
+      "ACCESS_REJECTED": {
+        "title": "Kursga kirish so'rovi rad etildi",
+        "body": "\"{course}\": {reason}"
+      },
+      "CERTIFICATE_ISSUED": {
+        "title": "Sertifikat berildi",
+        "body": "\"{course}\" kursi bo'yicha sertifikat: {id}",
+        "bodyNoCourse": "Sertifikat raqami: {id}"
+      }
+    }
   },
   "profile": {
     "title": "Profil",
@@ -1186,7 +1451,7 @@
     "currentPassword": "Joriy parol",
     "newPassword": "Yangi parol",
     "passwordChanged": "Parol o'zgartirildi",
-    "phoneHint": "Telefon raqam bilan ham tizimga kirishingiz va parolni SMS orqali tiklashingiz mumkin. Yangi raqam tasdiqlanmagan bo'ladi.",
+    "phoneHint": "Telefon raqam bilan ham tizimga kirishingiz mumkin. Parolni unutsangiz, administratorga yozing — u yangi parol beradi.",
     "completeTitle": "Profilingizni to'ldiring",
     "completeHint": "To'liq ismingizni kiriting (u sertifikatga yoziladi). Telefon raqam ixtiyoriy. Shundan keyin kurslarga o'tishingiz mumkin.",
     "passwordHint": "Kamida 8 ta belgi. Boshqa qurilmalardagi seanslar yopiladi."
@@ -1195,7 +1460,9 @@
     "label": "Til",
     "uz": "O'zbekcha",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "course": "Kurs tili",
+    "any": "Barcha tillar"
   },
   "errorPage": {
     "title": "Nimadir noto'g'ri ketdi",
@@ -1203,5 +1470,177 @@
     "retry": "Qayta urinish",
     "home": "Bosh sahifaga",
     "code": "Xato kodi: {code}"
+  },
+  "support": {
+    "reportProblem": "Muammo haqida xabar berish",
+    "title": "Murojaatlarim",
+    "subtitle": "Platformadagi xatolar, dars va testlardagi kamchiliklar yoki hisob bo'yicha savollaringiz. Javoblar shu yerda va bildirishnomalarda ko'rinadi.",
+    "newReport": "Yangi murojaat",
+    "empty": "Hali murojaat yubormagansiz.",
+    "number": "№{number}",
+    "answered": "Javob keldi",
+    "updatedAt": "Oxirgi o'zgarish: {date}",
+    "categories": {
+      "BUG": "Xatolik (nimadir ishlamayapti)",
+      "PASSWORD_RESET": "Parol / hisobga kirish",
+      "CONTENT": "Dars yoki savoldagi xato",
+      "ACCESS": "Kursga kirish",
+      "OTHER": "Boshqa"
+    },
+    "categoryHints": {
+      "BUG": "Tugma bosilmayapti, video ochilmayapti, sahifa xato beradi va hokazo.",
+      "PASSWORD_RESET": "Parolni unutdingiz yoki hisobingizga kira olmayapsiz.",
+      "CONTENT": "Dars matnida, videoda, savolda yoki javobda xato bor.",
+      "ACCESS": "Kurs ochilmagan yoki kirish so'rovingiz bo'yicha savol.",
+      "OTHER": "Boshqa savol yoki taklif."
+    },
+    "statuses": {
+      "OPEN": "Yangi",
+      "IN_PROGRESS": "Ko'rib chiqilmoqda",
+      "RESOLVED": "Hal qilindi",
+      "CLOSED": "Yopilgan"
+    },
+    "priorities": {
+      "LOW": "Past",
+      "NORMAL": "Oddiy",
+      "HIGH": "Yuqori",
+      "URGENT": "Shoshilinch"
+    },
+    "form": {
+      "title": "Muammo haqida xabar berish",
+      "intro": "Muammoni batafsil yozing, administrator imkon qadar tez javob beradi.",
+      "category": "Murojaat turi",
+      "subject": "Qisqacha mavzu",
+      "subjectPlaceholder": "Masalan: 3-dars videosi ochilmayapti",
+      "description": "Batafsil",
+      "descriptionPlaceholder": "Nima bo'ldi va sizga nima kerak?",
+      "bugTips": "Xatoni tezroq tuzatishimiz uchun: nima qilganingizni bosqichma-bosqich yozing, nimani kutganingizni va aslida nima bo'lganini ayting, ekran rasmini (skrinshot) qo'shing.",
+      "steps": "Nima qildingiz? (bosqichlar)",
+      "stepsPlaceholder": "1. Kursni ochdim\n2. 3-darsga o'tdim\n3. Videoni bosdim",
+      "expected": "Nima bo'lishini kutgandingiz?",
+      "expectedPlaceholder": "Video ijro etilishi kerak edi",
+      "actual": "Aslida nima bo'ldi?",
+      "actualPlaceholder": "Qora ekran chiqdi va video yuklanmadi",
+      "screenshots": "Ekran rasmlari (skrinshot)",
+      "screenshotsHint": "{max} tagacha rasm: JPG, PNG yoki WEBP, har biri {mb} MB gacha.",
+      "addScreenshot": "Rasm qo'shish",
+      "removeScreenshot": "{name} rasmini olib tashlash",
+      "screenshotRecommended": "Ekran rasmi xatoni ancha tez topishga yordam beradi. Rasm qo'shmasdan yuborasizmi?",
+      "sendWithout": "Rasmsiz yuborish",
+      "fileTooLarge": "{name}: fayl {mb} MB dan katta",
+      "fileType": "{name}: faqat JPG, PNG yoki WEBP rasm",
+      "tooManyFiles": "Ko'pi bilan {max} ta rasm",
+      "contact": "Qo'shimcha aloqa (ixtiyoriy)",
+      "contactHint": "Telefon yoki Telegram, agar tezroq bog'lanish kerak bo'lsa.",
+      "contextTitle": "Avtomatik qo'shiladi",
+      "contextHint": "Xatoni topishga yordam berish uchun murojaatga quyidagilar qo'shiladi:",
+      "contextPage": "Sahifa: {page}",
+      "contextDevice": "Brauzer va ekran: {screen}",
+      "contextNoPage": "Sahifa: (yo'q)",
+      "submit": "Yuborish",
+      "sending": "Yuborilmoqda…",
+      "sent": "Murojaatingiz yuborildi",
+      "invalid": "Maydonlarni tekshiring"
+    },
+    "detail": {
+      "back": "Murojaatlarim",
+      "conversation": "Yozishmalar",
+      "noMessages": "Hali javob yo'q. Administrator javob berganda bildirishnoma keladi.",
+      "you": "Siz",
+      "support": "Qo'llab-quvvatlash",
+      "reply": "Javob yozish",
+      "replyPlaceholder": "Xabaringiz…",
+      "send": "Yuborish",
+      "sent": "Xabar yuborildi",
+      "closedNote": "Murojaat yopilgan. Yangi muammo bo'lsa, yangi murojaat yuboring.",
+      "resolvedNote": "Murojaat hal qilingan deb belgilandi. Muammo qolgan bo'lsa, javob yozing: murojaat qayta ochiladi.",
+      "details": "Murojaat",
+      "steps": "Bosqichlar",
+      "expected": "Kutilgan natija",
+      "actual": "Aslida",
+      "description": "Batafsil",
+      "contact": "Aloqa",
+      "screenshots": "Ekran rasmlari",
+      "sentAt": "Yuborilgan: {date}"
+    },
+    "screenshotAlt": "Ekran rasmi: {name}",
+    "imageError": "Rasm ochilmadi",
+    "openImage": "{name} rasmini kattalashtirish",
+    "password": {
+      "title": "Hisobga kira olmayapman",
+      "subtitle": "Loginingiz va siz bilan bog'lanish yo'lini yozing. Administrator yangi parol berib, siz bilan bog'lanadi.",
+      "login": "Login, email yoki telefon",
+      "contact": "Telefon yoki Telegram",
+      "contactHint": "Administrator yangi parolni shu orqali yuboradi.",
+      "message": "Izoh (ixtiyoriy)",
+      "submit": "So'rov yuborish",
+      "done": "So'rovingiz qabul qilindi",
+      "doneText": "Agar bunday hisob bo'lsa, administrator siz bilan ko'rsatilgan aloqa orqali bog'lanadi.",
+      "backToLogin": "Kirish sahifasiga qaytish"
+    },
+    "admin": {
+      "title": "Murojaatlar",
+      "subtitle": "Talabalarning xato haqidagi xabarlari, savollari va parol so'rovlari.",
+      "openCount": "{count} ta yangi",
+      "searchPlaceholder": "№, mavzu, talaba yoki login",
+      "filters": {
+        "status": "Holat",
+        "active": "Faol (yangi va ko'rilayotgan)",
+        "all": "Hammasi",
+        "category": "Turi",
+        "priority": "Muhimlik",
+        "assignee": "Mas'ul",
+        "mine": "Menga biriktirilgan",
+        "unassigned": "Biriktirilmagan"
+      },
+      "columns": {
+        "ticket": "Murojaat",
+        "from": "Kimdan",
+        "status": "Holat",
+        "priority": "Muhimlik",
+        "assignee": "Mas'ul",
+        "updated": "Oxirgi faollik"
+      },
+      "empty": "Murojaat yo'q",
+      "signedOut": "Tizimga kirmagan foydalanuvchi",
+      "requester": "Login: {login}",
+      "back": "Murojaatlar",
+      "from": "Kimdan",
+      "contact": "Aloqa",
+      "context": {
+        "title": "Texnik ma'lumot",
+        "page": "Sahifa",
+        "browser": "Brauzer (mijoz)",
+        "serverBrowser": "Brauzer (server ko'rgan)",
+        "screen": "Ekran",
+        "viewport": "Oyna",
+        "language": "Til",
+        "timezone": "Vaqt zonasi",
+        "appVersion": "Ilova versiyasi",
+        "ip": "IP manzil",
+        "course": "Kurs",
+        "lesson": "Dars"
+      },
+      "matched": "Shu loginga mos hisob: {name}",
+      "matchedInactive": "Hisob o'chirilgan",
+      "notStudent": "Bu hisob talaba emas: parolni ehtiyotkorlik bilan o'zgartiring.",
+      "noMatch": "Bu login bilan hisob topilmadi. Aloqa orqali login to'g'riligini aniqlang.",
+      "resetPassword": "Yangi parol berish",
+      "openStudent": "Talaba sahifasi",
+      "manage": "Boshqarish",
+      "status": "Holat",
+      "priority": "Muhimlik",
+      "assignee": "Mas'ul",
+      "nobody": "Hech kim",
+      "assignMe": "O'zimga olish",
+      "updated": "Saqlandi",
+      "reply": "Javob yozish",
+      "replyHint": "Talabaga bildirishnoma boradi. Yangi murojaat \"Ko'rib chiqilmoqda\" holatiga o'tadi.",
+      "replyPlaceholder": "Javobingiz…",
+      "send": "Javob yuborish",
+      "sent": "Javob yuborildi",
+      "noConversation": "Hali yozishma yo'q",
+      "signedOutNoReply": "Bu foydalanuvchi tizimga kirmagan: javobni ko'rsatilgan aloqa orqali yuboring."
+    }
   }
 }

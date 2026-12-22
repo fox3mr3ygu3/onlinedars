@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminModule } from '@/lib/api/admin/types';
-import { moveLessonInModules, sortByName, titleFromFileName, videoProblem } from './programModel';
+import {
+  moveLessonInModules,
+  patchLessons,
+  sortByName,
+  titleFromFileName,
+  uploadKind,
+} from './programModel';
 
 const lesson = (id: string, moduleId: string, position: number) => ({ id, moduleId, position });
 const modules = [
@@ -29,10 +35,16 @@ it('sortByName orders numbers the way people do', () => {
   expect(sortByName(names).map((f) => f.name)).toEqual(['1.mp4', '2.mp4', '10.mp4']);
 });
 
-it('videoProblem checks type and size', () => {
-  expect(videoProblem({ type: 'video/mp4', size: 10 })).toBeNull();
-  expect(videoProblem({ type: 'video/quicktime', size: 10 })).toBe('wrongType');
-  expect(videoProblem({ type: 'video/mp4', size: 3 * 1024 ** 3 })).toBe('tooLarge');
+it.each([
+  ['a.mp4', 'video/mp4', 'VIDEO'],
+  ['a.PNG', 'image/png', 'IMAGE'],
+  ['a.pdf', 'application/pdf', 'FILE'],
+  ['a.pptx', '', 'FILE'], // no Office on the PC: the browser does not know the type
+  ['a.zip', 'application/x-zip-compressed', 'FILE'],
+  ['a.mov', 'video/quicktime', null],
+  ['a.exe', 'application/x-msdownload', null],
+])('uploadKind %s (%s) → %s', (name, type, kind) => {
+  expect(uploadKind({ name, type })).toBe(kind);
 });
 
 describe('moveLessonInModules', () => {
@@ -52,5 +64,23 @@ describe('moveLessonInModules', () => {
   it('keeps the list for an unknown lesson or module', () => {
     expect(moveLessonInModules(modules, 'x', 'm2')).toBe(modules);
     expect(moveLessonInModules(modules, 'a', 'x')).toBe(modules);
+  });
+});
+
+describe('patchLessons', () => {
+  it('changes only the given lessons, in any module', () => {
+    const modules = [
+      {
+        id: 'm1',
+        lessons: [
+          { id: 'a', isPublished: false },
+          { id: 'b', isPublished: false },
+        ],
+      },
+      { id: 'm2', lessons: [{ id: 'c', isPublished: false }] },
+    ] as AdminModule[];
+    const next = patchLessons(modules, ['b', 'c'], { isPublished: true });
+    expect(next.flatMap((m) => m.lessons!.map((l) => l.isPublished))).toEqual([false, true, true]);
+    expect(modules[0]!.lessons![1]!.isPublished).toBe(false);
   });
 });

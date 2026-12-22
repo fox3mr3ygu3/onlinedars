@@ -70,19 +70,22 @@ describe('QuestionsService', () => {
     prisma.practice.findUnique.mockResolvedValue({ id: 'p1' });
   });
 
-  describe('create (max 6 per practice)', () => {
-    it('creates the 6th question with ordered options', async () => {
-      prisma.question.aggregate.mockResolvedValue({ _count: { _all: 5 }, _max: { position: 5 } });
-      prisma.question.create.mockResolvedValue(storedRow({ position: 6 }));
+  describe('create (as many as the admin wants)', () => {
+    it('creates the 7th question with ordered options', async () => {
+      prisma.question.aggregate.mockResolvedValue({ _count: { _all: 6 }, _max: { position: 6 } });
+      prisma.question.create.mockResolvedValue(storedRow({ position: 7 }));
       const q = await service.create('p1', mc);
       const data = prisma.question.create.mock.calls[0]![0].data;
-      expect(data.position).toBe(6);
+      expect(data.position).toBe(7);
       expect(data.options.create.map((o: { position: number }) => o.position)).toEqual([1, 2]);
       expect(q.options[1]!.isCorrect).toBe(true);
     });
 
-    it('rejects a 7th question with 409 PRACTICE_QUESTION_LIMIT', async () => {
-      prisma.question.aggregate.mockResolvedValue({ _count: { _all: 6 }, _max: { position: 6 } });
+    it('stops at the technical maximum with 409 PRACTICE_QUESTION_LIMIT', async () => {
+      prisma.question.aggregate.mockResolvedValue({
+        _count: { _all: 200 },
+        _max: { position: 200 },
+      });
       const e = await errorOf(() => service.create('p1', mc));
       expect(e.code).toBe(ErrorCode.PRACTICE_QUESTION_LIMIT);
       expect(e.getStatus?.()).toBe(409);
@@ -153,17 +156,20 @@ describe('QuestionsService', () => {
   });
 
   describe('remove', () => {
-    it('unpublishes the published lesson in the same transaction', async () => {
-      prisma.question.findUnique.mockResolvedValue({ practice: { lessonId: 'l1' } });
+    it('switches a live test that lost its last question off in the same transaction', async () => {
+      prisma.question.findUnique.mockResolvedValue({
+        practice: { lessonId: 'l1', moduleId: null },
+      });
+      prisma.question.count.mockResolvedValue(0);
       prisma.lesson.updateMany.mockImplementation(async () => {
         expect(prisma.inTransaction).toBe(true);
         return { count: 1 };
       });
       prisma.question.delete.mockResolvedValue({});
-      expect(await service.remove('q1')).toEqual({ deleted: true, lessonUnpublished: true });
+      expect(await service.remove('q1')).toEqual({ deleted: true, testDisabled: true });
       expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
-        where: { id: 'l1', isPublished: true },
-        data: { isPublished: false, publishedAt: null },
+        where: { id: 'l1', testEnabled: true },
+        data: { testEnabled: false },
       });
     });
   });

@@ -29,36 +29,6 @@ export function adminFetch<T>(path: string, options: ApiRequestOptions = {}): Pr
   return authFetch<T>(path, options);
 }
 
-/** Multipart upload (apiFetch only sends JSON). Same auth handling as adminFetch. */
-export async function adminUpload<T>(path: string, form: FormData): Promise<T> {
-  const send = async (token: string | null) =>
-    fetch(`${apiBaseUrl()}${path}`, {
-      method: 'POST',
-      body: form,
-      credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-  let res = await send(await tokenProvider());
-  if (res.status === 401) {
-    const fresh = await refreshSession();
-    if (fresh) res = await send(fresh.accessToken);
-  }
-  const data: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = (data ?? {}) as { code?: ErrorCode; message?: string; details?: unknown };
-    throw new ApiError(
-      res.status,
-      err.code ?? ErrorCode.INTERNAL_ERROR,
-      err.message ?? res.statusText,
-      err.details,
-    );
-  }
-  return data as T;
-}
-
 function sendWithProgress(
   url: string,
   form: FormData,
@@ -89,8 +59,8 @@ function sendWithProgress(
 }
 
 /**
- * Multipart upload that reports progress (large files such as lesson videos). Same auth
- * handling as adminUpload: one refresh-and-retry after a 401.
+ * Multipart upload (apiFetch only sends JSON) that reports progress. Same auth handling as
+ * adminFetch: one refresh-and-retry after a 401.
  */
 export async function adminUploadWithProgress<T>(
   path: string,

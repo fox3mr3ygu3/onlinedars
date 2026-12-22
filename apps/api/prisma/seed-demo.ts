@@ -184,13 +184,14 @@ async function createCourse(c: DemoCourse, adminId: string, templateId: string):
           },
         });
       }
-      // The DB only allows publishing once 4 × 6 is complete (it is). Drafts stay unpublished.
-      if (published) {
-        await prisma.lesson.update({
-          where: { id: lesson.id },
-          data: { isPublished: true, publishedAt: after(createdAt, 24) },
-        });
-      }
+      // The DB only allows a test to be on once 4 × 6 is complete (it is). Drafts stay unpublished.
+      await prisma.lesson.update({
+        where: { id: lesson.id },
+        data: {
+          testEnabled: true,
+          ...(published ? { isPublished: true, publishedAt: after(createdAt, 24) } : {}),
+        },
+      });
     }
   }
   const pool = topics.flatMap((topic, ti) =>
@@ -401,9 +402,14 @@ async function examAttempt(
       data: {
         userId: user.id,
         type: NotificationType.CERTIFICATE_ISSUED,
-        title: 'certificateIssued',
-        body: cert.publicId,
-        data: { certificateId: cert.id, publicId: cert.publicId, courseId: course.id },
+        title: 'Sertifikat berildi',
+        body: `"${course.title}" kursi bo'yicha sertifikat: ${cert.publicId}`,
+        data: {
+          certificateId: cert.id,
+          publicId: cert.publicId,
+          courseId: course.id,
+          courseTitle: course.title,
+        },
         readAt: rand() < 0.5 ? after(at, 2) : null,
         createdAt: after(at, 0.25),
       },

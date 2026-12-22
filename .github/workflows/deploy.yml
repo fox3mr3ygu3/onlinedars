@@ -140,7 +140,8 @@ jobs:
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.images.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Pulling the worker image (~3 GB) can take 15+ minutes on the server's disk.
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: read

@@ -1,12 +1,13 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Activity } from 'lucide-react';
+import { Activity, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { learningApi } from '@/lib/api/learning';
 import { useMe } from '../profile/useMe';
+import { AvailableCourses } from './AvailableCourses';
 import { CourseCard } from './CourseCard';
 import { cabinetRoutes, qk } from './routes';
 import { EmptyState, formatDate, PageHeader, ProgressBar, QueryBoundary } from './ui';
@@ -64,7 +65,7 @@ export function Dashboard() {
                       ? cabinetRoutes.lesson(d.lastActivity.courseId, d.lastActivity.lessonId)
                       : cabinetRoutes.course(d.lastActivity.courseId)
                   }
-                  className="bg-card shadow-soft hover:border-primary flex items-center gap-3 rounded-2xl border p-4 transition-colors"
+                  className="bg-card shadow-soft card-link group flex items-center gap-3 rounded-2xl border p-4"
                 >
                   <Activity className="text-primary size-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
@@ -74,6 +75,10 @@ export function Dashboard() {
                       {formatDate(d.lastActivity.at, true)}
                     </span>
                   </span>
+                  <ChevronRight
+                    className="text-muted-foreground group-hover:text-primary size-5 shrink-0 transition-colors"
+                    aria-hidden="true"
+                  />
                 </Link>
               ) : (
                 <p className="text-muted-foreground text-sm">{t('noActivity')}</p>
@@ -107,6 +112,8 @@ export function Dashboard() {
                 </div>
               )}
             </section>
+
+            <AvailableCourses ownedIds={d.courses.map((c) => c.id)} />
           </div>
         )}
       </QueryBoundary>

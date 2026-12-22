@@ -5,15 +5,13 @@
  */
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ErrorCode, OtpPurpose, REFRESH_COOKIE_NAME, Role } from '@onlinedars/shared';
+import { ErrorCode, REFRESH_COOKIE_NAME, Role } from '@onlinedars/shared';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 import { Roles } from '../src/common/decorators';
-import { ConsoleSmsProvider } from '../src/modules/auth/sms/console-sms.provider';
-import { SmsProvider } from '../src/modules/auth/sms/sms-provider';
 import { createUserAndLogin } from './users';
 
 /** Test-only routes to prove role checks on the real guard stack. */
@@ -46,18 +44,13 @@ function refreshCookie(res: request.Response): string | undefined {
 describe.skipIf(!hasDb)('auth e2e', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
-  let sms: ConsoleSmsProvider;
   const prisma = new PrismaClient();
 
   beforeAll(async () => {
-    sms = new ConsoleSmsProvider();
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
-    })
-      .overrideProvider(SmsProvider)
-      .useValue(sms)
-      .compile();
+    }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
@@ -67,7 +60,6 @@ describe.skipIf(!hasDb)('auth e2e', () => {
   afterAll(async () => {
     await prisma.course.deleteMany({ where: { slug: { endsWith: RUN } } });
     await prisma.user.deleteMany({ where: { email: { endsWith: `${RUN}@test.onlinedars.uz` } } });
-    await prisma.otpCode.deleteMany({ where: { phone: { startsWith: '+99899' } } });
     await prisma.$disconnect();
     await app?.close();
   });
@@ -91,12 +83,10 @@ describe.skipIf(!hasDb)('auth e2e', () => {
       expect(await prisma.user.count({ where: { email: email('stranger') } })).toBe(0);
     });
 
-    it('sign-up OTPs cannot be requested', async () => {
-      const res = await http
-        .post('/api/v1/auth/otp/request')
-        .send({ phone: '+998991234567', purpose: OtpPurpose.REGISTER })
-        .expect(400);
-      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    it('SMS codes and SMS password reset do not exist (an admin sets new passwords)', async () => {
+      for (const path of ['otp/request', 'password/forgot', 'password/reset']) {
+        await http.post(`/api/v1/auth/${path}`).send({ login: 'anyone' }).expect(404);
+      }
     });
 
     it('an unknown login cannot sign in', async () => {
@@ -499,8 +489,8 @@ describe.skipIf(!hasDb)('auth e2e', () => {
     });
   });
 
-  describe('DB-level 4×6 rule (triggers in migration 0001_init)', () => {
-    it('rejects a 5th practice, a 7th question, and publishing an incomplete lesson', async () => {
+  describe('DB-level rule for tests (trigger in migration 0011)', () => {
+    it('rejects switching on a test without questions, of a lesson and of a module', async () => {
       const course = await prisma.course.create({
         data: { slug: `rule-${RUN}`, title: 'Rule test' },
       });
@@ -511,52 +501,24 @@ describe.skipIf(!hasDb)('auth e2e', () => {
         const lesson = await prisma.lesson.create({
           data: { moduleId: mod.id, title: 'L', position: 1 },
         });
-
-        await expect(
-          prisma.lesson.update({ where: { id: lesson.id }, data: { isPublished: true } }),
-        ).rejects.toThrow(/LESSON_INCOMPLETE/);
-
-        const practices = [];
-        for (let p = 1; p <= 4; p++) {
-          practices.push(
-            await prisma.practice.create({
-              data: { lessonId: lesson.id, title: `P${p}`, position: p },
-            }),
-          );
-        }
-        await expect(
-          prisma.practice.create({ data: { lessonId: lesson.id, title: 'P5', position: 5 } }),
-        ).rejects.toThrow(/LESSON_PRACTICE_LIMIT/);
-
-        for (const pr of practices) {
-          for (let q = 1; q <= 6; q++) {
-            await prisma.question.create({
-              data: {
-                practiceId: pr.id,
-                type: 'TRUE_FALSE',
-                prompt: `Q${q}`,
-                position: q,
-                options: {
-                  create: [
-                    { text: "To'g'ri", isCorrect: true, position: 1 },
-                    { text: "Noto'g'ri", position: 2 },
-                  ],
-                },
-              },
-            });
-          }
-        }
-        await expect(
+        const on = { testEnabled: true };
+        const enableLesson = () => prisma.lesson.update({ where: { id: lesson.id }, data: on });
+        const enableModule = () => prisma.module.update({ where: { id: mod.id }, data: on });
+        const addSet = (owner: { lessonId: string } | { moduleId: string }) =>
+          prisma.practice.create({ data: { ...owner, title: 'P', position: 1 } });
+        const addQuestion = (practiceId: string) =>
           prisma.question.create({
-            data: { practiceId: practices[0]!.id, type: 'TRUE_FALSE', prompt: 'Q7', position: 7 },
-          }),
-        ).rejects.toThrow(/PRACTICE_QUESTION_LIMIT/);
+            data: { practiceId, type: 'TRUE_FALSE', prompt: 'Q', position: 1 },
+          });
 
-        const published = await prisma.lesson.update({
-          where: { id: lesson.id },
-          data: { isPublished: true },
-        });
-        expect(published.isPublished).toBe(true);
+        const set = await addSet({ lessonId: lesson.id });
+        await expect(enableLesson()).rejects.toThrow(/TEST_INCOMPLETE/);
+        await addQuestion(set.id);
+        expect((await enableLesson()).testEnabled).toBe(true);
+
+        await expect(enableModule()).rejects.toThrow(/TEST_INCOMPLETE/);
+        await addQuestion((await addSet({ moduleId: mod.id })).id);
+        expect((await enableModule()).testEnabled).toBe(true);
       } finally {
         await prisma.course.delete({ where: { id: course.id } });
       }

@@ -28,7 +28,13 @@ const modules: CourseModuleOutline[] = [
     title: 'Asoslar',
     description: null,
     lessons: [
-      { id: 'l1', title: 'Kirish', durationMinutes: 15, materialTypes: ['TEXT', 'VIDEO'] },
+      {
+        id: 'l1',
+        title: 'Kirish',
+        durationMinutes: 15,
+        materialTypes: ['TEXT', 'VIDEO'],
+        hasTest: true,
+      },
       { id: 'l2', title: 'Reklama', durationMinutes: 17, isPreview: true, materialTypes: [] },
     ],
   },
@@ -48,6 +54,7 @@ const node = (id: string, over: Partial<LessonNode> = {}): LessonNode => ({
   isRequired: true,
   isLocked: false,
   materialViewed: false,
+  mustRewatch: false,
   isCompleted: false,
   completedAt: null,
   practicesTotal: 4,
@@ -94,6 +101,7 @@ const tree = (): StudentCourseTree =>
     exam: { exists: true, isLocked: true, passed: false },
     certificate: null,
     nextLessonId: 'l2',
+    nextTestModuleId: null,
   }) as StudentCourseTree;
 
 beforeEach(() => {
@@ -118,7 +126,8 @@ describe('<CourseProgram />', () => {
     const rows = screen.getAllByTestId('program-lesson');
     expect(rows).toHaveLength(3);
     // Types are shown in a fixed order: video first.
-    expect(rows[0]).toHaveTextContent(/Video.*Matn.*4 ta mashq/);
+    expect(rows[0]).toHaveTextContent(/Video.*Matn.*Test/);
+    expect(rows[1]).not.toHaveTextContent('Test');
     expect(rows[0]).not.toHaveAttribute('data-state');
     expect(within(rows[1]!).getByTestId('lesson-preview-link')).toHaveAttribute(
       'href',
@@ -154,6 +163,34 @@ describe('<CourseProgram />', () => {
     expect(screen.queryByTestId('lesson-preview-link')).toBeNull();
   });
 
+  it('a module test is listed after the lessons; enrolled students open it when it is their turn', async () => {
+    const withTest = modules.map((m) => ({ ...m, hasTest: true }));
+    const { unmount } = renderWithProviders(<CourseProgram modules={withTest} courseId="c1" />);
+    const plain = screen.getAllByTestId('program-module-test');
+    expect(plain).toHaveLength(2);
+    expect(within(plain[0]!).queryByRole('link')).toBeNull();
+    unmount();
+
+    session.value = { status: 'authenticated', user: { id: 'u1', role: 'STUDENT' } };
+    access.getCourseAccess.mockResolvedValue({ enrolled: true, request: null });
+    const t = tree();
+    const test = {
+      isCompleted: false,
+      mustRewatch: false,
+      practicesTotal: 4,
+      practicesPassed: 0,
+    };
+    t.modules[0]!.test = { ...test, isLocked: false };
+    t.modules[1]!.test = { ...test, isLocked: true };
+    learning.course.mockResolvedValue(t);
+    renderWithProviders(<CourseProgram modules={withTest} courseId="c1" />);
+    expect(await screen.findByRole('link', { name: 'Modul yakunidagi test' })).toHaveAttribute(
+      'href',
+      '/cabinet/courses/c1/modules/m1/test',
+    );
+    expect(screen.getAllByTestId('program-module-test')[1]).toHaveAttribute('data-state', 'locked');
+  });
+
   it('staff: no /me requests, plain program', () => {
     session.value = { status: 'authenticated', user: { id: 'a1', role: 'ADMIN' } };
     renderWithProviders(<CourseProgram modules={modules} courseSlug="smm" courseId="c1" />);
@@ -161,4 +198,12 @@ describe('<CourseProgram />', () => {
     expect(learning.course).not.toHaveBeenCalled();
     expect(screen.getAllByTestId('program-lesson')[0]).not.toHaveAttribute('data-state');
   });
+});
+
+it('a visitor sees a lock on every lesson except a free preview', () => {
+  renderWithProviders(<CourseProgram modules={modules} courseSlug="smm" courseId="c1" />);
+  const rows = screen.getAllByTestId('program-lesson');
+  const locked = rows.filter((r) => within(r).queryByTestId('lesson-needs-access'));
+  expect(rows.length - locked.length).toBe(1);
+  expect(locked[0]).toHaveTextContent('Kirish ruxsati kerak');
 });

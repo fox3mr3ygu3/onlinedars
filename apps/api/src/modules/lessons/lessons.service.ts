@@ -4,8 +4,7 @@ import {
   type AdminLessonMaterial,
   type AdminLessonSummary,
   ErrorCode,
-  type LessonCompletenessResponse,
-  type LessonCreateInput,
+  type LessonInput,
   type LessonMaterialInput,
   lessonMaterialInputSchema,
   type LessonMaterialUpdateInput,
@@ -17,37 +16,24 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MaterialFilesService, storedKeys } from '../files/material-files.service';
 import {
   assertSamePermutation,
-  completenessSelect,
   computeCompleteness,
+  disableModuleTestIfEmpty,
   listOf,
   nextPosition,
   withContentErrors,
 } from '../courses/content.utils';
-import { toAdminPractice } from '../practices/practice.mapper';
+import { practiceSelect, toAdminPractice } from '../practices/practice.mapper';
 import { lessonSummarySelect, toAdminLessonSummary, toAdminMaterial } from './lesson.mapper';
 import { sanitizeRichText } from './sanitize';
-
-type Tx = Prisma.TransactionClient;
 
 const detailSelect = {
   ...lessonSummarySelect,
   module: { select: { courseId: true } },
   materials: { orderBy: { position: 'asc' } },
-  practices: {
-    orderBy: { position: 'asc' },
-    select: {
-      id: true,
-      lessonId: true,
-      title: true,
-      description: true,
-      position: true,
-      isRequired: true,
-      passScore: true,
-      _count: { select: { questions: true } },
-    },
-  },
+  practices: { orderBy: { position: 'asc' }, select: practiceSelect },
 } satisfies Prisma.LessonSelect;
 
 /** Normalises a material before storage: only the fields of its type, sanitised HTML. */
@@ -74,7 +60,10 @@ export function materialData(m: LessonMaterialInput) {
 
 @Injectable()
 export class LessonsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: MaterialFilesService,
+  ) {}
 
   // ---------- lessons ----------
 
@@ -89,28 +78,20 @@ export class LessonsService {
   }
 
   /**
-   * Lessons start unpublished and are appended at the end of the module. `practiceTitles` creates
-   * the lesson's empty practices in the same transaction.
+   * Lessons start unpublished (also in a published course, where students see nothing until the
+   * lesson is published) and are appended at the end of the module.
    */
-  async create(moduleId: string, input: LessonCreateInput): Promise<AdminLessonSummary> {
-    const { practiceTitles, ...data } = input;
+  async create(moduleId: string, input: LessonInput): Promise<AdminLessonSummary> {
     await this.assertModule(moduleId);
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const max = await tx.lesson.aggregate({ where: { moduleId }, _max: { position: true } });
         const row = await tx.lesson.create({
           data: {
-            ...data,
+            ...input,
             moduleId,
             position: nextPosition(max._max.position),
             isPublished: false,
-            ...(practiceTitles?.length
-              ? {
-                  practices: {
-                    create: practiceTitles.map((title, i) => ({ title, position: i + 1 })),
-                  },
-                }
-              : {}),
           },
           select: lessonSummarySelect,
         });
@@ -127,12 +108,8 @@ export class LessonsService {
       ...summary,
       courseId: row.module.courseId,
       materials: row.materials.map(toAdminMaterial),
-      practices: row.practices.map(toAdminPractice),
-      completeness: computeCompleteness({
-        id: row.id,
-        isPublished: row.isPublished,
-        practices: row.practices,
-      }),
+      practices: row.practices.map((p) => toAdminPractice(p)),
+      completeness: computeCompleteness({ lessonId: row.id }, row),
     };
   }
 
@@ -148,8 +125,19 @@ export class LessonsService {
     );
   }
 
+  /**
+   * Deletes the lesson with its materials (and their files), practices and student progress.
+   * A module test that only drew questions from it is switched off.
+   */
   async remove(id: string): Promise<void> {
-    await withContentErrors(() => this.prisma.lesson.delete({ where: { id } }));
+    const keys = await this.files.keysOf({ lessonId: id });
+    await withContentErrors(() =>
+      this.prisma.$transaction(async (tx) => {
+        const { moduleId } = await tx.lesson.delete({ where: { id }, select: { moduleId: true } });
+        await disableModuleTestIfEmpty(tx, moduleId);
+      }),
+    );
+    await this.files.removeUnused(keys);
   }
 
   async reorder(moduleId: string, ids: string[]): Promise<Paginated<AdminLessonSummary>> {
@@ -213,6 +201,8 @@ export class LessonsService {
           for (const [i, lessonId] of (await idsOf(lesson.moduleId)).entries()) {
             await tx.lesson.update({ where: { id: lessonId }, data: { position: i + 1 } });
           }
+          // Its questions left the old module's random-question pool.
+          await disableModuleTestIfEmpty(tx, lesson.moduleId);
         }
         return toAdminLessonSummary(
           await tx.lesson.findUniqueOrThrow({ where: { id }, select: lessonSummarySelect }),
@@ -221,57 +211,32 @@ export class LessonsService {
     );
   }
 
-  // ---------- 4×6 completeness & publishing ----------
+  // ---------- publishing ----------
 
-  async completeness(
-    id: string,
-    tx: Tx | PrismaService = this.prisma,
-  ): Promise<LessonCompletenessResponse> {
-    const row = await tx.lesson.findUnique({ where: { id }, select: completenessSelect });
+  /** Shows the lesson to students. Needs no test: tests are optional and switched on separately. */
+  publish(id: string): Promise<AdminLessonSummary> {
+    return this.setPublished(id, true);
+  }
+
+  unpublish(id: string): Promise<AdminLessonSummary> {
+    return this.setPublished(id, false);
+  }
+
+  private async setPublished(id: string, on: boolean): Promise<AdminLessonSummary> {
+    await this.prisma.$transaction(async (tx) => {
+      // Only a real change touches `publishedAt`.
+      const { count } = await tx.lesson.updateMany({
+        where: { id, isPublished: !on },
+        data: { isPublished: on, publishedAt: on ? new Date() : null },
+      });
+      if (on || count === 0) return;
+      // A hidden lesson's questions no longer count in a module test they are linked into.
+      const lesson = await tx.lesson.findUnique({ where: { id }, select: { moduleId: true } });
+      if (lesson) await disableModuleTestIfEmpty(tx, lesson.moduleId);
+    });
+    const row = await this.prisma.lesson.findUnique({ where: { id }, select: lessonSummarySelect });
     if (!row) throw AppException.notFound();
-    return computeCompleteness(row);
-  }
-
-  /**
-   * Publishes the lesson only if it has exactly 4 practices × 6 questions (409 LESSON_INCOMPLETE
-   * with the counters in `details`). The DB trigger enforces the same rule as a backstop.
-   */
-  publish(id: string): Promise<LessonCompletenessResponse> {
-    return withContentErrors(() =>
-      this.prisma.$transaction(async (tx) => {
-        const c = await this.completeness(id, tx);
-        if (!c.ready) {
-          throw new AppException(
-            ErrorCode.LESSON_INCOMPLETE,
-            409,
-            'Lesson needs 4 practices × 6 questions',
-            c,
-          );
-        }
-        if (!c.isPublished) {
-          await tx.lesson.update({
-            where: { id },
-            data: { isPublished: true, publishedAt: new Date() },
-          });
-        }
-        return { ...c, isPublished: true };
-      }),
-    );
-  }
-
-  async unpublish(id: string): Promise<LessonCompletenessResponse> {
-    return withContentErrors(() =>
-      this.prisma.$transaction(async (tx) => {
-        const c = await this.completeness(id, tx);
-        if (c.isPublished) {
-          await tx.lesson.update({
-            where: { id },
-            data: { isPublished: false, publishedAt: null },
-          });
-        }
-        return { ...c, isPublished: false };
-      }),
-    );
+    return toAdminLessonSummary(row);
   }
 
   // ---------- materials ----------
@@ -324,15 +289,20 @@ export class LessonsService {
         merged.error.issues,
       );
     }
-    return withContentErrors(async () =>
-      toAdminMaterial(
-        await this.prisma.lessonMaterial.update({ where: { id }, data: materialData(merged.data) }),
-      ),
+    const row = await withContentErrors(() =>
+      this.prisma.lessonMaterial.update({ where: { id }, data: materialData(merged.data) }),
     );
+    // A replaced file; `removeUnused` keeps it when the row still points to it.
+    await this.files.removeUnused(
+      storedKeys(current).filter((key) => !storedKeys(row).includes(key)),
+    );
+    return toAdminMaterial(row);
   }
 
   async removeMaterial(id: string): Promise<void> {
+    const keys = await this.files.keysOf({ id });
     await withContentErrors(() => this.prisma.lessonMaterial.delete({ where: { id } }));
+    await this.files.removeUnused(keys);
   }
 
   async reorderMaterials(lessonId: string, ids: string[]): Promise<Paginated<AdminLessonMaterial>> {

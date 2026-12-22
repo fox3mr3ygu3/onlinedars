@@ -11,3 +11,4 @@ export * from './catalog';
 export * from './content-admin';
 export * from './files';
 export * from './settings';
+export * from './support';

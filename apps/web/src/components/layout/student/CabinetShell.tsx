@@ -8,6 +8,7 @@ import {
   GraduationCap,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   type LucideIcon,
   Menu,
   UserRound,
@@ -24,10 +25,17 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { meApi } from '@/lib/api/me';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import { cn } from '@/lib/utils';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 type NavKey =
-  'dashboard' | 'courses' | 'results' | 'certificates' | 'requests' | 'notifications' | 'profile';
+  | 'dashboard'
+  | 'courses'
+  | 'results'
+  | 'certificates'
+  | 'requests'
+  | 'support'
+  | 'notifications'
+  | 'profile';
 
 const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: 'dashboard', href: cabinetRoutes.dashboard, icon: LayoutDashboard },
@@ -35,6 +43,7 @@ const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: 'results', href: cabinetRoutes.results, icon: GraduationCap },
   { key: 'certificates', href: cabinetRoutes.certificates, icon: Award },
   { key: 'requests', href: cabinetRoutes.requests, icon: KeyRound },
+  { key: 'support', href: cabinetRoutes.support, icon: LifeBuoy },
   { key: 'notifications', href: cabinetRoutes.notifications, icon: Bell },
   { key: 'profile', href: cabinetRoutes.profile, icon: UserRound },
 ];
@@ -119,7 +128,7 @@ export function mustCompleteProfile(
 export function CabinetShell({ children }: { children: ReactNode }) {
   const t = useTranslations('cabinet');
   const tn = useTranslations('notifications');
-  const tc = useTranslations('common');
+  const ts = useTranslations('support');
   const pathname = usePathname() ?? cabinetRoutes.dashboard;
   const [open, setOpen] = useState(false);
   const unread = useUnreadCount();
@@ -145,7 +154,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-tint min-h-dvh">
-      <header className="bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-4 backdrop-blur">
+      <header className="bg-background/90 sticky top-0 z-30 flex h-[72px] items-center gap-2 border-b px-4 backdrop-blur">
         <button
           type="button"
           className="hover:bg-accent -ml-2 rounded-md p-2.5 lg:hidden"
@@ -156,15 +165,11 @@ export function CabinetShell({ children }: { children: ReactNode }) {
         >
           <Menu className="size-5" />
         </button>
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-lg font-extrabold tracking-tight"
-        >
-          <BrandLogo size={36} />
-          <span className="hidden sm:inline">{tc('appName')}</span>
+        <Link href="/" className="text-primary min-w-0 rounded-xl">
+          <Brand size="sm" nameClassName="max-w-36" restClassName="max-sm:sr-only" />
         </Link>
-        <span className="text-muted-foreground hidden text-sm font-medium md:inline">
-          / {t('title')}
+        <span className="text-muted-foreground hidden border-l pl-3 text-sm font-medium md:inline">
+          {t('title')}
         </span>
         <div className="ml-auto flex items-center gap-1">
           <LanguageSwitcher />
@@ -178,6 +183,15 @@ export function CabinetShell({ children }: { children: ReactNode }) {
             panel={{ href: cabinetRoutes.dashboard, label: t('title') }}
             panelPosition="menu"
           >
+            <Link
+              href={cabinetRoutes.supportNew(pathname)}
+              className="hover:bg-accent rounded-full p-2"
+              aria-label={ts('reportProblem')}
+              title={ts('reportProblem')}
+              data-testid="report-problem"
+            >
+              <LifeBuoy className="size-5" aria-hidden="true" />
+            </Link>
             <Link
               href={cabinetRoutes.notifications}
               className="hover:bg-accent pointer-coarse:p-2.5 relative rounded-full p-2"
@@ -225,7 +239,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
 
       <div className="mx-auto flex w-full max-w-7xl gap-6 px-4 py-6">
         <aside className="hidden w-60 shrink-0 lg:block">
-          <nav aria-label={t('nav.mainNav')} className="sticky top-20">
+          <nav aria-label={t('nav.mainNav')} className="sticky top-24">
             <NavLinks pathname={pathname} unread={unread} />
           </nav>
         </aside>

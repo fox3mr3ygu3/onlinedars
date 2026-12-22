@@ -31,12 +31,13 @@ platform/
 │   │       ├── app/
 │   │       │   ├── (public)/             # /, /courses, /courses/[slug], /directions, /teachers, /faq
 │   │       │   │   └── verify/[certificateId]/   # public certificate check
-│   │       │   ├── (auth)/               # /login, /forgot-password (/register → /login)
+│   │       │   ├── (auth)/               # /login, /password-help (/register → /login, /forgot-password → /password-help)
 │   │       │   ├── (student)/cabinet/    # dashboard, courses, courses/[id]/lessons/[lessonId],
-│   │       │   │                         # practice/[practiceId], exam, results, certificates,
+│   │       │   │                         # practice/[practiceId], courses/[id]/modules/[moduleId]/test,
+│   │       │   │                         # exam, results, certificates,
 │   │       │   │                         # requests, profile
 │   │       │   └── (admin)/admin/        # dashboard, courses, courses/[id]/modules, lessons/[id],
-│   │       │                             # lessons/[id]/practices, exams, certificates, students,
+│   │       │                             # lessons/[id]/practices, modules/[id]/test, exams, certificates, students,
 │   │       │                             # access-requests, reports, settings, audit
 │   │       ├── components/
 │   │       │   ├── ui/                   # shadcn primitives
@@ -68,7 +69,7 @@ platform/
 │       │   │   ├── progress/  exams/  certificates/
 │       │   │   ├── access-requests/      # student requests, admin approve/reject
 │       │   │   ├── files/  reports/  settings/  audit/  notifications/
-│       │   ├── jobs/                     # BullMQ processors (certificate-pdf, notify)
+│       │   ├── jobs/                     # BullMQ processors (certificate-pdf, document-preview, video-quality)
 │       │   └── templates/certificate/    # HTML template for PDF
 │       └── test/                         # e2e (supertest)
 ├── packages/

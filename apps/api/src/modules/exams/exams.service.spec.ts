@@ -28,6 +28,8 @@ const exam = {
   timeLimitMinutes: 20,
   passScore: 50,
   maxAttempts: 3,
+  includeLessonQuestions: false,
+  randomPick: false,
   shuffleQuestions: false,
   isActive: true,
 };
@@ -115,6 +117,8 @@ beforeEach(() => {
   mock.examQuestion.findMany.mockImplementation(async (args: { select?: { options?: unknown } }) =>
     args.select?.options ? pool : pool.map((p) => ({ id: p.id })),
   );
+  mock.question.findMany.mockResolvedValue([]);
+  mock.question.count.mockResolvedValue(0);
   mock.examAttempt.create.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
     ...attempt(),
     ...args.data,
@@ -129,6 +133,15 @@ describe('start attempt', () => {
     examUnlocked = false;
     await expectCode(exams.startAttempt(USER, 'c1'), ErrorCode.EXAM_LOCKED, 403);
     expect(mock.examAttempt.create).not.toHaveBeenCalled();
+  });
+
+  it('resumes a running attempt although a new lesson has locked the exam again', async () => {
+    examUnlocked = false;
+    mock.examAttempt.count.mockResolvedValue(1);
+    mock.examAttempt.findMany.mockResolvedValue([attempt()]);
+    expect((await exams.startAttempt(USER, 'c1')).id).toBe(attempt().id);
+    expect(mock.examAttempt.create).not.toHaveBeenCalled();
+    expect(await exams.getStatus(USER, 'c1')).toMatchObject({ isLocked: false, lockReason: null });
   });
 
   it('403 PROFILE_INCOMPLETE until the student has entered their name', async () => {
@@ -152,6 +165,43 @@ describe('start attempt', () => {
     expect(JSON.stringify(view)).not.toContain('isCorrect');
     expect(JSON.stringify(view)).not.toContain('secret');
     expect(mock.$executeRaw).toHaveBeenCalled(); // advisory lock against double start
+  });
+
+  it('lesson-test questions stay out unless the exam includes them', async () => {
+    await exams.startAttempt(USER, 'c1');
+    expect(
+      mock.question.findMany.mock.calls.some((c) => c[0].select?.id && !c[0].select?.options),
+    ).toBe(false);
+    expect(mock.examAttempt.create.mock.calls[0]![0].data.questionIds).toEqual(['q1', 'q2']);
+  });
+
+  it('with lesson-test questions included, draws from both, used where they are (no copy)', async () => {
+    mock.exam.findUnique.mockResolvedValue({
+      ...exam,
+      questionCount: 4,
+      includeLessonQuestions: true,
+    });
+    const lessonPool = [q('lq1', 'A'), q('lq2', 'B')];
+    mock.question.findMany.mockImplementation(async (args: { select?: { options?: unknown } }) =>
+      args.select?.options ? lessonPool : lessonPool.map((p) => ({ id: p.id })),
+    );
+    const view = await exams.startAttempt(USER, 'c1');
+    // Own questions first, then the course's lesson-test questions in course order.
+    expect(mock.examAttempt.create.mock.calls[0]![0].data.questionIds).toEqual([
+      'q1',
+      'q2',
+      'lq1',
+      'lq2',
+    ]);
+    const lessonQuery = mock.question.findMany.mock.calls.find((c) => !c[0].select?.options)![0];
+    // Only this course's published lessons: other courses never mix in.
+    expect(lessonQuery.where).toEqual({
+      practice: { lesson: { isPublished: true, module: { courseId: 'c1' } } },
+    });
+    // The attempt shows lesson questions too (read from the lesson tests), still without answers.
+    expect(view.questions.map((x) => x.id)).toEqual(['q1', 'q2', 'lq1', 'lq2']);
+    expect(JSON.stringify(view)).not.toContain('isCorrect');
+    expect(mock.examQuestion.create).not.toHaveBeenCalled();
   });
 
   it('resumes the running attempt instead of creating a second one', async () => {
@@ -308,11 +358,42 @@ describe('admin exam config', () => {
       timeLimitMinutes: 20,
       passScore: 50,
       maxAttempts: null,
+      includeLessonQuestions: true,
+      randomPick: true,
       shuffleQuestions: true,
       isActive: true,
     });
     expect(mock.exam.upsert).toHaveBeenCalled();
+    // Random pick and shuffle are stored as two separate settings.
+    expect(mock.exam.upsert.mock.calls[0]![0].update).toMatchObject({
+      randomPick: true,
+      shuffleQuestions: true,
+    });
     expect(cfg).toMatchObject({ poolSize: 1, poolTooSmall: true });
+  });
+
+  it('counts lesson-test questions in the pool only when they are included', async () => {
+    const admin = new AdminExamsService(mock as never);
+    mock.course.findUnique.mockResolvedValue({ id: 'c1' });
+    mock.examQuestion.count.mockResolvedValue(5);
+    mock.question.count.mockResolvedValue(60);
+    mock.exam.findUnique.mockResolvedValue({ ...exam, questionCount: 20, updatedAt: NOW });
+    expect(await admin.getConfig('c1')).toMatchObject({
+      poolSize: 5,
+      ownQuestions: 5,
+      lessonQuestions: 60,
+      poolTooSmall: true,
+    });
+    mock.exam.findUnique.mockResolvedValue({
+      ...exam,
+      questionCount: 20,
+      includeLessonQuestions: true,
+      updatedAt: NOW,
+    });
+    expect(await admin.getConfig('c1')).toMatchObject({ poolSize: 65, poolTooSmall: false });
+    expect(mock.question.count.mock.calls[0]![0].where).toEqual({
+      practice: { lesson: { isPublished: true, module: { courseId: 'c1' } } },
+    });
   });
 
   it('404 for an unknown course', async () => {

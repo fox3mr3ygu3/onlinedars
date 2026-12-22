@@ -1,7 +1,15 @@
 import { z } from 'zod';
-import { PRACTICES_PER_LESSON } from '../constants';
-import { CourseLevel, CourseStatus, LessonMaterialType, QuestionType } from '../enums';
+import {
+  CourseLanguage,
+  CourseLevel,
+  CourseStatus,
+  CourseVisibility,
+  LessonMaterialType,
+  QuestionType,
+} from '../enums';
+import { MAX_QUESTIONS_PER_PRACTICE, MAX_RANDOM_QUESTIONS } from '../constants';
 import { idSchema, paginationQuerySchema, slugSchema } from './common';
+import { certificateLayoutSchema } from '../certificate-layout';
 import { VIDEO_KEY_RE } from './files';
 
 const title = z.string().trim().min(2).max(200);
@@ -49,6 +57,8 @@ export const courseInputSchema = z.object({
   /** Promo video for the public course page (YouTube / Vimeo / direct link). */
   introVideoUrl: urlOrNull,
   level: z.enum(CourseLevel).default(CourseLevel.BEGINNER),
+  language: z.enum(CourseLanguage).default(CourseLanguage.UZ),
+  visibility: z.enum(CourseVisibility).default(CourseVisibility.PUBLIC),
   sequentialUnlock: z.boolean().default(true),
   directionId: idSchema.nullable().optional(),
   teacherIds: z.array(idSchema).max(20).default([]),
@@ -84,11 +94,9 @@ export const lessonInputSchema = z.object({
 });
 export type LessonInput = z.infer<typeof lessonInputSchema>;
 
-/** POST /admin/modules/:id/lessons: can also create the lesson's (empty) practices in one step. */
-export const lessonCreateSchema = lessonInputSchema.extend({
-  practiceTitles: z.array(title).max(PRACTICES_PER_LESSON).optional(),
-});
-export type LessonCreateInput = z.infer<typeof lessonCreateSchema>;
+/** POST /admin/lessons/:id/test and /admin/modules/:id/test: switches the test on or off. */
+export const testToggleSchema = z.object({ enabled: z.boolean() });
+export type TestToggleInput = z.infer<typeof testToggleSchema>;
 
 /** PATCH /admin/lessons/:id/move: to `position` (1-based; default: the end) of a module. */
 export const lessonMoveSchema = z.object({
@@ -139,6 +147,16 @@ export const practiceInputSchema = z.object({
   passScore: z.number().int().min(0).max(100).default(0),
 });
 export type PracticeInput = z.infer<typeof practiceInputSchema>;
+
+/**
+ * POST /admin/practices/:id/auto-questions — "auto-create test" (module tests only): picks `count`
+ * questions at random from the module's lesson tests and puts them into the practice, the same for
+ * every student (CLAUDE.md rule 2). They are linked, not copied.
+ */
+export const autoQuestionsInputSchema = z.object({
+  count: z.number().int().min(1).max(MAX_RANDOM_QUESTIONS),
+});
+export type AutoQuestionsInput = z.infer<typeof autoQuestionsInputSchema>;
 
 export const questionOptionInputSchema = z.object({
   text: z.string().trim().min(1).max(1000),
@@ -251,18 +269,6 @@ export const questionInputSchema = z
   });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 
-/** Completeness counters for the admin UI ("Practices 3/4", "Questions 5/6"). */
-export const lessonCompletenessSchema = z.object({
-  lessonId: z.string(),
-  practices: z.number().int(),
-  practicesRequired: z.number().int(),
-  questionsPerPractice: z.array(
-    z.object({ practiceId: z.string(), questions: z.number().int(), required: z.number().int() }),
-  ),
-  isComplete: z.boolean(),
-});
-export type LessonCompleteness = z.infer<typeof lessonCompletenessSchema>;
-
 // ---------- student-facing (no correct answers!) ----------
 export const publicQuestionOptionSchema = z.object({
   id: z.string(),
@@ -301,7 +307,7 @@ export const questionAnswerSchema = z.object({
 export type QuestionAnswer = z.infer<typeof questionAnswerSchema>;
 
 export const practiceSubmitSchema = z.object({
-  answers: z.array(questionAnswerSchema).max(50),
+  answers: z.array(questionAnswerSchema).max(MAX_QUESTIONS_PER_PRACTICE),
 });
 export type PracticeSubmitInput = z.infer<typeof practiceSubmitSchema>;
 
@@ -312,6 +318,11 @@ export const examConfigSchema = z.object({
   timeLimitMinutes: z.number().int().min(1).max(600),
   passScore: z.number().int().min(1).max(100),
   maxAttempts: z.number().int().min(1).max(100).nullable().optional(),
+  /** The pool also holds the lesson-test questions of the course's published lessons. */
+  includeLessonQuestions: z.boolean().default(false),
+  /** Pick `questionCount` at random from the pool; off: the first ones by position. */
+  randomPick: z.boolean().default(true),
+  /** Shuffle the order of the picked questions and their options; off: position order. */
   shuffleQuestions: z.boolean().default(true),
   isActive: z.boolean().default(true),
 });
@@ -322,12 +333,32 @@ export const examSubmitSchema = z.object({
 });
 export type ExamSubmitInput = z.infer<typeof examSubmitSchema>;
 
-export const certificateTemplateInputSchema = z.object({
-  name: title,
-  html: z.string().min(1).max(500000),
-  backgroundImageUrl: urlOrNull,
-  isDefault: z.boolean().default(false),
-});
+/**
+ * A template is either designed on top of an uploaded PDF (`layout` + the PDF's page as
+ * `backgroundImageUrl`; the server builds the HTML) or written by hand (`html`).
+ */
+export const certificateTemplateInputSchema = z
+  .object({
+    name: title,
+    html: z.string().min(1).max(500000).optional(),
+    layout: certificateLayoutSchema.nullable().optional(),
+    backgroundImageUrl: urlOrNull,
+    isDefault: z.boolean().default(false),
+    /** The courses that use this template. Left out: the courses stay as they are. */
+    courseIds: z.array(idSchema).max(1000).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.layout && !v.html) {
+      ctx.addIssue({ code: 'custom', path: ['html'], message: 'validation.required' });
+    }
+    if (v.layout && !v.backgroundImageUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['backgroundImageUrl'],
+        message: 'validation.certificateFile',
+      });
+    }
+  });
 export type CertificateTemplateInput = z.infer<typeof certificateTemplateInputSchema>;
 
 export const certificateVerifySchema = z.object({

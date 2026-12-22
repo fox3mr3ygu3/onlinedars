@@ -9,28 +9,28 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 
 ## Stack
 
-| Layer                  | Choice                                                                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Monorepo               | pnpm workspaces + Turborepo                                                                                                                                                                                        |
-| Language               | TypeScript (strict) everywhere                                                                                                                                                                                     |
-| Frontend               | Next.js 15 (App Router, Server Components), React 19                                                                                                                                                               |
-| UI                     | Tailwind CSS v4 + shadcn/ui (Radix) + lucide-react icons                                                                                                                                                           |
-| Forms / validation     | react-hook-form + zod (schemas shared from `packages/shared`)                                                                                                                                                      |
-| Data fetching (client) | TanStack Query v5                                                                                                                                                                                                  |
-| i18n                   | next-intl without locale routing; locales `uz` (default), `ru`, `en` from the `NEXT_LOCALE` cookie / Accept-Language (`apps/web/src/i18n/config.ts`); messages in `apps/web/messages/{uz,ru,en}.json`              |
-| Backend API            | NestJS 11 (REST, `/api/v1`), OpenAPI via `@nestjs/swagger`                                                                                                                                                         |
-| ORM / DB               | Prisma + PostgreSQL 16                                                                                                                                                                                             |
-| Cache / queues         | Redis + BullMQ (certificate PDF jobs, notifications)                                                                                                                                                               |
-| File storage           | `STORAGE_DRIVER`: local disk (prod default, `uploads` volume) or S3-compatible (MinIO locally) — lesson files, private videos, images, certificate PDFs                                                            |
-| Auth                   | No public sign-up: an ADMIN creates accounts (username / email / phone + password, argon2); phone OTP via Eskiz.uz SMS; JWT access (15 min) + rotating refresh token in httpOnly cookie; sessions table for revoke |
-| PDF                    | Puppeteer rendering an HTML certificate template → stored via `STORAGE_DRIVER`                                                                                                                                     |
-| Course access          | Admin grants access or approves a student's access request (no payments, removed 2026-11-24)                                                                                                                       |
-| Logging / monitoring   | pino (nestjs-pino) + daily log files (`LOG_DIR`), Sentry for web + api + worker, `/health` endpoint                                                                                                                |
-| Tests                  | Vitest (unit), Supertest (api e2e), Playwright (web e2e)                                                                                                                                                           |
-| Lint / format          | ESLint + Prettier, Husky + lint-staged                                                                                                                                                                             |
-| Infra                  | Docker Compose (local: postgres, redis, minio; prod: caddy, web, api, worker, postgres, redis); Caddy for HTTPS; nightly `pg_dump` + uploads backup copied off-server                                              |
-| VCS / CI / CD          | GitHub (private repo), GitHub Actions, images in GHCR, SSH deploy to staging (on merge to `main`) and production (on tag `v*`)                                                                                     |
-| Monitoring             | Sentry, uptime checks with Telegram alerts, k6 load tests                                                                                                                                                          |
+| Layer                  | Choice                                                                                                                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo               | pnpm workspaces + Turborepo                                                                                                                                                                                                                                                  |
+| Language               | TypeScript (strict) everywhere                                                                                                                                                                                                                                               |
+| Frontend               | Next.js 15 (App Router, Server Components), React 19                                                                                                                                                                                                                         |
+| UI                     | Tailwind CSS v4 + shadcn/ui (Radix) + lucide-react icons                                                                                                                                                                                                                     |
+| Forms / validation     | react-hook-form + zod (schemas shared from `packages/shared`)                                                                                                                                                                                                                |
+| Data fetching (client) | TanStack Query v5                                                                                                                                                                                                                                                            |
+| i18n                   | next-intl without locale routing; locales `uz` (default), `ru`, `en` from the `NEXT_LOCALE` cookie / Accept-Language (`apps/web/src/i18n/config.ts`); messages in `apps/web/messages/{uz,ru,en}.json`                                                                        |
+| Backend API            | NestJS 11 (REST, `/api/v1`), OpenAPI via `@nestjs/swagger`                                                                                                                                                                                                                   |
+| ORM / DB               | Prisma + PostgreSQL 16                                                                                                                                                                                                                                                       |
+| Cache / queues         | Redis + BullMQ (certificate PDF jobs, notifications)                                                                                                                                                                                                                         |
+| File storage           | `STORAGE_DRIVER`: local disk (prod default, `uploads` volume) or S3-compatible (MinIO locally) — lesson files, private videos, images, certificate PDFs                                                                                                                      |
+| Auth                   | No public sign-up: an ADMIN creates accounts (username / email / phone + password, argon2); no SMS: a forgotten password is reset by an ADMIN (`POST /admin/users/:id/password`); JWT access (15 min) + rotating refresh token in httpOnly cookie; sessions table for revoke |
+| PDF                    | Puppeteer rendering an HTML certificate template → stored via `STORAGE_DRIVER`                                                                                                                                                                                               |
+| Course access          | Admin grants access or approves a student's access request (no payments, removed 2026-11-24)                                                                                                                                                                                 |
+| Logging / monitoring   | pino (nestjs-pino) + daily log files (`LOG_DIR`), Sentry for web + api + worker, `/health` endpoint                                                                                                                                                                          |
+| Tests                  | Vitest (unit), Supertest (api e2e), Playwright (web e2e)                                                                                                                                                                                                                     |
+| Lint / format          | ESLint + Prettier, Husky + lint-staged                                                                                                                                                                                                                                       |
+| Infra                  | Docker Compose (local: postgres, redis, minio; prod: caddy, web, api, worker, postgres, redis); Caddy for HTTPS; nightly `pg_dump` + uploads backup copied off-server                                                                                                        |
+| VCS / CI / CD          | GitHub (private repo), GitHub Actions, images in GHCR, SSH deploy to staging (on merge to `main`) and production (on tag `v*`)                                                                                                                                               |
+| Monitoring             | Sentry, uptime checks with Telegram alerts, k6 load tests                                                                                                                                                                                                                    |
 
 ## Coding rules
 
@@ -41,8 +41,10 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 - Every route has guards: `JwtAuthGuard` + `RolesGuard` with `@Roles(...)`. Student routes additionally check ownership (`userId === req.user.id`) or enrollment.
 - DTOs validated with zod (`nestjs-zod`) using schemas from `packages/shared`.
 - Business invariants live in services and are covered by unit tests:
-  - lesson publish requires exactly 4 practices × 6 questions;
-  - exam unlock requires all required lessons complete;
+  - a test (of a lesson or a module, optional) can be switched on only with at least one question; 3 tries, then the lesson(s) must be watched again;
+  - a lesson counts as viewed only after 75% of its length (time counted on the server);
+  - course publish requires at least one published lesson;
+  - exam unlock requires all required lessons and module tests complete;
   - certificate issued once per (user, course) when score ≥ passScore.
 - Grading happens only on the server. Endpoints that return questions to students strip `isCorrect`, correct pairs and blank answers.
 - Course access: only an ADMIN grants, revokes, approves or rejects (with a reason). Each of these writes an `AuditLog` row (actor, action, entity, before, after, timestamp) and notifies the student.
@@ -62,7 +64,7 @@ The spec leaves the stack to the dev team. This is the agreed stack. If you must
 - Core models: `User, Session, Course, Direction, Teacher, Module, Lesson, LessonMaterial, Practice, Question, QuestionOption, Enrollment, LessonProgress, PracticeAttempt, PracticeAnswer, Exam, ExamQuestion, ExamAttempt, Certificate, CertificateTemplate, AccessRequest, Notification, OtpCode, AuditLog, Setting, Faq`.
 - Ordering fields: `position Int` on Module/Lesson/Practice/Question.
 - Course status enum: `DRAFT, PUBLISHED, HIDDEN, ARCHIVED`; `sequentialUnlock Boolean`. Courses have no price.
-- Every schema change = a Prisma migration committed with the code. Seed script creates an admin, a content manager, a student and one complete demo course (4×6 per lesson).
+- Every schema change = a Prisma migration committed with the code. Seed script creates an admin, a content manager, a student and one complete demo course.
 
 **General**
 

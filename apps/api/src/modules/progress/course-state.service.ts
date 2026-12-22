@@ -1,17 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { type CourseProgress, ErrorCode } from '@onlinedars/shared';
+import { type CourseLanguage, type CourseProgress, ErrorCode } from '@onlinedars/shared';
+import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { OwnershipService } from '../../common/ownership/ownership.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   computeCourseProgress,
   computeLocks,
-  flattenLessons,
   isExamUnlocked,
   type LockState,
-  nextLessonId,
-  type TreeModule,
+  type NextStep,
+  nextStep,
+  rewatchTargets,
 } from './progress.logic';
+import { linkedVisibleWhere } from './grading/module-pool';
 
 export interface StateLesson {
   id: string;
@@ -21,9 +23,23 @@ export interface StateLesson {
   isRequired: boolean;
   isCompleted: boolean;
   materialViewed: boolean;
+  mustRewatch: boolean;
   completedAt: Date | null;
+  /** 0 when the lesson has no test. */
   practicesTotal: number;
   practicesPassed: number;
+}
+
+export interface StateTest {
+  isRequired: boolean;
+  isCompleted: boolean;
+  isStarted: boolean;
+  /** The tries ran out and a lesson of the module is still to be watched again. */
+  mustRewatch: boolean;
+  practicesTotal: number;
+  practicesPassed: number;
+  requiredPractices: number;
+  passedRequiredPractices: number;
 }
 
 export interface StateModule {
@@ -32,28 +48,38 @@ export interface StateModule {
   description: string | null;
   position: number;
   lessons: StateLesson[];
+  /** The test at the end of the module; null when it has none. */
+  test: StateTest | null;
 }
 
-export interface CourseState {
+export interface CourseState extends NextStep {
   course: {
     id: string;
     slug: string;
     title: string;
     coverImageUrl: string | null;
+    language: CourseLanguage;
     sequentialUnlock: boolean;
   };
   modules: StateModule[];
   locks: LockState;
   progress: CourseProgress;
   examUnlocked: boolean;
-  nextLessonId: string | null;
   lastActivityAt: Date | null;
 }
 
 /**
- * Loads one student's view of a course: published lessons in order, completion, locks and
- * progress. Shared by the progress, exams and dashboard endpoints so the rules are applied
- * in exactly one place.
+ * A practice without questions is still being written: students don't see it. A module-test
+ * practice also counts lesson-test questions linked into it ("auto-create test").
+ */
+export const hasQuestions = {
+  OR: [{ questions: { some: {} } }, { linkedQuestions: { some: linkedVisibleWhere } }],
+} satisfies Prisma.PracticeWhereInput;
+
+/**
+ * Loads one student's view of a course: published lessons and module tests in order, completion,
+ * locks and progress. A module without a published lesson is not shown (nor is its test). Shared by the
+ * progress, exams and dashboard endpoints so the rules are applied in exactly one place.
  */
 @Injectable()
 export class CourseStateService {
@@ -77,14 +103,18 @@ export class CourseStateService {
         slug: true,
         title: true,
         coverImageUrl: true,
+        language: true,
         sequentialUnlock: true,
         modules: {
+          where: { lessons: { some: { isPublished: true } } },
           orderBy: { position: 'asc' },
           select: {
             id: true,
             title: true,
             description: true,
             position: true,
+            testEnabled: true,
+            practices: { where: hasQuestions, select: { id: true, isRequired: true } },
             lessons: {
               where: { isPublished: true },
               orderBy: { position: 'asc' },
@@ -94,7 +124,8 @@ export class CourseStateService {
                 position: true,
                 durationMinutes: true,
                 isRequired: true,
-                practices: { select: { id: true } },
+                testEnabled: true,
+                practices: { where: hasQuestions, select: { id: true } },
               },
             },
           },
@@ -104,50 +135,77 @@ export class CourseStateService {
     if (!course) throw AppException.notFound();
 
     const lessonIds = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
-    const [progressRows, passedRows, lastAttempt] = await Promise.all([
+    const inCourse = {
+      OR: [
+        { lessonId: { in: lessonIds } },
+        { moduleId: { in: course.modules.filter((m) => m.testEnabled).map((m) => m.id) } },
+      ],
+    };
+    const [progressRows, attemptRows, lastAttempt] = await Promise.all([
       this.prisma.lessonProgress.findMany({
         where: { userId, lessonId: { in: lessonIds } },
-        select: { lessonId: true, materialViewedAt: true, completedAt: true, updatedAt: true },
+        select: {
+          lessonId: true,
+          materialViewedAt: true,
+          completedAt: true,
+          rewatchFrom: true,
+          updatedAt: true,
+        },
       }),
       this.prisma.practiceAttempt.findMany({
-        where: { userId, passed: true, practice: { lessonId: { in: lessonIds } } },
-        select: { practiceId: true },
-        distinct: ['practiceId'],
+        where: { userId, practice: inCourse },
+        select: { practiceId: true, passed: true },
+        distinct: ['practiceId', 'passed'],
       }),
       this.prisma.practiceAttempt.findFirst({
-        where: { userId, practice: { lessonId: { in: lessonIds } } },
+        where: { userId, practice: inCourse },
         orderBy: { startedAt: 'desc' },
         select: { submittedAt: true, startedAt: true },
       }),
     ]);
     const progressBy = new Map(progressRows.map((p) => [p.lessonId, p]));
-    const passed = new Set(passedRows.map((p) => p.practiceId));
+    const tried = new Set(attemptRows.map((a) => a.practiceId));
+    const passed = new Set(attemptRows.filter((a) => a.passed).map((a) => a.practiceId));
 
-    const modules: StateModule[] = course.modules.map((m) => ({
-      id: m.id,
-      title: m.title,
-      description: m.description,
-      position: m.position,
-      lessons: m.lessons.map((l) => {
+    const modules: StateModule[] = course.modules.map((m, i) => {
+      const lessons = m.lessons.map((l) => {
         const p = progressBy.get(l.id);
+        const completedAt = lessonCompletedAt(p, l.testEnabled);
+        const practices = l.testEnabled ? l.practices : [];
         return {
           id: l.id,
           title: l.title,
           position: l.position,
           durationMinutes: l.durationMinutes,
           isRequired: l.isRequired,
-          isCompleted: Boolean(p?.completedAt),
+          isCompleted: completedAt !== null,
           materialViewed: Boolean(p?.materialViewedAt),
-          completedAt: p?.completedAt ?? null,
-          practicesTotal: l.practices.length,
-          practicesPassed: l.practices.filter((pr) => passed.has(pr.id)).length,
+          mustRewatch: Boolean(p?.rewatchFrom),
+          completedAt,
+          practicesTotal: practices.length,
+          practicesPassed: practices.filter((pr) => passed.has(pr.id)).length,
         };
-      }),
-    }));
+      });
+      return {
+        id: m.id,
+        title: m.title,
+        description: m.description,
+        // Counts only the modules the student sees.
+        position: i + 1,
+        lessons,
+        test:
+          m.testEnabled && m.practices.length > 0
+            ? testState(
+                m.practices,
+                tried,
+                passed,
+                rewatchTargets(lessons).some((l) => l.mustRewatch),
+              )
+            : null,
+      };
+    });
 
-    const tree: TreeModule[] = modules;
-    const locks = computeLocks(tree, course.sequentialUnlock);
-    const lessons = flattenLessons(tree);
+    const locks = computeLocks(modules, course.sequentialUnlock);
     const activity = [
       ...progressRows.map((p) => p.updatedAt),
       lastAttempt?.submittedAt ?? lastAttempt?.startedAt,
@@ -161,13 +219,14 @@ export class CourseStateService {
         slug: course.slug,
         title: course.title,
         coverImageUrl: course.coverImageUrl,
+        language: course.language,
         sequentialUnlock: course.sequentialUnlock,
       },
       modules,
       locks,
-      progress: computeCourseProgress(lessons),
-      examUnlocked: isExamUnlocked(lessons),
-      nextLessonId: nextLessonId(tree, locks),
+      progress: computeCourseProgress(modules),
+      examUnlocked: isExamUnlocked(modules),
+      ...nextStep(modules, locks),
       lastActivityAt,
     };
   }
@@ -178,4 +237,43 @@ export class CourseStateService {
     if (locked === undefined) throw AppException.notFound();
     if (locked) throw AppException.forbidden(ErrorCode.LESSON_LOCKED);
   }
+
+  /** The module with its test; 404 if it has none, 403 LESSON_LOCKED if it is not open yet. */
+  assertTestOpen(state: CourseState, moduleId: string): StateModule & { test: StateTest } {
+    const found = state.modules.find((m) => m.id === moduleId);
+    if (!found?.test) throw AppException.notFound();
+    if (state.locks.testLocked.get(moduleId)) throw AppException.forbidden(ErrorCode.LESSON_LOCKED);
+    return { ...found, test: found.test };
+  }
+}
+
+/**
+ * When the lesson was completed, or null. Without a test, viewing the material completes it, also
+ * for students who viewed it while the test was still on.
+ */
+export function lessonCompletedAt(
+  progress: { materialViewedAt: Date | null; completedAt: Date | null } | null | undefined,
+  testEnabled: boolean,
+): Date | null {
+  return progress?.completedAt ?? (testEnabled ? null : (progress?.materialViewedAt ?? null));
+}
+
+function testState(
+  practices: { id: string; isRequired: boolean }[],
+  tried: ReadonlySet<string>,
+  passed: ReadonlySet<string>,
+  rewatching: boolean,
+): StateTest {
+  const required = practices.filter((p) => p.isRequired);
+  const passedRequired = required.filter((p) => passed.has(p.id)).length;
+  return {
+    isRequired: required.length > 0,
+    isCompleted: passedRequired === required.length,
+    isStarted: practices.some((p) => tried.has(p.id)),
+    mustRewatch: rewatching && passedRequired < required.length,
+    practicesTotal: practices.length,
+    practicesPassed: practices.filter((p) => passed.has(p.id)).length,
+    requiredPractices: required.length,
+    passedRequiredPractices: passedRequired,
+  };
 }

@@ -7,6 +7,7 @@ import type {
   ExamAttemptView,
   ExamSubmitResult,
   LessonViewedResult,
+  LessonWatchResult,
   PracticeResult,
   StudentCertificateItem,
   StudentCourseItem,
@@ -14,6 +15,7 @@ import type {
   StudentDashboard,
   StudentExamStatus,
   StudentLessonView,
+  StudentModuleTestView,
   StudentPracticeView,
   StudentResultItem,
 } from './learning-types';
@@ -38,8 +40,17 @@ export const learningApi = {
 
   lesson: (lessonId: string) => studentFetch<StudentLessonView>(`/me/lessons/${enc(lessonId)}`),
 
+  watch: (lessonId: string, seconds: number) =>
+    studentFetch<LessonWatchResult>(`/me/lessons/${enc(lessonId)}/watch`, {
+      method: 'POST',
+      body: { seconds },
+    }),
+
   markViewed: (lessonId: string) =>
     studentFetch<LessonViewedResult>(`/me/lessons/${enc(lessonId)}/viewed`, { method: 'POST' }),
+
+  moduleTest: (moduleId: string) =>
+    studentFetch<StudentModuleTestView>(`/me/modules/${enc(moduleId)}/test`),
 
   practice: (practiceId: string) =>
     studentFetch<StudentPracticeView>(`/me/practices/${enc(practiceId)}`),

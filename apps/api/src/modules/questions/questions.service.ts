@@ -7,16 +7,16 @@ import {
   questionInputSchema,
   QuestionType,
   type QuestionUpdateInput,
-  QUESTIONS_PER_PRACTICE,
+  MAX_QUESTIONS_PER_PRACTICE,
 } from '@onlinedars/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   assertSamePermutation,
   type ContentDeleteResult,
+  disableTestIfEmpty,
   listOf,
   nextPosition,
-  unpublishLessonIfPublished,
   withContentErrors,
 } from '../courses/content.utils';
 import { questionInclude, type QuestionRow, toAdminQuestion } from './question.mapper';
@@ -75,7 +75,7 @@ export class QuestionsService {
     return listOf(rows.map(toAdminQuestion));
   }
 
-  /** At most 6 questions per practice (409 PRACTICE_QUESTION_LIMIT; DB trigger as backstop). */
+  /** The admin decides how many; 409 PRACTICE_QUESTION_LIMIT only at a technical maximum. */
   async create(practiceId: string, input: QuestionInput): Promise<AdminQuestion> {
     await this.assertPractice(practiceId);
     return withContentErrors(() =>
@@ -85,7 +85,7 @@ export class QuestionsService {
           _count: { _all: true },
           _max: { position: true },
         });
-        if (agg._count._all >= QUESTIONS_PER_PRACTICE) {
+        if (agg._count._all >= MAX_QUESTIONS_PER_PRACTICE) {
           throw AppException.conflict(ErrorCode.PRACTICE_QUESTION_LIMIT);
         }
         const row = await tx.question.create({
@@ -156,18 +156,18 @@ export class QuestionsService {
     );
   }
 
-  /** Deleting a question of a published lesson unpublishes the lesson in the same transaction. */
+  /** Deleting the last question of a test that is on switches it off in the same transaction. */
   remove(id: string): Promise<ContentDeleteResult> {
     return withContentErrors(() =>
       this.prisma.$transaction(async (tx) => {
         const q = await tx.question.findUnique({
           where: { id },
-          select: { practice: { select: { lessonId: true } } },
+          select: { practice: { select: { lessonId: true, moduleId: true } } },
         });
         if (!q) throw AppException.notFound();
-        const lessonUnpublished = await unpublishLessonIfPublished(tx, q.practice.lessonId);
         await tx.question.delete({ where: { id } });
-        return { deleted: true as const, lessonUnpublished };
+        const testDisabled = await disableTestIfEmpty(tx, q.practice);
+        return { deleted: true as const, testDisabled };
       }),
     );
   }

@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   type AdminDirection,
   type AdminListQuery,
-  CourseStatus,
   type DirectionInput,
   type DirectionUpdateInput,
   type Paginated,
@@ -12,12 +11,13 @@ import {
 import type { Direction, Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CATALOG_COURSE } from '../courses/catalog-course';
 import { paged, withContentErrors } from '../courses/content.utils';
 
 type DirectionRow = Direction & { _count: { courses: number } };
 
 const publishedCourses = {
-  _count: { select: { courses: { where: { status: CourseStatus.PUBLISHED } } } },
+  _count: { select: { courses: { where: CATALOG_COURSE } } },
 } satisfies Prisma.DirectionInclude;
 const allCourses = { _count: { select: { courses: true } } } satisfies Prisma.DirectionInclude;
 

@@ -1,6 +1,7 @@
 // OnlineDars database schema.
 // Hierarchy: Course → Module → Lesson → Practice → Question (CLAUDE.md rule 1).
-// The 4 practices × 6 questions rule is enforced by DB triggers in migration 0001_init
+// Tests are optional. A test (of a lesson, or at the end of a module) that is switched on has
+// exactly 4 practices × 6 questions: DB triggers in migrations 0001_init and 0010_optional_tests
 // and by the content services. Course access is granted only by admins (no payments).
 // Enum values must match packages/shared/src/enums (checked by a unit test).
 
@@ -19,6 +20,20 @@ enum Role {
   ADMIN
   CONTENT_MANAGER
   STUDENT
+}
+
+/// Who can find a course that is PUBLISHED.
+enum CourseLanguage {
+  UZ
+  RU
+  EN
+}
+
+enum CourseVisibility {
+  /// In the catalog for everyone; students may request access.
+  PUBLIC
+  /// Only students an admin gave access to know it exists; nobody can request it.
+  PRIVATE
 }
 
 enum CourseStatus {
@@ -72,6 +87,28 @@ enum OtpPurpose {
   VERIFY_PHONE
 }
 
+enum SupportCategory {
+  BUG
+  PASSWORD_RESET
+  CONTENT
+  ACCESS
+  OTHER
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 enum NotificationType {
   ACCESS_GRANTED
   ACCESS_REJECTED
@@ -110,11 +147,15 @@ model User {
   examAttempts     ExamAttempt[]
   certificates     Certificate[]
   accessRequests   AccessRequest[]
-  decidedRequests  AccessRequest[]   @relation("AccessRequestDecidedBy")
-  auditLogs        AuditLog[]        @relation("AuditActor")
+  decidedRequests  AccessRequest[]     @relation("AccessRequestDecidedBy")
+  auditLogs        AuditLog[]          @relation("AuditActor")
   notifications    Notification[]
-  createdCourses   Course[]          @relation("CourseCreatedBy")
+  createdCourses   Course[]            @relation("CourseCreatedBy")
   settingsUpdated  Setting[]
+  supportTickets   SupportTicket[]     @relation("SupportTicketUser")
+  assignedTickets  SupportTicket[]     @relation("SupportTicketAssignee")
+  supportMessages  SupportMessage[]
+  supportUploads   SupportAttachment[]
 
   @@index([role])
   @@index([createdAt])
@@ -203,25 +244,28 @@ model Faq {
 }
 
 model Course {
-  id                    String       @id @default(cuid())
-  slug                  String       @unique
+  id                    String           @id @default(cuid())
+  slug                  String           @unique
   title                 String
-  shortDescription      String       @default("")
-  description           String       @default("")
-  goals                 String[]     @default([])
+  shortDescription      String           @default("")
+  description           String           @default("")
+  goals                 String[]         @default([])
   coverImageUrl         String?
   /// Promo video on the public course page (YouTube / Vimeo / direct link), watchable before enrolling.
   introVideoUrl         String?
-  level                 CourseLevel  @default(BEGINNER)
-  status                CourseStatus @default(DRAFT)
+  level                 CourseLevel      @default(BEGINNER)
+  status                CourseStatus     @default(DRAFT)
+  visibility            CourseVisibility @default(PUBLIC)
+  /// The language the course is taught in.
+  language              CourseLanguage   @default(UZ)
   /// Per-course admin setting: lessons/modules unlock one after another.
-  sequentialUnlock      Boolean      @default(true)
+  sequentialUnlock      Boolean          @default(true)
   directionId           String?
   certificateTemplateId String?
   createdById           String?
   publishedAt           DateTime?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   direction           Direction?           @relation(fields: [directionId], references: [id], onDelete: SetNull)
   certificateTemplate CertificateTemplate? @relation(fields: [certificateTemplateId], references: [id], onDelete: SetNull)
@@ -245,11 +289,15 @@ model Module {
   title       String
   description String?
   position    Int
+  /// The test at the end of the module is on: it must be finished to go on.
+  testEnabled Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  lessons Lesson[]
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  /// The test at the end of the module.
+  practices Practice[]
 
   @@index([courseId, position])
 }
@@ -265,8 +313,9 @@ model Lesson {
   isRequired      Boolean   @default(true)
   /// Free preview: visitors can open this lesson's materials before enrolling (no practices, no progress).
   isPreview       Boolean   @default(false)
-  /// Can only become true when the lesson has exactly 4 practices × 6 questions.
   isPublished     Boolean   @default(false)
+  /// The lesson's test is on: students see it and must finish it.
+  testEnabled     Boolean   @default(false)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -303,24 +352,48 @@ model LessonMaterial {
   @@index([lessonId, position])
 }
 
-/// Exactly 4 per lesson (max enforced by trigger `practice_limit_per_lesson`).
-model Practice {
-  id          String   @id @default(cuid())
-  lessonId    String
-  title       String
-  description String?
-  position    Int
-  isRequired  Boolean  @default(true)
-  /// Minimum percent to count as passed; 0 = any submission counts.
-  passScore   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+/// The sizes (360p, 480p, …) made from an uploaded lesson video. One row per stored file, so
+/// materials that share a file share its copies. Files: `renditions/<yyyy>/<mm>/<id>-<quality>.mp4`.
+model VideoAsset {
+  /// `LessonMaterial.videoKey`.
+  videoKey      String    @id
+  /// Quality of the uploaded file itself, e.g. 1080.
+  sourceQuality Int?
+  /// Copies that are ready to play.
+  qualities     Int[]     @default([])
+  /// Null while copies are still being made.
+  processedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
 
-  lesson    Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  questions Question[]
-  attempts  PracticeAttempt[]
+/// Part of a lesson's test or of a module's test (exactly one owner, CHECK constraint).
+/// Admins decide how many there are; one without questions is not shown to students.
+model Practice {
+  id                  String   @id @default(cuid())
+  lessonId            String?
+  moduleId            String?
+  title               String
+  description         String?
+  position            Int
+  isRequired          Boolean  @default(true)
+  /// Minimum percent to count as passed; 0 = any submission counts.
+  passScore           Int      @default(0)
+  /// Deprecated (2026-12-17, read by no code): the old per-student random draw. Migration 0016
+  /// turned every value into fixed `linkedQuestions`; dropped in a later contract step.
+  randomQuestionCount Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  lesson          Lesson?                @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  module          Module?                @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions       Question[]
+  attempts        PracticeAttempt[]
+  /// Module tests only: lesson-test questions put into this test by "auto-create test".
+  linkedQuestions PracticeQuestionLink[]
 
   @@index([lessonId, position])
+  @@index([moduleId, position])
 }
 
 /// Exactly 6 per practice (max enforced by trigger `question_limit_per_practice`).
@@ -339,11 +412,29 @@ model Question {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  practice Practice         @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  practice Practice               @relation(fields: [practiceId], references: [id], onDelete: Cascade)
   options  QuestionOption[]
   answers  PracticeAnswer[]
+  linkedIn PracticeQuestionLink[]
 
   @@index([practiceId, position])
+}
+
+/// A lesson-test question used in a module test (CLAUDE.md rule 2, "auto-create test"): picked at
+/// random once by the admin, then the same for every student. Not a copy: the question stays in
+/// its lesson, so an edit there shows here too; deleting it removes the link.
+model PracticeQuestionLink {
+  practiceId String
+  questionId String
+  /// Order after the practice's own questions.
+  position   Int
+  createdAt  DateTime @default(now())
+
+  practice Practice @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([practiceId, questionId])
+  @@index([questionId])
 }
 
 /// Options belong to either a practice Question or an ExamQuestion (exactly one, CHECK constraint).
@@ -395,6 +486,11 @@ model LessonProgress {
   lessonId         String
   materialViewedAt DateTime?
   completedAt      DateTime?
+  /// Time the lesson page was open, credited by the server; restarts when it must be rewatched.
+  watchedSeconds   Int       @default(0)
+  lastWatchAt      DateTime?
+  /// Set when the tries of a test ran out: the lesson must be watched again first.
+  rewatchFrom      DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -416,6 +512,8 @@ model PracticeAttempt {
   passed       Boolean   @default(false)
   startedAt    DateTime  @default(now())
   submittedAt  DateTime?
+  /// No longer counts as one of the 3 tries (used up before a rewatch).
+  triesReset   Boolean   @default(false)
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   practice Practice         @relation(fields: [practiceId], references: [id], onDelete: Cascade)
@@ -444,19 +542,25 @@ model PracticeAnswer {
 
 /// One final exam per course; settings are admin-configured.
 model Exam {
-  id               String   @id @default(cuid())
-  courseId         String   @unique
-  title            String
+  id                     String   @id @default(cuid())
+  courseId               String   @unique
+  title                  String
   /// Questions drawn per attempt from the exam's question pool.
-  questionCount    Int
-  timeLimitMinutes Int
+  questionCount          Int
+  timeLimitMinutes       Int
   /// Percent (1–100) needed to pass.
-  passScore        Int
-  maxAttempts      Int?
-  shuffleQuestions Boolean  @default(true)
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  passScore              Int
+  maxAttempts            Int?
+  /// The pool also holds the lesson-test questions of the course's published lessons, used
+  /// where they are (not copied): an edit to a lesson question shows in the exam too.
+  includeLessonQuestions Boolean  @default(false)
+  /// Pick `questionCount` questions at random from the pool; off: the first ones by position.
+  randomPick             Boolean  @default(true)
+  /// Shuffle the order of the picked questions and of their answer options; off: position order.
+  shuffleQuestions       Boolean  @default(true)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
   questions ExamQuestion[]
@@ -514,8 +618,10 @@ model ExamAttempt {
 model CertificateTemplate {
   id                 String   @id @default(cuid())
   name               String
-  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
+  /// HTML with placeholders {{fullName}}, {{courseTitle}}, {{issueDate}}, {{startDate}}, {{hours}}, {{certificateId}}, {{serialNumber}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
   html               String
+  /// Positions of the fields on an uploaded PDF (CertificateLayout in packages/shared); `html` is built from it. Null: hand-written HTML.
+  layout             Json?
   backgroundImageUrl String?
   isDefault          Boolean  @default(false)
   createdAt          DateTime @default(now())
@@ -529,6 +635,8 @@ model CertificateTemplate {
 model Certificate {
   id             String    @id @default(cuid())
   publicId       String    @unique
+  /// 1, 2, 3 … over all certificates, printed as № 00001. The database counts; a number is never used twice.
+  serialNumber   Int       @unique @default(autoincrement())
   userId         String
   courseId       String
   examAttemptId  String?   @unique
@@ -624,4 +732,87 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+/// "Report a problem": a student's bug report, content mistake, access or account question, or a
+/// signed-out password-reset request from the sign-in page (then `userId` is null and
+/// `requesterLogin` holds what they typed; it is never linked to an account automatically).
+model SupportTicket {
+  id              String          @id @default(cuid())
+  /// Short number shown to people (#12).
+  number          Int             @unique @default(autoincrement())
+  userId          String?
+  category        SupportCategory
+  status          SupportStatus   @default(OPEN)
+  priority        SupportPriority @default(NORMAL)
+  subject         String
+  description     String?
+  /// BUG only: what the student did, expected and saw instead.
+  steps           String?
+  expected        String?
+  actual          String?
+  requesterLogin  String?
+  /// Phone or Telegram to reach the person (needed when they can't sign in).
+  contact         String?
+  /// Captured by the browser: page URL, user agent, screen, app version, course / lesson id.
+  context         Json?
+  /// What the API saw; also used to rate-limit signed-out requests.
+  ip              String?
+  userAgent       String?
+  assigneeId      String?
+  lastMessageAt   DateTime        @default(now())
+  /// The last message came from staff (the student has an answer to read).
+  awaitingStudent Boolean         @default(false)
+  messageCount    Int             @default(0)
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user        User?               @relation("SupportTicketUser", fields: [userId], references: [id], onDelete: SetNull)
+  assignee    User?               @relation("SupportTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages    SupportMessage[]
+  attachments SupportAttachment[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId, createdAt])
+  @@index([requesterLogin, createdAt])
+  @@index([ip, createdAt])
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String?
+  fromStaff Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author      User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+/// A screenshot. Uploaded first (no ticket yet), then linked to a ticket or a reply by its
+/// uploader. Private storage key `support/…`: only the ticket's student and admins can read it.
+model SupportAttachment {
+  id           String   @id @default(cuid())
+  ticketId     String?
+  messageId    String?
+  uploadedById String?
+  key          String   @unique
+  mimeType     String
+  sizeBytes    Int
+  originalName String
+  createdAt    DateTime @default(now())
+
+  ticket     SupportTicket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message    SupportMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([ticketId])
+  @@index([messageId])
+  @@index([uploadedById, createdAt])
 }

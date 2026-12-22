@@ -6,8 +6,14 @@
  * Admin responses DO contain correct answers (isCorrect, matchText, blank answers).
  */
 import { z } from 'zod';
-import { PRACTICES_PER_LESSON, QUESTIONS_PER_PRACTICE } from '../constants';
-import { CourseLevel, CourseStatus, type LessonMaterialType, type QuestionType } from '../enums';
+import {
+  CourseLanguage,
+  CourseLevel,
+  CourseStatus,
+  CourseVisibility,
+  type LessonMaterialType,
+  type QuestionType,
+} from '../enums';
 import { idSchema, paginationQuerySchema } from './common';
 import {
   courseInputSchema,
@@ -42,6 +48,8 @@ export function toPatchSchema<S extends z.ZodRawShape>(shape: S): z.ZodObject<Pa
 export const adminCourseListQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(100).optional(),
   status: z.enum(CourseStatus).optional(),
+  visibility: z.enum(CourseVisibility).optional(),
+  language: z.enum(CourseLanguage).optional(),
   directionId: idSchema.optional(),
   level: z.enum(CourseLevel).optional(),
 });
@@ -85,32 +93,34 @@ export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
 export const faqUpdateSchema = toPatchSchema(faqInputSchema.shape);
 export type FaqUpdateInput = z.infer<typeof faqUpdateSchema>;
 
-// ---------- 4×6 completeness ----------
+// ---------- test counters ----------
 export const practiceCompletenessSchema = z.object({
   practiceId: z.string(),
   title: z.string(),
   position: z.number().int(),
+  /** Own questions. */
   questions: z.number().int(),
-  required: z.number().int(),
-  ready: z.boolean(),
+  /** Module tests: lesson-test questions put into this practice (of published lessons). */
+  linkedQuestions: z.number().int(),
 });
 export type PracticeCompleteness = z.infer<typeof practiceCompletenessSchema>;
 
 /**
- * GET /admin/lessons/:id/completeness — drives the "Practices 3/4", "Questions 5/6" counters.
- * `ready` = exactly 4 practices with exactly 6 questions each (the lesson may be published).
+ * GET /admin/lessons/:id/completeness and /admin/modules/:id/completeness — the size of
+ * the test. `ready` = it has at least one question (the test may be switched on). Exactly one of `lessonId` / `moduleId` is set.
  */
-export const lessonCompletenessResponseSchema = z.object({
-  lessonId: z.string(),
-  isPublished: z.boolean(),
+export const testCompletenessResponseSchema = z.object({
+  lessonId: z.string().nullable(),
+  moduleId: z.string().nullable(),
+  /** The test is on: students see it and must finish it. */
+  testEnabled: z.boolean(),
   practices: z.number().int(),
-  required: z.literal(PRACTICES_PER_LESSON),
-  questionsRequired: z.literal(QUESTIONS_PER_PRACTICE),
   questionsPerPractice: z.array(practiceCompletenessSchema),
+  /** Own questions plus linked lesson-test questions. */
   totalQuestions: z.number().int(),
   ready: z.boolean(),
 });
-export type LessonCompletenessResponse = z.infer<typeof lessonCompletenessResponseSchema>;
+export type TestCompletenessResponse = z.infer<typeof testCompletenessResponseSchema>;
 
 // ---------- admin response shapes ----------
 export interface AdminDirection {
@@ -155,7 +165,9 @@ export interface AdminCourseListItem {
   slug: string;
   title: string;
   status: CourseStatus;
+  visibility: CourseVisibility;
   level: CourseLevel;
+  language: CourseLanguage;
   sequentialUnlock: boolean;
   coverImageUrl: string | null;
   direction: { id: string; slug: string; name: string } | null;
@@ -181,8 +193,14 @@ export interface AdminLessonSummary {
   publishedAt: string | null;
   practiceCount: number;
   questionCount: number;
-  /** 4×6 complete */
+  /** Kinds of the lesson's materials in order (one entry per material). */
+  materialTypes: LessonMaterialType[];
+  /** Students with saved progress in the lesson; deleting the lesson deletes it. */
+  progressCount: number;
+  /** The test has a question, so it can be switched on. */
   ready: boolean;
+  /** The test is on. Tests are optional; publishing the lesson doesn't need one. */
+  testEnabled: boolean;
 }
 
 export interface AdminModule {
@@ -192,6 +210,11 @@ export interface AdminModule {
   description: string | null;
   position: number;
   lessons: AdminLessonSummary[];
+  /** The test at the end of the module (same counters as a lesson's test). */
+  practiceCount: number;
+  questionCount: number;
+  ready: boolean;
+  testEnabled: boolean;
 }
 
 export interface AdminCourseDetail extends AdminCourseListItem {
@@ -219,6 +242,8 @@ export interface AdminLessonMaterial {
   /** Uploaded private video (`videos/...`); `videoStreamUrl` plays it for staff. */
   videoKey: string | null;
   videoStreamUrl: string | null;
+  /** Opens an uploaded file inside the platform; null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 
@@ -247,23 +272,52 @@ export interface AdminQuestion {
 
 export interface AdminPractice {
   id: string;
-  lessonId: string;
+  /** Exactly one of the two: part of a lesson's test or of a module's test. */
+  lessonId: string | null;
+  moduleId: string | null;
   title: string;
   description: string | null;
   position: number;
   isRequired: boolean;
   passScore: number;
+  /** Own questions. */
   questionCount: number;
-  questionsRequired: number;
+  /** Module tests: lesson-test questions put into it by "auto-create test"; 0 on lessons. */
+  linkedQuestionCount: number;
+  /**
+   * Module tests: lesson-test questions of the module's published lessons that are not in this
+   * practice yet, i.e. what "auto-create test" can still pick from; null on lessons.
+   */
+  poolAvailable: number | null;
 }
 
 export interface AdminPracticeDetail extends AdminPractice {
   questions: AdminQuestion[];
 }
 
+/** A lesson-test question used in a module test (linked, not copied). */
+export interface AdminLinkedQuestion {
+  questionId: string;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  points: number;
+  lessonId: string;
+  lessonTitle: string;
+  /** The lesson practice that owns the question: edit it there. */
+  lessonPracticeId: string;
+}
+
+/** POST /admin/practices/:id/auto-questions */
+export interface AutoQuestionsResult {
+  /** How many were added: fewer than asked when the pool or the practice limit runs out. */
+  added: number;
+  practice: AdminPractice;
+}
+
 export interface AdminLessonDetail extends AdminLessonSummary {
   courseId: string;
   materials: AdminLessonMaterial[];
   practices: AdminPractice[];
-  completeness: LessonCompletenessResponse;
+  completeness: TestCompletenessResponse;
 }

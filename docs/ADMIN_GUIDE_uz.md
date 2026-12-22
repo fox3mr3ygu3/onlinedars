@@ -62,17 +62,29 @@ Kurs quyidagi tartibda quriladi:
 Kurs → Modul → Dars → Amaliyot → Savol
 ```
 
-**Har bir darsda aynan 4 ta amaliyot, har bir amaliyotda aynan 6 ta savol bo'lishi shart
-(bir darsda jami 24 ta savol).** Bu to'liq bo'lmaguncha dars ham, kurs ham nashr qilinmaydi.
-Panelda hisoblagichlar ko'rinib turadi: `Amaliyotlar 3/4`, `Savollar 5/6`, `Darsdagi savollar: 20/24`.
+**Test ixtiyoriy.** Uni darsdan keyin, modul oxirida, ikkalasida ham qo'yish yoki umuman qo'ymaslik
+mumkin. Test qo'yilsa, talaba davom etish uchun uni tugatishi kerak.
+
+**Testdagi amaliyotlar va savollar sonini o'zingiz belgilaysiz.** Kamida bitta savol bo'lsa, testni
+yoqish mumkin. Dars testsiz ham nashr qilinaveradi.
+
+**Testda 3 ta urinish bor.** Talaba 3 marta o'ta olmasa, darsni (modul testida modulning majburiy
+darslarini) qayta ko'radi va yana 3 ta urinish oladi.
+
+**Darsni ko'rishning eng kam vaqti bor:** dars davomiyligining 75 foizi (30 daqiqalik dars uchun
+23 daqiqa). Shu vaqt o'tmaguncha dars ko'rilgan hisoblanmaydi va testi ochilmaydi. Vaqt dars sahifasi
+ochiq turganda hisoblanadi. Davomiyligi kiritilmagan darsda eng kam vaqt yo'q.
+
+**Kursni nashr qilish uchun bitta nashr qilingan dars yetarli.** Qoralama darslar talabalarga
+ko'rinmaydi; ularni keyin istalgan vaqtda nashr qilasiz.
 
 Tavsiya etilgan ish tartibi:
 
 1. Kerak bo'lsa avval **Yo'nalish** va **O'qituvchi** qo'shing (5-bo'lim).
 2. Kurs yarating (6-bo'lim).
 3. Modullar va darslarni qo'shing (7-bo'lim).
-4. Har bir darsga material, 4 ta amaliyot va 24 ta savol kiriting (8–9-bo'limlar).
-5. Darslarni nashr qiling.
+4. Darslarga material, kerak bo'lsa dars yoki modulga test qo'shing (8–9-bo'limlar).
+5. Tayyor darslarda **Nashr qilingan** belgisini qo'ying.
 6. Yakuniy imtihonni sozlang (10-bo'lim).
 7. Kursni nashr qiling.
 8. Talabalarga kursga kirish bering (12–13-bo'limlar).
@@ -123,10 +135,17 @@ Kurs sahifasida uchta yorliq bor: **Asosiy**, **Dastur (modullar va darslar)**, 
 2. Sahifa pastidagi maydonga modul nomini yozib **Enter** bosing. Maydon bo'shaydi — keyingi modulni yozavering. Tavsif qo'shish uchun modul yonidagi qalamcha belgisini bosing.
 3. Modul ichiga dars qo'shishning ikki yo'li bor:
    - **Nom yozish:** dars nomini yozib **Enter** bosing;
-   - **Video tashlash:** bir yoki bir nechta MP4/WebM faylni modul ustiga tashlang yoki **Videolarni yuklash** tugmasini bosing. Har bir video alohida dars bo'ladi, dars nomi fayl nomidan olinadi. Yuklash tugaguncha brauzer oynasini yopmang.
-   - Har bir yangi dars 4 ta bo'sh amaliyot bilan yaratiladi. Nomini qalamcha belgisi bilan o'zgartiring. Majburiy dars, bepul ko'rish va davomiylik dars sahifasida sozlanadi.
-4. Tartibni o'zgartirish uchun modul va darslarni sichqoncha bilan suring yoki ↑ / ↓ tugmalarini bosing. Darsni boshqa modulga surib o'tkazish ham mumkin (telefonda — **Ko'chirish…** ro'yxati). Video va amaliyotlar dars bilan birga ko'chadi.
-5. **Darsni ochish** — dars tahrirlash sahifasiga o'tadi.
+   - **Fayl tashlash:** bir yoki bir nechta faylni modul ustiga tashlang yoki **Fayllarni yuklash** tugmasini bosing. Video (MP4/WebM, 2 GB gacha), PDF, PowerPoint, Word, Excel, ZIP, TXT, CSV (50 MB gacha) va rasmlar (5 MB gacha) mos keladi. Har bir fayl alohida dars bo'ladi, dars nomi fayl nomidan olinadi. Yuklash tugaguncha brauzer oynasini yopmang.
+   - Yangi dars qoralama bo'lib qo'shiladi. Nomini qalamcha belgisi bilan o'zgartiring. Majburiy dars, bepul ko'rish va davomiylik dars sahifasida sozlanadi.
+4. Tartibni o'zgartirish uchun modul va darslarni sichqoncha bilan suring yoki ↑ / ↓ tugmalarini bosing. Darsni boshqa modulga surib o'tkazish ham mumkin (telefonda — **Ko'chirish…** ro'yxati). Materiallar va amaliyotlar dars bilan birga ko'chadi.
+5. **Nashr qilish:** dars qatoridagi **Nashr qilingan** belgisini qo'ying — dars sahifasiga kirish shart emas. Modul qatoridagi shu belgi (`Nashr qilingan: 2/5`) moduldagi barcha darslarni birdan nashr qiladi yoki nashrdan oladi.
+6. **Test:** dars qatoridagi yoki modul oxiridagi **Test qo'shish** tugmasi test sahifasini ochadi (8-bo'lim). Test to'liq bo'lgach, uni shu qatordagi **Test** belgisi bilan yoqasiz yoki o'chirasiz.
+7. Dars nomini bossangiz, dars tahrirlash sahifasi ochiladi.
+
+**Nashr qilingan kursga dars qo'shish** ham mumkin: yangi dars qoralama bo'lib turadi va **Nashr
+qilingan** belgisi qo'yilishi bilan kursdagi talabalarga ko'rinadi. Talaba avval ko'rgan yoki
+tugatgan darslar qayta yopilmaydi, olingan sertifikatlar o'z kuchida qoladi. Hali imtihon
+topshirmagan talaba esa yangi majburiy darsni ham tugatishi kerak.
 
 > Modul o'chirilsa, undagi barcha darslar ham o'chadi.
 
@@ -151,19 +170,33 @@ WebM, 2 GB gacha; yuklanish foizi ko'rinib turadi. Yuklangach **Saqlash** bosing
   ko'rayotganini tekshiradi.
 - Talabaning kirishi bekor qilinsa yoki hisobi bloklansa, video 15 soniya ichida to'xtaydi.
 - **Bepul ko'rish** belgilangan darsning videosi hamma uchun ochiq.
+- **Sifat va tezlik.** Talaba video sifatini (360p, 480p, 720p, 1080p) va tezligini (0.5× dan 2×
+  gacha) o'zi tanlaydi. Yuklangan fayl sifatidan yuqori sifat bo'lmaydi. Kichik sifatlar yuklashdan
+  keyin fonda tayyorlanadi; uzun videoda bu ancha vaqt oladi, ungacha video asl sifatda ko'rinadi.
+  Ilgari yuklangan videolar uchun ular video birinchi marta ochilganda tayyorlana boshlaydi.
+- Video tezroq ko'rilsa, darsning eng kam vaqti ham tezroq to'ladi: 2× tezlikda 23 daqiqa o'rniga 11,5
+  daqiqa yetadi. YouTube va Vimeo videolarida tezlik hisobga olinmaydi.
+- YouTube va Vimeo videolarida shu saytlarning o'z sozlamalari ishlaydi.
 - Ekrandan yozib olishni hech bir tizim to'liq to'xtata olmaydi.
 
 ---
 
-## 8. Amaliyotlar
+## 8. Testlar (amaliyotlar)
 
-1. Dars sahifasida **Amaliyotlar** havolasini bosing.
-2. **Amaliyot qo'shish**: Amaliyot nomi, Tavsif, **Majburiy amaliyot**, **O'tish bali (%)**.
-   - O'tish bali `0` bo'lsa, har qanday topshirish hisoblanadi.
-3. 4 ta amaliyot bo'lgach, yangi qo'shib bo'lmaydi ("chegaraga yetildi").
-4. Har bir amaliyotda **Savollarni tahrirlash** orqali 6 ta savol kiriting.
+1. **Dastur** yorlig'ida dars yoki modul yonidagi **Test qo'shish**ni, ochilgan sahifada **Test yaratish**ni bosing — bitta bo'sh amaliyot paydo bo'ladi (o'tish bali 70%).
+2. Har bir amaliyotni sozlang: Amaliyot nomi, Tavsif, **Majburiy amaliyot**, **O'tish bali (%)**.
+   - O'tish bali `0` bo'lsa, har qanday topshirish hisoblanadi va urinishlar cheklanmaydi.
+3. **Savollarni tahrirlash** orqali kerakli sonda savol kiriting.
+4. Savollarni bo'lib bermoqchi bo'lsangiz, **Amaliyot qo'shish** bilan yana amaliyot qo'shing. Savolsiz amaliyot talabalarga ko'rinmaydi.
 
-Sahifa pastida holat ko'rinadi: **Dars to'liq: nashr qilish mumkin** yoki **Dars hali to'liq emas**.
+5. Kamida bitta savol bo'lgach, **Talabalar uchun yoqilgan** belgisini qo'ying.
+
+- **Dars testi:** talaba darsni yakunlash uchun materialni ko'rib, testdan o'tadi. Test bo'lmasa, dars material ko'rilishi bilan tugaydi.
+- **Modul yakunidagi test:** moduldagi majburiy darslardan keyin ochiladi. Darslar ketma-ket ochiladigan kursda keyingi modul shu testdan keyin ochiladi.
+- Testni o'chirib qo'ysangiz, savollar saqlanib qoladi, lekin talabalarga ko'rinmaydi.
+- **3 ta urinish** har bir majburiy amaliyot uchun alohida hisoblanadi. O'tilgan amaliyot o'tilgan bo'lib qoladi.
+- To'g'ri javoblar va izohlar talabaga testdan o'tganda yoki urinishlar tugaganda ko'rinadi.
+- Yoqilgan testda birorta ham savol qolmasa, u avtomatik o'chadi.
 
 ---
 
@@ -190,8 +223,8 @@ Misol (Bo'sh joyni to'ldirish): `O'zbekiston poytaxti — {{0}}.` → `{{0}}` uc
 
 ### Darsni nashr qilish
 
-24 ta savol to'liq bo'lgach, dars sahifasida **Darsni nashr qilish** tugmasini bosing.
-Darsni yashirish uchun — **Nashrdan olish**.
+**Dastur** yorlig'ida dars yonidagi **Nashr qilingan** belgisini qo'ying (yoki dars sahifasida shu
+belgidan foydalaning). Darsni yashirish uchun belgini olib tashlang. Test shart emas.
 
 ---
 
@@ -214,16 +247,56 @@ Darsni yashirish uchun — **Nashrdan olish**.
 5. **Savollarni aralashtirish** yoqilgan bo'lsa, har bir urinishda bazadan tasodifiy savollar
    tasodifiy tartibda tanlanadi. O'chirilgan bo'lsa, bazadagi birinchi savollar shu tartibda beriladi.
 
-Imtihon talabaga barcha **majburiy** darslar tugagandan keyin ochiladi. Baholash avtomatik.
+Imtihon talabaga barcha **majburiy** darslar va modul testlari tugagandan keyin ochiladi. Baholash avtomatik.
 Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 
 ---
 
 ## 11. Sertifikat shablonlari
 
-1. **Sertifikat shablonlari** → **Yangi shablon**.
-2. **Shablon nomi**, **HTML shablon**, **Fon rasmi**, kerak bo'lsa **Standart shablon**.
-3. HTML ichida quyidagi o'zgaruvchilardan foydalaning (ustiga bosib nusxa olish mumkin):
+1. **Sertifikat shablonlari** → **Yangi shablon** → **Shablon nomi**ni yozing.
+2. **PDF asosida** turida **PDF yuklash**ni bosing va tayyor sertifikatni tanlang. Namuna matnlari
+   («Ism Familiya», «Kurs nomi», «01.01.2026») o'z joyida **turaversin**: platforma ularni topadi.
+   PDF 20 MB gacha bo'lsin; faqat birinchi sahifasi olinadi.
+3. Platforma mos matnni topsa, maydon yonida «Topildi: …» deb taklif qiladi. To'g'ri bo'lsa, **Ha, shu
+   yerga**ni bosing. Siz tasdiqlamaguningizcha hech narsa almashtirilmaydi.
+4. Taklif bo'lmasa yoki noto'g'ri bo'lsa: **Sertifikatdan tanlash** → sertifikatdagi matnni bosing.
+   Namuna matni yo'qoladi va o'rniga maydon o'sha o'lcham, rang va tekislanish bilan, eng yaqin
+   shriftda chiqadi.
+   - Matnning bir qismi kerak bo'lsa yoki matn bo'laklarga bo'lingan bo'lsa — **Alohida so'zlar**.
+   - Matn yo'q joyga, masalan QR kodga — **Joyni belgilash**: joyni sichqoncha yoki barmoq bilan chizing.
+5. Kerak bo'lmagan maydonni belgisini olib o'chiring: eski matn joyiga qaytadi. Talaba ismi, sertifikat
+   raqami va QR kod majburiy, ularni o'chirib bo'lmaydi.
+6. **O'z matningizni qo'shish** — barcha sertifikatlarda bir xil chiqadigan matn, masalan direktor ismi
+   yoki shahar. Bir nechta qo'shish mumkin.
+7. **Ko'rinishi** bo'limida o'lcham, shrift, rang, tekislanish va qalinlik o'zgartiriladi. Maydonni
+   surish yoki burchagidan tortib kattalashtirish mumkin. Klaviaturada strelkalar suradi, Alt + strelka
+   o'lchamini o'zgartiradi.
+8. **Uzun matn bilan tekshirish**ni belgilang: juda uzun ism va kurs nomi qanday sig'ishi ko'rinadi.
+   Matn avval ikkinchi qatorga o'tadi, keyin kichrayadi, lekin maydonidan chiqmaydi. Juda kichrayib
+   ketsa, ogohlantirish chiqadi — maydonni kattalashtiring.
+9. **Qaysi kurslar uchun** ro'yxatida shu sertifikatni beradigan kurslarni belgilang. Belgilanmagan
+   kurslar **Standart shablon**dan foydalanadi. Kursning o'zida (6-bo'lim) ham shablon tanlash mumkin.
+10. **Saqlash**ni bosing. Majburiy maydon joylashmagan bo'lsa, shablon saqlanmaydi va qaysi biri
+    qolgani ko'rsatiladi. Berib bo'lingan sertifikatlar o'zgarmaydi.
+
+**Namuna** maydoniga yozilgan ism yoki kurs faqat shu sahifada ko'rinadi, haqiqiy sertifikatga chiqmaydi.
+
+**Matnni bosib bo'lmasa**, fayl skaner qilingan yoki matni shaklga (rasmga) aylantirilgan. Maydonlar
+joyini o'zingiz belgilang. Bunda eski namuna matni rasmda qoladi, shuning uchun ism, kurs va raqam joyi
+bo'sh faylni yuklang yoki dizaynerdan matni saqlangan PDF so'rang. JPG va PNG ham shunday ishlaydi.
+
+**Shriftlar.** «Great Vibes», «Marck Script» va «Playfair Display» shriftlarida қ, ғ, ҳ harflari yo'q.
+Ismlar o'zbek kirillida yozilsa, boshqa shrift tanlang.
+
+**Sertifikat raqami va QR kodni platforma o'zi qo'yadi.** Ular har bir sertifikatda boshqacha va hech
+qachon takrorlanmaydi. QR kod shu sertifikatni tekshirish sahifasini ochadi. Shablonda ularning faqat
+joyi va ko'rinishi tanlanadi; ko'rinib turgani — namuna.
+
+### HTML shablon (mutaxassislar uchun)
+
+**HTML (mutaxassislar uchun)** turida **HTML shablon** va **Fon rasmi** kiritiladi. HTML ichida quyidagi
+o'zgaruvchilardan foydalaning (ustiga bosib nusxa olish mumkin):
 
 | O'zgaruvchi              | Ma'nosi                              |
 | ------------------------ | ------------------------------------ |
@@ -234,9 +307,8 @@ Imtihondan o'tgan talabaga **PDF sertifikat avtomatik beriladi**.
 | `{{verifyUrl}}`          | Tekshirish havolasi (`/verify/{ID}`) |
 | `{{backgroundImageUrl}}` | Fon rasmi manzili                    |
 
-4. O'ngdagi **Jonli ko'rinish**da natijani darhol ko'rasiz. Majburiy o'zgaruvchi tushib qolsa,
-   ogohlantirish chiqadi.
-5. Shablonni kursga 6-bo'limdagi **Sertifikat shabloni** maydoni orqali biriktiring.
+O'ngdagi **Jonli ko'rinish**da natijani darhol ko'rasiz. Majburiy o'zgaruvchi tushib qolsa,
+ogohlantirish chiqadi.
 
 Har qanday odam sertifikat haqiqiyligini saytdagi `/verify/{sertifikat ID}` sahifasida tekshira oladi.
 
@@ -253,7 +325,7 @@ Kurs sahifasidagi **Kurs holati** blokida:
 | **Arxivlash**            | Kurs arxivga o'tadi                                        |
 | **Qoralamaga qaytarish** | Kurs yana tahrirlash holatiga qaytadi                      |
 
-Nashr qilish uchun barcha darslar 4 ta amaliyot × 6 ta savol bilan to'liq bo'lishi kerak.
+Nashr qilish uchun kamida bitta dars nashr qilingan bo'lishi kerak.
 
 ---
 
@@ -268,6 +340,29 @@ Talaba kurs sahifasida kursga kirish so'raydi. So'rovlar **Kirish so'rovlari** b
    Masalan: "Guruh to'lgan, keyingi oqimda qayta so'rang".
 
 Har bir qaror haqida talabaga bildirishnoma boradi va qaror **Audit jurnali**ga yoziladi.
+
+---
+
+### Murojaatlar (faqat Administrator)
+
+Talabalar kabinetning yuqori panelidagi **Muammo haqida xabar berish** tugmasi orqali xato, dars
+yoki savoldagi kamchilik, kursga kirish yoki parol bo'yicha murojaat yuboradi. Kirish sahifasidagi
+**Kira olmayapsizmi? Administratorga yozing** havolasi orqali tizimga kira olmagan odam ham login va
+telefon / Telegram yozib parol so'rashi mumkin. Yangi murojaatlar soni menyudagi **Murojaatlar**
+yonida ko'rinadi.
+
+1. Ro'yxat odatda faol murojaatlarni (**Yangi** va **Ko'rib chiqilmoqda**) ko'rsatadi; holat, tur,
+   muhimlik, mas'ul yoki qidiruv (№, mavzu, talaba, login) bo'yicha filtrlang.
+2. Murojaatni oching: talaba yozgan bosqichlar, kutilgan va aslida bo'lgan natija, ekran rasmlari,
+   **Texnik ma'lumot** (sahifa, brauzer, ekran, kurs / dars) ko'rinadi.
+3. **Javob yozish** — talabaga bildirishnoma boradi, yangi murojaat **Ko'rib chiqilmoqda**ga o'tadi
+   va sizga biriktiriladi.
+4. O'ng tomonda holat (**Hal qilindi**, **Yopilgan**), muhimlik va mas'ulni o'zgartiring. Holat
+   o'zgarishi **Audit jurnali**ga yoziladi. **Hal qilindi** murojaatga talaba javob yozsa, u qayta
+   ochiladi; **Yopilgan**ga javob yozib bo'lmaydi.
+5. Parol so'rovida shu loginga mos hisob ko'rsatiladi: **Yangi parol berish** tugmasini bosing va
+   yangi parolni ko'rsatilgan aloqa orqali yuboring. Mos hisob bo'lmasa, loginni odam bilan
+   aniqlang.
 
 ---
 
@@ -335,11 +430,12 @@ berish, bekor qilish, so'rovni tasdiqlash va rad etish shu yerda ko'rinadi.
 
 ## 18. Tez-tez uchraydigan holatlar
 
-| Muammo                                               | Sabab va yechim                                                                         |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Nashr qilish** tugmasi ishlamaydi                  | Qaysidir darsda 4 ta amaliyot yoki 6 ta savol yetishmaydi. Hisoblagichlarni tekshiring. |
-| **Amaliyot qo'shish** / **Savol qo'shish** bo'lmaydi | Chegara to'lgan (4 ta / 6 ta). Ortiqchasini o'chirib, keyin qo'shing.                   |
-| Talaba kursni ko'rmayapti                            | Kurs nashr qilinmagan yoki talabaga kirish berilmagan.                                  |
-| Talabada imtihon ochilmayapti                        | Barcha majburiy darslar tugallanmagan, yoki imtihon **faol** emas.                      |
-| Imtihonda ogohlantirish chiqyapti                    | Bazadagi savollar urinishdagi savollar sonidan kam — savol qo'shing.                    |
-| Kontent menejer "Talabalar" bo'limini ko'rmayapti    | Bu to'g'ri: bu bo'lim faqat Administrator uchun.                                        |
+| Muammo                                            | Sabab va yechim                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Nashr qilish** tugmasi ishlamaydi               | Kursda nashr qilingan dars yo'q. Kamida bitta darsni nashr qiling.                         |
+| Testni yoqib bo'lmaydi                            | Testda savol yo'q. Kamida bitta savol qo'shing.                                            |
+| Talabada test yopiq                               | Dars hali yetarlicha ko'rilmagan yoki 3 ta urinish tugagan: darsni (qayta) ko'rishi kerak. |
+| Talaba kursni ko'rmayapti                         | Kurs nashr qilinmagan yoki talabaga kirish berilmagan.                                     |
+| Talabada imtihon ochilmayapti                     | Barcha majburiy darslar tugallanmagan, yoki imtihon **faol** emas.                         |
+| Imtihonda ogohlantirish chiqyapti                 | Bazadagi savollar urinishdagi savollar sonidan kam — savol qo'shing.                       |
+| Kontent menejer "Talabalar" bo'limini ko'rmayapti | Bu to'g'ri: bu bo'lim faqat Administrator uchun.                                           |

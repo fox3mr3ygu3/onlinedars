@@ -7,10 +7,10 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { isStaff, useSession } from '@/lib/auth';
-import { AccountBar } from './account-bar';
-import { LanguageSwitcher } from './language-switcher';
+import { AccountBar, AccountRows } from './account-bar';
+import { LanguageRow, LanguageSwitcher } from './language-switcher';
 import { cn } from '@/lib/utils';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 const NAV = [
   { href: '/courses', key: 'courses' },
@@ -37,13 +37,9 @@ export function PublicHeader() {
     (isStaff(user.role)
       ? { href: '/admin', label: t('admin') }
       : { href: '/cabinet', label: t('cabinet') });
+  const profileHref = user && isStaff(user.role) ? '/admin/profile' : '/cabinet/profile';
   const accountLinks = user ? (
-    <AccountBar
-      compact
-      user={user}
-      profileHref={isStaff(user.role) ? '/admin/profile' : '/cabinet/profile'}
-      panel={panel ?? undefined}
-    />
+    <AccountBar user={user} profileHref={profileHref} panel={panel ?? undefined} />
   ) : (
     <>
       <Button asChild size="sm">
@@ -52,6 +48,7 @@ export function PublicHeader() {
     </>
   );
 
+  // The account controls need the room, so signed-in users get the nav in the menu until xl.
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
       <a
@@ -60,17 +57,19 @@ export function PublicHeader() {
       >
         {t('skipToContent')}
       </a>
-      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center gap-2 px-4 md:gap-6">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center gap-4 px-4 xl:gap-6">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-xl font-extrabold tracking-tight"
+          data-testid="header-brand"
+          className="text-primary focus-visible:ring-ring min-w-0 shrink-0 rounded-xl outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 max-lg:shrink"
         >
-          <BrandLogo size={36} />
-          {/* Tablet widths: the nav needs the room, so only the emblem shows there. */}
-          <span className="max-[25rem]:sr-only md:max-xl:sr-only">{t('brand')}</span>
+          <Brand nameClassName="max-w-40" />
         </Link>
 
-        <nav aria-label={t('mainNav')} className="hidden flex-1 md:block">
+        <nav
+          aria-label={t('mainNav')}
+          className={cn('hidden flex-1', user ? 'xl:block' : 'lg:block')}
+        >
           <ul className="flex items-center gap-1">
             {NAV.map((item) => (
               <li key={item.href}>
@@ -78,7 +77,7 @@ export function PublicHeader() {
                   href={item.href}
                   aria-current={isActive(pathname, item.href) ? 'page' : undefined}
                   className={cn(
-                    'whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors lg:px-4',
+                    'whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors 2xl:px-4',
                     isActive(pathname, item.href)
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -93,18 +92,18 @@ export function PublicHeader() {
 
         <div
           className={cn(
-            'ml-auto flex items-center gap-2',
+            'ml-auto hidden items-center gap-2 lg:flex',
             isLoading && 'pointer-events-none opacity-0',
           )}
         >
-          <LanguageSwitcher className="hidden md:block" />
+          <LanguageSwitcher />
           {accountLinks}
         </div>
 
         <Button
           variant="ghost"
           size="icon"
-          className="-mr-2 md:hidden"
+          className={cn('shrink-0 max-lg:ml-auto', user ? 'xl:hidden' : 'lg:hidden')}
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? t('closeMenu') : t('openMenu')}
@@ -117,7 +116,10 @@ export function PublicHeader() {
       {open && (
         <div
           id="mobile-nav"
-          className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t md:hidden"
+          className={cn(
+            'max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t',
+            user ? 'xl:hidden' : 'lg:hidden',
+          )}
         >
           <nav aria-label={t('mainNav')} className="mx-auto max-w-6xl px-4 py-3">
             <ul className="grid gap-1">
@@ -133,13 +135,15 @@ export function PublicHeader() {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-              <LanguageSwitcher align="start" />
-              {panel && (
-                <Button asChild variant="outline" className="sm:hidden">
-                  <Link href={panel.href}>{panel.label}</Link>
+            <div className="mt-3 grid grid-cols-1 gap-3 border-t pt-3 lg:hidden">
+              {panel ? (
+                <AccountRows panel={panel} profileHref={profileHref} />
+              ) : (
+                <Button asChild className={cn('h-11 w-full', isLoading && 'invisible')}>
+                  <Link href="/login">{t('login')}</Link>
                 </Button>
               )}
+              <LanguageRow />
             </div>
           </nav>
         </div>

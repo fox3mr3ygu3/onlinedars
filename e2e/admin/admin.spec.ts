@@ -19,6 +19,7 @@ const dashboard = {
 const practice = (i: number) => ({
   id: `p${i}`,
   lessonId: 'l1',
+  moduleId: null,
   title: `Amaliyot ${i}`,
   description: null,
   position: i,
@@ -62,42 +63,43 @@ test.describe('admin panel @smoke', () => {
     await expect(page.getByRole('link', { name: "Kirish so'rovlari" }).last()).toBeVisible();
   });
 
-  test('practice editor: counters, add disabled at 4/4, publish disabled until 4×6', async ({
-    page,
-  }) => {
+  test('test editor: any number of practices; on only with a question', async ({ page }) => {
     const api = await mockApi(page, 'CONTENT_MANAGER');
-    let practices = [1, 2, 3].map(practice);
-    let counts = [6, 6, 6];
+    let practices: ReturnType<typeof practice>[] = [];
+    let counts: number[] = [];
     api.on('GET', '/admin/lessons/l1', lesson);
     api.on('GET', '/admin/lessons/l1/practices', () => practices);
     api.on('GET', '/admin/lessons/l1/completeness', () => ({
+      lessonId: 'l1',
+      moduleId: null,
+      testEnabled: false,
       practices: practices.length,
-      required: 4,
       questionsPerPractice: counts.map((questions, i) => ({ practiceId: `p${i + 1}`, questions })),
-      ready: practices.length === 4 && counts.every((c) => c === 6),
+      totalQuestions: counts.reduce((a, b) => a + b, 0),
+      ready: counts.some((c) => c > 0),
     }));
     api.on('POST', '/admin/lessons/l1/practices', (_r, body) => {
       const p = { ...practice(practices.length + 1), ...(body as object) };
       practices = [...practices, p];
-      counts = [...counts, 5];
+      counts = [...counts, 0];
       return p;
     });
 
     await page.goto('/admin/lessons/l1/practices');
-    await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 3\/4/);
-    const publish = page.getByRole('button', { name: 'Darsni nashr qilish' });
-    await expect(publish).toBeDisabled();
+    await page.getByRole('button', { name: 'Test yaratish' }).click();
+    const enable = page.getByRole('checkbox', { name: 'Talabalar uchun yoqilgan' });
+    await expect(enable).toBeDisabled();
+    await expect(page.getByTestId('practice-card')).toHaveCount(1);
 
     await page.getByRole('button', { name: "Amaliyot qo'shish" }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
-    await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 4\/4/);
-    await expect(page.getByRole('button', { name: "Amaliyot qo'shish" })).toBeDisabled();
-    await expect(page.getByTestId('questions-counter-p4')).toHaveText(/Savollar 5\/6/);
-    await expect(publish).toBeDisabled();
+    await expect(page.getByTestId('practice-card')).toHaveCount(2);
+    await expect(page.getByTestId('questions-counter-p2')).toHaveText('Savollar: 0');
 
-    counts = [6, 6, 6, 6];
+    counts = [9, 0];
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Darsni nashr qilish' })).toBeEnabled();
+    await expect(page.getByTestId('questions-counter-p1')).toHaveText('Savollar: 9');
+    await expect(enable).toBeEnabled();
   });
 
   test('access requests: approve, and reject only with a reason', async ({ page }) => {
@@ -108,6 +110,7 @@ test.describe('admin panel @smoke', () => {
       courseId: 'c1',
       courseTitle: 'Python',
       courseSlug: 'python',
+      courseListed: true,
       status: 'PENDING',
       hasAccess: false,
       message: 'Iltimos',

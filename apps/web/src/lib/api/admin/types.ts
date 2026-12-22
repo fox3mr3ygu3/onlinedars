@@ -1,10 +1,14 @@
 import type {
   AdminStudentProfile,
+  CertificateTemplateItem,
+  CourseLanguage,
   CourseLevel,
   CourseStatus,
+  CourseVisibility,
   LessonMaterialType,
   QuestionType,
   Role,
+  TestCompletenessResponse,
 } from '@onlinedars/shared';
 
 /**
@@ -42,7 +46,9 @@ export interface AdminCourse {
   coverImageUrl: string | null;
   introVideoUrl?: string | null;
   level: CourseLevel;
+  language: CourseLanguage;
   status: CourseStatus;
+  visibility: CourseVisibility;
   sequentialUnlock: boolean;
   directionId: string | null;
   direction?: { id: string; name: string } | null;
@@ -65,6 +71,13 @@ export interface AdminModule {
   position: number;
   /** GET /admin/courses/:id/modules includes each module's lessons. */
   lessons?: AdminLesson[];
+  /** Counters of the test at the end of the module, sent with GET responses. */
+  practiceCount?: number;
+  questionCount?: number;
+  /** The test has all its questions, so it can be switched on. */
+  ready?: boolean;
+  /** Students see the test and must finish it. */
+  testEnabled?: boolean;
 }
 
 export interface AdminLesson {
@@ -79,9 +92,15 @@ export interface AdminLesson {
   /** Free preview: visitors can open the materials before enrolling. */
   isPreview?: boolean;
   isPublished: boolean;
-  /** 4×6 counters, sent with lesson lists. */
+  /** Test counters, sent with lesson lists. */
   practiceCount?: number;
   questionCount?: number;
+  ready?: boolean;
+  testEnabled?: boolean;
+  /** One entry per material, in order. */
+  materialTypes?: LessonMaterialType[];
+  /** Students whose progress in this lesson would be deleted with it. */
+  progressCount?: number;
 }
 
 export interface AdminMaterial {
@@ -97,19 +116,31 @@ export interface AdminMaterial {
   videoUrl: string | null;
   videoKey: string | null;
   videoStreamUrl: string | null;
+  documentUrl: string | null;
   position: number;
 }
 
+/** A practice set belongs to the test of a lesson or of a module. */
 export interface AdminPractice {
   id: string;
-  lessonId: string;
+  lessonId: string | null;
+  moduleId: string | null;
   title: string;
   description: string | null;
   position: number;
   isRequired: boolean;
   passScore: number;
   questionsCount?: number;
+  /** Own questions. */
+  questionCount?: number;
+  /** Module tests: lesson-test questions put in by "auto-create test"; 0 on lessons. */
+  linkedQuestionCount?: number;
+  /** Module tests: lesson-test questions auto-create can still pick from; null on lessons. */
+  poolAvailable?: number | null;
 }
+
+/** A module-test practice's lesson-test question (linked, not copied). */
+export type { AdminLinkedQuestion } from '@onlinedars/shared';
 
 export interface AdminQuestionOption {
   id?: string;
@@ -135,13 +166,13 @@ export interface AdminQuestion {
   options: AdminQuestionOption[];
 }
 
-/** Normalised completeness counters (see normalizeCompleteness in content.ts). */
-export interface Completeness {
-  practices: number;
-  required: number;
-  questionsRequired: number;
-  questionsPerPractice: { practiceId: string; questions: number }[];
-  ready: boolean;
+/** Size of a test and whether it is switched on. */
+export type Completeness = TestCompletenessResponse;
+
+/** DELETE of a practice or question: `testDisabled` = the test was on and had to be switched off. */
+export interface ContentDeleteResult {
+  deleted: true;
+  testDisabled: boolean;
 }
 
 export interface UploadedFile {
@@ -182,25 +213,36 @@ export interface AdminFaq {
 
 export interface AdminExam {
   id: string;
-  courseId: string;
   title: string;
   questionCount: number;
   timeLimitMinutes: number;
   passScore: number;
   maxAttempts: number | null;
+  /** The pool also holds the course's lesson-test questions (used where they are). */
+  includeLessonQuestions: boolean;
+  /** Pick at random from the pool; off: the first ones by position. */
+  randomPick: boolean;
+  /** Shuffle the order of the picked questions and their options. */
   shuffleQuestions: boolean;
   isActive: boolean;
-  questionsCount?: number;
+  updatedAt: string;
 }
 
-export interface AdminCertificateTemplate {
-  id: string;
-  name: string;
-  html: string;
-  backgroundImageUrl: string | null;
-  isDefault: boolean;
-  updatedAt?: string;
+/** GET and PUT /admin/courses/:id/exam. */
+export interface AdminExamConfig {
+  courseId: string;
+  /** Null until the exam is configured. */
+  exam: AdminExam | null;
+  poolSize: number;
+  /** The exam's own questions. */
+  ownQuestions: number;
+  /** Lesson-test questions of the course's published lessons (included or not). */
+  lessonQuestions: number;
+  poolTooSmall: boolean;
+  attempts: number;
 }
+
+export type AdminCertificateTemplate = CertificateTemplateItem;
 
 // Response shapes owned by the API: use the shared types so the admin UI cannot drift from them.
 export type {

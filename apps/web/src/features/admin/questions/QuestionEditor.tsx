@@ -147,7 +147,6 @@ export function QuestionEditor({
           <FileUploadField
             label={t('image')}
             image
-            purpose="question-image"
             value={d.imageUrl}
             onChange={(u) => setD((x) => ({ ...x, imageUrl: u ?? '' }))}
           />
@@ -171,7 +170,6 @@ export function QuestionEditor({
             <FileUploadField
               label={t('image')}
               image
-              purpose="question-image"
               value={d.imageUrl}
               onChange={(u) => setD((x) => ({ ...x, imageUrl: u ?? '' }))}
             />

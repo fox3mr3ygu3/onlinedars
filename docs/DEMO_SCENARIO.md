@@ -43,13 +43,13 @@ All demo accounts use the password `Parol12345!` (local demo data only).
 
 ## 4. Learning (5 min) — incognito, new student
 
-| Step | Show                                                                                                                        | Say                                                                                                                                      |
-| ---- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 4.1  | Course → first lesson                                                                                                       | Lesson materials (text, video, files). Next lessons are locked until this one is done (per-course setting).                              |
-| 4.2  | **Material ko'rildi**                                                                                                       | Lesson completion = material viewed + practices done.                                                                                    |
-| 4.3  | Practice 1: answer the 6 questions, show the different types (single/multi choice, true/false, matching, fill blank, image) | Each lesson has exactly 4 practices × 6 questions. Grading happens on the server; correct answers never reach the browser before submit. |
-| 4.4  | Submit → result with explanations, **retry**                                                                                | Instant feedback.                                                                                                                        |
-| 4.5  | Back to the course page → progress bar moved                                                                                | Progress per lesson, module and course.                                                                                                  |
+| Step | Show                                                                                                                      | Say                                                                                                                                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4.1  | Course → first lesson                                                                                                     | Lesson materials (text, video, files). Next lessons are locked until this one is done (per-course setting).                                                                                         |
+| 4.2  | **Material ko'rildi**                                                                                                     | The lesson counts as watched after 75% of its length (the page shows the time left); then its test opens. Use a short lesson, or one already viewed.                                                |
+| 4.3  | Practice 1: answer the questions, show the different types (single/multi choice, true/false, matching, fill blank, image) | A test of any size, after a lesson or at the end of a module; 3 tries, then the lesson must be watched again. Grading happens on the server; correct answers never reach the browser before submit. |
+| 4.4  | Submit → result with explanations, **retry**                                                                              | Instant feedback.                                                                                                                                                                                   |
+| 4.5  | Back to the course page → progress bar moved                                                                              | Progress per lesson, module and course.                                                                                                                                                             |
 
 ## 5. Exam and certificate (4 min)
 
@@ -64,18 +64,17 @@ If the exam answers are not known, use `talaba03` (already certified) for 5.3–
 
 ## 6. Admin: content and control (3 min) — admin window
 
-| Step | Show                                                        | Say                                                                      |
-| ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 6.1  | **Kurslar** → a course → modules → lesson → practices       | Course → Module → Lesson → Practice → Question; 4×6 counters per lesson. |
-| 6.2  | A lesson that is not 4×6 complete → publish button disabled | A lesson can't be published until all 24 questions exist.                |
-| 6.3  | Lesson material: **video upload**                           | Uploaded videos are private: only students with access can stream them.  |
-| 6.4  | **Imtihonlar**: question count, time, pass score            | Configured per course.                                                   |
-| 6.5  | **Talabalar** → a student → grant / revoke course           | Direct access control, all logged.                                       |
-| 6.6  | **Hisobotlar**, **Sozlamalar**, **Audit jurnali**           | Reports, platform settings, full audit trail.                            |
-| 6.7  | (optional) log in `content@onlinedars.uz`                   | Content manager sees content only, no requests/students/settings.        |
+| Step | Show                                                  | Say                                                                                                       |
+| ---- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 6.1  | **Kurslar** → a course → modules → lesson → practices | Course → Module → Lesson → Practice → Question; a checkbox publishes a lesson; question counter per test. |
+| 6.2  | A test without questions → its switch is disabled     | Tests are optional; the admin decides how many questions they have.                                       |
+| 6.3  | Lesson material: **video upload**                     | Uploaded videos are private: only students with access can stream them.                                   |
+| 6.4  | **Imtihonlar**: question count, time, pass score      | Configured per course.                                                                                    |
+| 6.5  | **Talabalar** → a student → grant / revoke course     | Direct access control, all logged.                                                                        |
+| 6.6  | **Hisobotlar**, **Sozlamalar**, **Audit jurnali**     | Reports, platform settings, full audit trail.                                                             |
+| 6.7  | (optional) log in `content@onlinedars.uz`             | Content manager sees content only, no requests/students/settings.                                         |
 
 ## Things to avoid on stage
 
-- **"Parolni unutdingizmi?"**: no SMS provider yet, the code is not delivered.
 - The first rows of **Audit jurnali** show "Tizim" (system) as the actor: left over from automated test runs on this database.
 - Don't click away during login; wait until the cabinet opens.

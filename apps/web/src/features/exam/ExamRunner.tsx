@@ -67,7 +67,7 @@ export function ExamRunner({ attempt, submitting, onSubmit }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-card/95 shadow-lift sticky top-[4.5rem] z-20 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 backdrop-blur">
+      <div className="bg-card/95 shadow-lift sticky top-20 z-20 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 backdrop-blur">
         <div
           role="timer"
           aria-live="off"

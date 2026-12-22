@@ -211,7 +211,6 @@ jobs:
       JWT_ACCESS_SECRET: e2e-access-secret-not-for-production-000
       JWT_REFRESH_SECRET: e2e-refresh-secret-not-for-production-00
       STORAGE_DRIVER: memory
-      # No ESKIZ_* → the console SMS provider is used.
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup

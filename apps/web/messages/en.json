@@ -1,6 +1,8 @@
 {
   "common": {
-    "appName": "Sino Education",
+    "appName": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
+    "brandShort": "SINO",
+    "brandRest": "TA'LIM VA TIBBIYOT AKADEMIYASI",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -8,7 +10,7 @@
     "back": "Back"
   },
   "meta": {
-    "title": "Sino Education — online learning platform",
+    "title": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI — online learning platform",
     "description": "Study courses, complete practice tasks, pass the exam and get a certificate."
   },
   "nav": {
@@ -23,7 +25,7 @@
     "logout": "Sign out"
   },
   "home": {
-    "heroTitle": "Grow your knowledge with Sino Education",
+    "heroTitle": "Grow your knowledge with our academy",
     "heroSubtitle": "Lessons, interactive practice and a verified certificate — all in one place.",
     "browseCourses": "Browse courses",
     "startFree": "Sign in",
@@ -32,7 +34,7 @@
     "step1Title": "Choose a course",
     "step1Text": "Find a course in the catalog and request access — once an administrator approves, the course opens.",
     "step2Title": "Learn and practise",
-    "step2Text": "Reinforce what you learn with 4 interactive practice sets after every lesson.",
+    "step2Text": "Reinforce what you learn with interactive tests.",
     "step3Title": "Get a certificate",
     "step3Text": "Pass the final exam and receive a verifiable PDF certificate.",
     "directionsTitle": "Directions",
@@ -45,9 +47,7 @@
     "ctaButton": "Browse courses",
     "verifyTitle": "Verify a certificate",
     "verifyText": "Enter a certificate ID to check that it is genuine.",
-    "heroKicker": "Online learning platform",
-    "visualLesson": "Current lesson",
-    "visualLessonTitle": "Web development: lesson 3",
+    "heroKicker": "SINO TA'LIM VA TIBBIYOT AKADEMIYASI",
     "visualPractice": "Practice result",
     "visualPracticeScore": "6/6 correct",
     "visualWeek": "Weekly activity",
@@ -63,29 +63,19 @@
     "submitLogin": "Sign in",
     "noAccount": "No account?",
     "noAccountHint": "An administrator opens accounts — get your login and password from them.",
-    "forgotLink": "Forgot your password?",
     "fullName": "Full name",
     "email": "Email",
     "phone": "Phone number",
     "passwordHint": "At least 8 characters",
-    "otpCode": "SMS code",
-    "forgotTitle": "Reset password",
-    "forgotSubtitle": "A confirmation code will be sent to the phone number on your account",
-    "forgotSubmit": "Send code",
-    "resetTitle": "New password",
-    "resetSubtitle": "If such an account exists, a code has been sent to the phone number linked to it.",
-    "newPassword": "New password",
-    "resetSubmit": "Change password",
-    "resetDone": "Password changed. Sign in with your new password.",
-    "backToLogin": "Back to sign in",
     "invalidField": "Invalid value",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "cantSignIn": "Can't sign in? Write to an admin"
   },
   "catalog": {
     "title": "Course catalog",
     "subtitle": "Filter by direction or search by name",
-    "metaDescription": "All Sino Education online courses: search and filter by direction.",
+    "metaDescription": "All online courses of Sino ta'lim va tibbiyot akademiyasi: search and filter by direction and language.",
     "searchPlaceholder": "Enter a course name",
     "searchLabel": "Search",
     "searchButton": "Search",
@@ -103,7 +93,8 @@
     "pagination": "Pages",
     "level_BEGINNER": "Beginner",
     "level_INTERMEDIATE": "Intermediate",
-    "level_ADVANCED": "Advanced"
+    "level_ADVANCED": "Advanced",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   },
   "course": {
     "notFound": "Course not found",
@@ -121,7 +112,6 @@
     "modules": "Modules",
     "level": "Level",
     "includes": "This course includes",
-    "includesPractice": "4 practice sets in every lesson",
     "includesExam": "Final exam",
     "includesCertificate": "Verifiable PDF certificate",
     "introVideo": "Get to know the course",
@@ -155,14 +145,11 @@
     "duration": "Duration",
     "durationHM": "{h} h {m} min",
     "durationH": "{h} h",
-    "practicesCount": "{count} exercises",
     "instructor": "Instructor",
-    "practices": "Exercises",
     "material_VIDEO": "Video",
     "material_TEXT": "Text",
     "material_IMAGE": "Image",
     "material_FILE": "File",
-    "lessonPractices": "4 exercises",
     "lessonState": {
       "completed": "Completed",
       "current": "Current lesson",
@@ -181,17 +168,22 @@
     "certificateHint": "After passing the exam you receive a PDF certificate with your full name, the date, a unique ID and a verification link.",
     "certificateName": "First Last",
     "heroIllustration": "Course cover",
-    "modulesCount": "{count, plural, one {# module} other {# modules}}"
+    "modulesCount": "{count, plural, one {# module} other {# modules}}",
+    "lessonNeedsAccess": "Access required",
+    "includesTests": "Tests to check what you learned",
+    "tests": "Tests",
+    "lessonTest": "Test",
+    "moduleTest": "Test at the end of the module"
   },
   "teachers": {
     "title": "Teachers",
     "subtitle": "Our courses are prepared by experienced professionals",
-    "metaDescription": "Teachers who lead Sino Education courses.",
+    "metaDescription": "Teachers who lead Sino ta'lim va tibbiyot akademiyasi courses.",
     "empty": "The list of teachers is coming soon.",
     "loadError": "Could not load data. Please try again later.",
     "directionsTitle": "Directions",
     "directionsSubtitle": "Choose the field that interests you",
-    "directionsMetaDescription": "Learning directions on Sino Education.",
+    "directionsMetaDescription": "Learning directions: Sino ta'lim va tibbiyot akademiyasi.",
     "directionsEmpty": "Directions are coming soon.",
     "directionCourses": "{count, plural, =0 {Courses coming soon} one {# course} other {# courses}}",
     "directionOpen": "Browse courses"
@@ -199,14 +191,14 @@
   "faq": {
     "title": "Frequently asked questions",
     "subtitle": "Couldn’t find an answer? Get in touch with us.",
-    "metaDescription": "Frequently asked questions and answers about Sino Education.",
+    "metaDescription": "Frequently asked questions and answers about Sino ta'lim va tibbiyot akademiyasi.",
     "empty": "Questions are coming soon.",
     "loadError": "Could not load data. Please try again later."
   },
   "verify": {
     "title": "Verify a certificate",
     "subtitle": "Enter the ID shown on the certificate",
-    "metaDescription": "Check that a Sino Education certificate is genuine.",
+    "metaDescription": "Check that a Sino ta'lim va tibbiyot akademiyasi certificate is genuine.",
     "codeLabel": "Certificate ID",
     "codePlaceholder": "e.g. OD-2026-000123",
     "submit": "Verify",
@@ -223,7 +215,6 @@
     "checkAnother": "Verify another certificate"
   },
   "publicLayout": {
-    "brand": "Sino Education",
     "home": "Home",
     "courses": "Courses",
     "directions": "Directions",
@@ -245,10 +236,11 @@
     "footerLearn": "Learn",
     "footerHelp": "Help",
     "footerAccount": "Account",
-    "copyright": "© {year} Sino Education. All rights reserved.",
+    "copyright": "© {year} SINO TA'LIM VA TIBBIYOT AKADEMIYASI. All rights reserved.",
     "notFoundTitle": "Page not found",
     "notFoundText": "The page you are looking for does not exist or has been moved.",
-    "goHome": "Go to home page"
+    "goHome": "Go to home page",
+    "reportProblem": "Report a problem"
   },
   "cabinet": {
     "title": "My account",
@@ -263,7 +255,8 @@
       "catalog": "Course catalog",
       "menu": "Open menu",
       "closeMenu": "Close menu",
-      "mainNav": "Account sections"
+      "mainNav": "Account sections",
+      "support": "My reports"
     },
     "state": {
       "loading": "Loading...",
@@ -310,7 +303,7 @@
       "module": "Module {position}",
       "moduleLessons": "{done}/{total} lessons",
       "locked": "Locked",
-      "lockedHint": "Opens after you finish the previous lessons",
+      "lockedHint": "Opens after you finish the previous lessons and tests",
       "completed": "Completed",
       "inProgress": "In progress",
       "notStarted": "Not started",
@@ -318,14 +311,18 @@
       "practices": "Practice: {passed}/{total}",
       "duration": "{minutes} min",
       "exam": "Final exam",
-      "examLocked": "The exam opens after all required lessons are completed",
+      "examLocked": "The exam opens after all required lessons and tests are completed",
       "examOpen": "Exam open",
       "examPassed": "Exam passed",
       "goToExam": "Go to the exam",
       "certificate": "View certificate",
       "continue": "Continue",
       "sequential": "Lessons open one after another",
-      "backToCourses": "Back to my courses"
+      "backToCourses": "Back to my courses",
+      "moduleTest": "Test at the end of the module",
+      "moduleTestLockedHint": "Opens after you finish the lessons of the module",
+      "rewatch": "Watch again",
+      "rewatchForTest": "Watch the lessons again first"
     },
     "pager": {
       "prev": "Previous",
@@ -351,6 +348,18 @@
         "REVOKED": "Access revoked"
       },
       "revokedNote": "An administrator has revoked your access to this course. You can request it again if you wish."
+    },
+    "available": {
+      "title": "Other courses",
+      "hint": "Anyone can see the list of modules. Lessons open once an administrator approves your request.",
+      "all": "All",
+      "locked": "No access",
+      "modules": "{count, plural, one {# module} other {# modules}}",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+      "program": "View program",
+      "request": "Send request",
+      "pending": "Request sent",
+      "sent": "Request sent. Please wait for an administrator to reply."
     }
   },
   "admin": {
@@ -388,7 +397,8 @@
       "accessRequests": "Access requests",
       "reports": "Reports",
       "settings": "Settings",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "support": "Support"
     },
     "common": {
       "save": "Save",
@@ -490,7 +500,9 @@
         "updatedAt": "Updated",
         "introVideo": "Intro video",
         "introVideoHint": "A YouTube or Vimeo link. Shown to everyone on the course page — introduces the course before enrolment.",
-        "introVideoUploadHint": "MP4 or WebM, up to {max}. Shown to everyone on the course page — introduces the course before enrolment."
+        "introVideoUploadHint": "MP4 or WebM, up to {max}. Shown to everyone on the course page — introduces the course before enrolment.",
+        "language": "Course language",
+        "languageHint": "The lessons are taught in this language. Shown as a tag on the course card."
       },
       "levels": {
         "BEGINNER": "Beginner",
@@ -510,14 +522,22 @@
         "ARCHIVED": "Archive",
         "DRAFT": "Back to draft",
         "changed": "Course status changed",
-        "hint": "To publish, every lesson must be complete with 4 practice sets × 6 questions"
+        "hint": "To publish, at least one lesson must be published. Students don't see draft lessons."
       },
       "tabs": {
         "general": "General",
         "program": "Program (modules and lessons)",
         "exam": "Final exam"
       },
-      "deleteCourse": "Delete course"
+      "deleteCourse": "Delete course",
+      "visibility": {
+        "title": "Who can see this course",
+        "any": "Public and private",
+        "PUBLIC": "Public course",
+        "PUBLIC_hint": "Everyone sees it in the catalog: name, modules and the list of lessons. Students can request access.",
+        "PRIVATE": "Private course",
+        "PRIVATE_hint": "Only students you give access to can see it. It is not in the catalog and can't be requested."
+      }
     },
     "modules": {
       "title": "Modules and lessons",
@@ -529,22 +549,25 @@
       },
       "empty": "No modules yet. Add the first module.",
       "lessonsCount": "{count} lessons",
-      "deleteConfirm": "The module and all its lessons will be deleted. Continue?",
+      "deleteConfirm": "The module will be deleted.",
       "quickAdd": "New module name, then Enter",
       "moveTo": "Move to another module",
       "moveToShort": "Move to…",
       "uploads": {
-        "title": "Uploading videos: {done} of {total} done",
+        "title": "Uploading files: {done} of {total} done",
         "waiting": "Waiting",
         "done": "Lesson created",
         "failed": "Failed",
         "retry": "Try again",
         "dismiss": "Hide the list",
         "keepOpen": "Keep this browser tab open until the uploads finish.",
-        "wrongType": "{name}: only MP4 and WebM videos can be uploaded",
+        "wrongType": "{name}: this file type can't be uploaded. Use MP4, WebM, PDF, PowerPoint, Word, Excel, images, ZIP, TXT or CSV",
         "tooLarge": "{name}: too large (max {max})",
         "fallback": "New lesson"
-      }
+      },
+      "publishedCount": "Published: {published}/{total}",
+      "hintPublished": "The course is published. A new lesson starts as a draft and students see it as soon as you tick “Published”.",
+      "hintDraft": "Students only see lessons ticked as “Published”. One such lesson is enough to publish the course; the others can stay drafts."
     },
     "lessons": {
       "add": "Add lesson",
@@ -555,7 +578,9 @@
         "summary": "Summary",
         "durationMinutes": "Duration (minutes)",
         "isRequired": "Required lesson (needed for the exam)",
-        "isPreview": "Free preview (lesson materials are visible without enrolment)"
+        "isPreview": "Free preview (lesson materials are visible without enrolment)",
+        "durationHint": "Students must spend at least {minutes} min in the lesson for it to count as watched.",
+        "durationHintEmpty": "Leave empty for no minimum watch time."
       },
       "published": "Published",
       "draft": "Draft",
@@ -563,9 +588,7 @@
       "unpublish": "Unpublish",
       "publishedToast": "Lesson published",
       "unpublishedToast": "Lesson unpublished",
-      "publishBlocked": "Publishing requires 4 practice sets with 6 questions each",
       "openEditor": "Open lesson",
-      "practicesLink": "Practice sets",
       "breadcrumbCourse": "Back to course",
       "materials": {
         "title": "Lesson materials",
@@ -602,16 +625,42 @@
           "wrongType": "Only MP4 or WebM videos can be uploaded",
           "tooLarge": "The video is too large (max {max})",
           "required": "Upload the video file"
-        }
+        },
+        "edit": "Edit material",
+        "replace": "Replace file",
+        "replaced": "File replaced",
+        "replaceWrongType": "Choose a file of the same kind (a video for a video, an image for an image)",
+        "deleteConfirm": "“{name}” will be deleted. This cannot be undone."
       },
       "previewBadge": "Free preview",
       "quickAdd": "New lesson name, then Enter",
       "rename": "Rename lesson",
       "moved": "Lesson moved to “{module}”",
-      "upload": "Upload videos",
-      "uploadHint": "Or drop MP4 / WebM files here: each video becomes a lesson.",
-      "dropHere": "Drop to add the videos to this module",
-      "counters": "{practices}/4 practice sets · {questions}/24 questions"
+      "upload": "Upload files",
+      "uploadHint": "Or drop files here: each one becomes a lesson. Video (MP4, WebM) up to 2 GB; PDF, PowerPoint, Word, Excel, ZIP, TXT and CSV up to 50 MB; images up to 5 MB.",
+      "dropHere": "Drop to add the files to this module",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "deleteConfirm": "The lesson “{title}”, its {files, plural, one {# material} other {# materials}} and all its practices will be deleted.",
+      "deleteProgress": "The results of {count, plural, one {# student} other {# students}} in this lesson will be deleted too.",
+      "deleteForever": "This cannot be undone.",
+      "bulk": {
+        "title": "Selected lessons",
+        "select": "Select lesson",
+        "selectAll": "Select every lesson of the module",
+        "selected": "{count, plural, one {# lesson selected} other {# lessons selected}}",
+        "move": "Move selected lessons",
+        "moved": "{count, plural, one {# lesson is} other {# lessons are}} in “{module}”",
+        "publish": "Publish",
+        "published": "{count, plural, one {# lesson} other {# lessons}} published",
+        "unpublish": "Unpublish",
+        "unpublished": "{count, plural, one {# lesson} other {# lessons}} unpublished",
+        "deleted": "{count, plural, one {# lesson} other {# lessons}} deleted",
+        "clear": "Clear selection",
+        "failed": "Not done: {names}.",
+        "deleteConfirm": "{count} lessons, their {files, plural, one {# material} other {# materials}} and all their practices will be deleted.",
+        "deleteProgress": "Students' results in these lessons will be deleted too."
+      },
+      "publishHint": "A lesson can be published without a test."
     },
     "richText": {
       "toolbar": "Text formatting",
@@ -630,12 +679,7 @@
     },
     "practices": {
       "title": "Practice sets",
-      "counter": "Practice sets {count}/{required}",
-      "questionsCounter": "Questions {count}/{required}",
-      "lessonTotal": "Questions in lesson: {have}/{need}",
       "add": "Add practice set",
-      "limitReached": "A lesson must have {required} practice sets — limit reached",
-      "missing": "Add {count} more practice sets",
       "newTitle": "New practice set",
       "editTitle": "Edit practice set",
       "fields": {
@@ -643,22 +687,27 @@
         "description": "Description",
         "isRequired": "Required practice set",
         "passScore": "Pass score (%)",
-        "passScoreHint": "0 — any submission counts"
+        "passScoreHint": "0 — any submission counts, so tries are not limited"
       },
       "empty": "No practice sets yet",
       "openQuestions": "Edit questions",
-      "ready": "Lesson complete: ready to publish",
-      "notReady": "Lesson not complete yet",
-      "complete": "Complete",
-      "incomplete": "Incomplete",
-      "autoTitle": "Practice set {n}"
+      "autoTitle": "Practice set {n}",
+      "questionCount": "Questions: {count}",
+      "hint": "One practice set is enough. Add more to split the questions up. Students don't see a set without questions.",
+      "linkedCount": "+{count} from lesson tests",
+      "auto": {
+        "title": "Auto-create test",
+        "hint": "{available} available. Picks this many questions at random from the module's lesson tests and adds them to this test. The picked questions are the same for every student and show in the list below.",
+        "empty": "No lesson-test questions left to add. Add questions to the lesson tests first.",
+        "count": "How many questions",
+        "submit": "Pick and add",
+        "added": "{count} questions added"
+      }
     },
     "questions": {
       "title": "Questions",
       "add": "Add question",
-      "limitReached": "A practice set must have {required} questions — limit reached",
       "empty": "No questions yet",
-      "backToLesson": "Back to lesson",
       "created": "Question added",
       "updated": "Question updated",
       "number": "Question {n}",
@@ -669,7 +718,12 @@
         "FILL_BLANK": "Fill in the blank",
         "IMAGE_BASED": "Image question"
       },
-      "points": "{points} points"
+      "points": "{points} points",
+      "backToTest": "Back to the test",
+      "fromLesson": "Lesson: {title}",
+      "editInLesson": "Edit in the lesson",
+      "unlink": "Remove from the test",
+      "unlinkConfirm": "The question leaves this test but stays in its lesson."
     },
     "questionEditor": {
       "newTitle": "New question",
@@ -716,17 +770,25 @@
       "notConfigured": "Not configured",
       "configTitle": "Final exam settings",
       "saved": "Exam settings saved",
+      "notSavedTitle": "This course has no final exam yet",
+      "notSavedHint": "The values below are only suggestions and are not saved. Students can't take the exam or get a certificate. Check the settings, press Save, then add questions.",
       "fields": {
         "title": "Exam title",
         "questionCount": "Number of questions (per attempt)",
         "timeLimitMinutes": "Time limit (minutes)",
         "passScore": "Pass score (%)",
         "maxAttempts": "Number of attempts (empty — unlimited)",
+        "includeLessonQuestions": "Also use lesson-test questions",
+        "includeLessonQuestionsHint": "{count} questions from the lesson tests of this course's published lessons join the exam pool. They are not copied: edit a question in its lesson and the exam uses the new version. Students may have seen these questions with their answers in the lesson tests.",
+        "randomPick": "Pick questions at random",
+        "randomPickHint": "Each try gets questions picked at random from the pool. Off: the first questions of the pool, in order.",
         "shuffleQuestions": "Shuffle questions",
+        "shuffleQuestionsHint": "The order of the picked questions and their answer options is shuffled. Off: pool order.",
         "isActive": "Exam active"
       },
       "pool": "Exam question pool",
       "poolCount": "{count} questions in the pool",
+      "poolFromLessons": "+ {count} from lesson tests",
       "poolTooSmall": "The pool has fewer questions ({pool}) than an attempt needs ({count})",
       "unlockHint": "The exam opens after the student completes all required lessons. Grading is automatic on the server."
     },
@@ -749,7 +811,113 @@
       "sample": {
         "fullName": "Aliyev Vali G'aniyevich",
         "courseTitle": "Python programming basics",
-        "certificateId": "OD-2026-000123"
+        "certificateId": "OD-0000-0000-0000",
+        "longFullName": "Abdurahmonxo'jayeva Muhabbatxon Sayfiddinxo'ja qizi Nurmuhammadova-Abdullaxo'jayeva Gulchehraxon Tursunxo'ja G'aniyevna",
+        "longCourseTitle": "Professional development course on good manufacturing and distribution practice (GMP, GDP, GPN) in medical institutions: theory, practice, documentation and internal control"
+      },
+      "design": {
+        "file": "Certificate file (PDF)",
+        "fileHint": "Upload the finished certificate as a PDF and leave its sample texts in. The platform finds the texts itself. JPG or PNG works too, but text in a picture can't be clicked.",
+        "chooseFile": "Upload PDF",
+        "replaceFile": "Upload another file",
+        "readingFile": "Preparing the file…",
+        "fileFailed": "The file could not be read. Upload a PDF without a password, a JPG or a PNG.",
+        "uniqueHint": "The platform creates the certificate number and QR code for each student. They never repeat, and the QR code opens the page that checks the certificate.",
+        "modePdf": "From a PDF",
+        "modeHtml": "HTML (for specialists)",
+        "mode": "Template type",
+        "place": "Connect the fields",
+        "placeHint": "Choose a field, then click its text on the certificate. A field can be moved, and resized by its corner. Arrow keys move it, Alt + arrow keys resize it.",
+        "noFile": "Upload the certificate file to start",
+        "alwaysShown": "Always printed",
+        "size": "Text size (pt)",
+        "qrSize": "QR size (mm)",
+        "width": "Width (mm)",
+        "align": "Alignment",
+        "alignLeft": "Left",
+        "alignCenter": "Center",
+        "alignRight": "Right",
+        "bold": "Bold",
+        "uppercase": "UPPERCASE",
+        "color": "Color",
+        "font": "Font",
+        "fieldNames": {
+          "fullName": "Student name",
+          "courseTitle": "Course name",
+          "startDate": "Start date",
+          "issueDate": "Issue date",
+          "hours": "Hours",
+          "certificateId": "Certificate number",
+          "serialNumber": "Serial number (№ 00001)",
+          "qrCode": "QR code"
+        },
+        "courses": "Courses that use it",
+        "coursesHint": "Ticked courses issue this certificate. The others use the default template. Certificates already issued do not change.",
+        "noCourses": "No courses yet",
+        "otherTemplate": "now: {name}",
+        "courseCount": "{count, plural, one {# course} other {# courses}}",
+        "usedBy": "Courses",
+        "fileErrors": {
+          "size": "The file is too large: a PDF can be up to 20 MB.",
+          "pages": "The PDF has too many pages. Upload a file with only the certificate page."
+        },
+        "firstPageOnly": "The file has several pages. The first one is used for the certificate.",
+        "noText": "This file has no text to click: it is a scan, or its text was saved as shapes. Mark the places for the fields yourself. The old sample text stays in the picture, so a file with empty places for the name, course and number works better.",
+        "openingFile": "Opening the original file…",
+        "example": "example",
+        "switch": "{field}: show on the certificate",
+        "placed": "Placed",
+        "notPlaced": "Not placed yet",
+        "choose": "Choose on certificate",
+        "chooseOther": "Choose another place",
+        "chooseFor": "{field}: choose on certificate",
+        "cancelChoose": "Cancel",
+        "suggestion": "Found: “{text}”. Put the field here?",
+        "useSuggestion": "Yes, here",
+        "choosing": {
+          "text": "Click the text for “{field}” on the certificate",
+          "words": "Click one or more words for “{field}”",
+          "area": "Drag over the place for “{field}” with the mouse or a finger"
+        },
+        "modes": {
+          "text": "Whole text",
+          "words": "Single words",
+          "area": "Mark an area"
+        },
+        "useWords": "{count, plural, one {Connect # word} other {Connect # words}}",
+        "whichField": "Which field should replace “{text}”?",
+        "pieceLabel": "Text: {text}",
+        "areaLabel": "Place for the field: drag, or press Enter",
+        "sample": "Sample",
+        "sampleHint": "Shown only here, never printed on a real certificate.",
+        "qrMade": "The platform makes the QR code for every certificate. Here you only choose its place and size.",
+        "numberMade": "The platform makes the number for every certificate. This one is an example: {example}",
+        "serialMade": "The platform sets the serial number: every new certificate gets the next one, and numbers never repeat. This one is an example: {example}",
+        "ownText": "Your own text",
+        "ownTextName": "Your own text {number}",
+        "ownTextHint": "Prints the same on every certificate of this template, for example the director's name or a city. Type the text and drag the box to its place on the certificate.",
+        "ownTextEmpty": "Text",
+        "addOwnText": "Add your own text",
+        "removeOwnText": "{field}: delete",
+        "more": "More",
+        "height": "Height (mm)",
+        "italic": "Italic",
+        "fontNoCyrillic": "This font has no қ, ғ, ҳ: they print in another font.",
+        "longText": "Check with long text",
+        "longTextHint": "Shows how a very long name and course name fit.",
+        "missingFields": "Finish these before saving: {list}",
+        "warnings": {
+          "small": "The text got too small ({size} pt). Make the field bigger.",
+          "overlap": "The field covers other text. Move it or make it smaller.",
+          "notPlaced": "Place this field on the certificate.",
+          "noText": "Type the text."
+        },
+        "reopenFailed": "The original file could not be opened. The template still works; to choose other text, upload the file again."
+      },
+      "regenerate": {
+        "button": "Refresh issued certificates",
+        "confirm": "The PDF of every issued certificate is made again with the current template and background. Number, name, course title and date stay the same. Continue?",
+        "done": "{count} certificates are being made again"
       }
     },
     "students": {
@@ -934,6 +1102,28 @@
         "position": "Order number",
         "isActive": "Active"
       }
+    },
+    "tests": {
+      "title": "Test",
+      "moduleTitle": "Test at the end of the module",
+      "moduleHint": "A separate test after the module's lessons (not the lesson tests: those are set in each lesson). Optional: when on, students cannot go on to the next module until they pass it.",
+      "add": "Add test",
+      "create": "Create test",
+      "edit": "Edit test",
+      "enable": "On for students",
+      "hint": {
+        "lessons": "Students take the test after watching the lesson. They have {tries} tries; if they fail, they must watch the lesson again.",
+        "modules": "Students take the test after the lessons of the module. They have {tries} tries; if they fail, they must watch the module's lessons again."
+      },
+      "notReady": "Add at least one question to switch the test on.",
+      "empty": {
+        "lessons": "This lesson has no test. A test is optional, and you choose how many questions it has.",
+        "modules": "This module has no test. A test is optional, and you choose how many questions it has."
+      },
+      "enabledToast": "Test switched on",
+      "disabledToast": "Test switched off",
+      "autoDisabled": "The test has no questions left, so it was switched off for students.",
+      "notReadyModule": "To switch the test on, it needs at least one question: add your own, or take some from the lesson tests with \"Auto-create test\" inside a practice."
     }
   },
   "validation": {
@@ -943,8 +1133,6 @@
     "login": "Enter a valid login",
     "username": "Login is 3–32 characters: starts with a Latin letter, then letters, digits, dot, _ or -",
     "emailOrPhone": "Enter an email or phone number",
-    "otp": "The code has 6 digits",
-    "otpRequired": "Enter the SMS code",
     "passwordMin": "The password must be at least 8 characters",
     "passwordMax": "The password is too long",
     "slug": "Lowercase Latin letters, digits and hyphens only",
@@ -957,7 +1145,14 @@
     "noBlanks": "The text has no blank marker such as '{{0}}'",
     "blankWithoutAnswer": "Enter an answer for every blank",
     "blankIndex": "The answer does not belong to an existing blank",
-    "video": "Upload the video again"
+    "video": "Upload the video again",
+    "certificateFile": "Upload the certificate file",
+    "certificateFields": "Name, certificate number and QR code are required",
+    "certificateQr": "The QR code must be at least 15 mm",
+    "certificateOutside": "A field is outside the page",
+    "certificateOwnText": "Type your own text and place it on the certificate",
+    "supportActual": "Describe what happened (at least 5 characters)",
+    "supportDescription": "Describe the problem in more detail (at least 10 characters)"
   },
   "errors": {
     "INTERNAL_ERROR": "Unexpected error. Please try again later.",
@@ -974,23 +1169,17 @@
     "PHONE_TAKEN": "An account with this phone number already exists",
     "REFRESH_TOKEN_INVALID": "Your session has expired. Sign in again.",
     "REFRESH_TOKEN_REUSED": "Your session was closed for security reasons. Sign in again.",
-    "OTP_INVALID": "Incorrect SMS code",
-    "OTP_EXPIRED": "The SMS code has expired",
-    "OTP_TOO_MANY_ATTEMPTS": "No attempts left. Request a new code.",
-    "OTP_RESEND_TOO_SOON": "Please wait a little before requesting a new code",
     "WRONG_PASSWORD": "The current password is incorrect",
     "NOT_ENROLLED": "You are not enrolled in this course",
-    "LESSON_PRACTICE_LIMIT": "A lesson can only have 4 practice sets",
-    "PRACTICE_QUESTION_LIMIT": "A practice set can only have 6 questions",
-    "LESSON_INCOMPLETE": "To publish a lesson, all 4 practice sets × 6 questions must be complete",
+    "PRACTICE_QUESTION_LIMIT": "A practice set can have at most 200 questions",
     "SLUG_TAKEN": "This address (slug) is taken. Choose another one.",
-    "COURSE_INCOMPLETE": "To publish a course it needs at least one lesson, and all lessons must be published",
+    "COURSE_INCOMPLETE": "To publish a course it needs at least one published lesson",
     "COURSE_NOT_DELETABLE": "The course has students or certificates. Archive it instead of deleting.",
     "REORDER_MISMATCH": "The order list does not match the current items. Refresh the page.",
     "FILE_REQUIRED": "Choose a file",
     "FILE_TOO_LARGE": "The file is too large",
     "FILE_TYPE_NOT_ALLOWED": "Files of this type cannot be uploaded",
-    "LESSON_LOCKED": "This lesson is not open yet",
+    "LESSON_LOCKED": "Not open yet: finish the previous lessons and tests first",
     "EXAM_LOCKED": "The exam opens after all lessons are completed",
     "EXAM_TIME_OVER": "Exam time is over",
     "EXAM_NOT_AVAILABLE": "The exam for this course is not available yet",
@@ -1004,7 +1193,15 @@
     "ACCESS_REQUEST_PENDING": "Your request has already been sent and is under review",
     "ACCESS_REQUEST_NOT_FOUND": "Request not found",
     "ACCESS_REQUEST_DECIDED": "This request has already been reviewed",
-    "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate."
+    "PROFILE_INCOMPLETE": "Enter your full name in your profile before the exam: it is printed on the certificate.",
+    "TEST_INCOMPLETE": "Add at least one question to switch the test on",
+    "WATCH_TIME_NOT_REACHED": "You haven't watched the lesson long enough yet. Keep going.",
+    "WATCH_LESSON_FIRST": "The test is closed: watch the lesson first",
+    "SUPPORT_TICKET_NOT_FOUND": "Report not found",
+    "SUPPORT_TICKET_CLOSED": "This report is closed and can't be answered",
+    "SUPPORT_TOO_MANY": "Too many reports. Please try again later",
+    "SUPPORT_ATTACHMENT_INVALID": "The image was not found or is already used. Upload it again",
+    "POOL_EMPTY": "Nothing left to add: every lesson-test question of the module is already in, or the test is full"
   },
   "lesson": {
     "back": "Back to course",
@@ -1031,9 +1228,54 @@
     "next": "Next lesson",
     "videoUnsupported": "Your browser does not support video",
     "videoTitle": "Lesson video",
-    "noPractices": "This lesson has no practice sets",
     "videoLoading": "Loading video",
-    "videoForbidden": "You need access to watch this video. Reload the page or sign in again."
+    "videoForbidden": "You need access to watch this video. Reload the page or sign in again.",
+    "viewer": {
+      "open": "Open",
+      "close": "Close",
+      "download": "Download",
+      "loading": "Opening the file...",
+      "preparing": "Preparing the file for viewing. This can take up to a minute.",
+      "failed": "This file can't be opened here.",
+      "retry": "Try again",
+      "forbidden": "You need access to open this file. Reload the page or sign in again.",
+      "pageOf": "{page} / {pages}",
+      "page": "Page {page}",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "expand": "Full screen",
+      "collapse": "Exit full screen"
+    },
+    "completeHintNoTest": "To complete the lesson, view the material",
+    "nextTest": "Module test",
+    "moduleTestHint": "To continue, finish the required practice sets",
+    "moduleTestCompleted": "Module test completed",
+    "watchTitle": "Lesson watch time",
+    "watchLeft": "Watch {time} more for the lesson to count",
+    "watchPaused": "Time counts only while this page is open.",
+    "rewatchLesson": "You have used all your tries. Watch the lesson again to get {tries} new ones.",
+    "rewatchModule": "You have used all your tries in the module test. Watch this lesson again.",
+    "rewatchLessons": "You have used all your tries. Watch these lessons again to get {tries} new ones:",
+    "practicesLocked": "The test opens after you have watched the lesson",
+    "triesLeft": "Tries left: {count}",
+    "player": {
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "volume": "Volume",
+      "seek": "Video time",
+      "settings": "Settings",
+      "speed": "Speed",
+      "normal": "Normal",
+      "quality": "Quality",
+      "original": "Original",
+      "preparing": "Other qualities are being prepared",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    }
   },
   "practice": {
     "back": "Back to lesson",
@@ -1081,10 +1323,16 @@
       "explanation": "Explanation",
       "retry": "Try again",
       "backToLesson": "Back to lesson",
-      "lessonCompleted": "Lesson completed!"
+      "lessonCompleted": "Lesson completed!",
+      "moduleTestCompleted": "Module test completed!",
+      "rewatchLesson": "No tries left. Watch the lesson again, then retake the test.",
+      "rewatchModule": "No tries left. Watch the module's lessons again, then retake the test.",
+      "answersHidden": "You will see the correct answers when you pass or run out of tries."
     },
     "attempts": "Attempts: {count}",
-    "noQuestions": "This practice set has no questions"
+    "noQuestions": "This practice set has no questions",
+    "backToTest": "Back to the module test",
+    "triesLeft": "Tries left: {count}"
   },
   "exam": {
     "title": "Final exam",
@@ -1096,7 +1344,7 @@
     "attemptsLeft": "Attempts left: {count}",
     "locked": "Exam locked",
     "lockReason": {
-      "LESSONS_INCOMPLETE": "The exam opens after all required lessons are completed",
+      "LESSONS_INCOMPLETE": "The exam opens after all required lessons and tests are completed",
       "NO_EXAM": "This course has no final exam",
       "ATTEMPTS_EXHAUSTED": "No attempts left",
       "PASSED": "You have passed the exam"
@@ -1133,7 +1381,8 @@
       "IN_PROGRESS": "In progress",
       "SUBMITTED": "Submitted",
       "EXPIRED": "Time expired"
-    }
+    },
+    "testsProgress": "Module tests: {done}/{total}"
   },
   "results": {
     "title": "Results",
@@ -1166,7 +1415,23 @@
     "read": "Read",
     "onlyUnread": "Unread only",
     "all": "All",
-    "bell": "Notifications ({count} unread)"
+    "bell": "Notifications ({count} unread)",
+    "openReport": "Open report",
+    "types": {
+      "ACCESS_GRANTED": {
+        "title": "Course access granted",
+        "body": "You now have access to \"{course}\"."
+      },
+      "ACCESS_REJECTED": {
+        "title": "Course access request rejected",
+        "body": "\"{course}\": {reason}"
+      },
+      "CERTIFICATE_ISSUED": {
+        "title": "Certificate issued",
+        "body": "Certificate for \"{course}\": {id}",
+        "bodyNoCourse": "Certificate ID: {id}"
+      }
+    }
   },
   "profile": {
     "title": "Profile",
@@ -1186,7 +1451,7 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "passwordChanged": "Password changed",
-    "phoneHint": "You can also sign in with your phone number and reset your password by SMS. A new number is unverified.",
+    "phoneHint": "You can also sign in with your phone number. If you forget your password, write to an admin, who will give you a new one.",
     "completeTitle": "Complete your profile",
     "completeHint": "Enter your full name (it is printed on your certificate). The phone number is optional. Then you can go to your courses.",
     "passwordHint": "At least 8 characters. Your other devices will be signed out."
@@ -1195,7 +1460,9 @@
     "label": "Language",
     "uz": "O'zbekcha",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "course": "Course language",
+    "any": "All languages"
   },
   "errorPage": {
     "title": "Something went wrong",
@@ -1203,5 +1470,177 @@
     "retry": "Try again",
     "home": "Go to home page",
     "code": "Error code: {code}"
+  },
+  "support": {
+    "reportProblem": "Report a problem",
+    "title": "My reports",
+    "subtitle": "Platform bugs, mistakes in lessons and tests, or account questions. Answers show up here and in your notifications.",
+    "newReport": "New report",
+    "empty": "You haven't sent any reports yet.",
+    "number": "#{number}",
+    "answered": "New answer",
+    "updatedAt": "Last update: {date}",
+    "categories": {
+      "BUG": "Bug (something doesn't work)",
+      "PASSWORD_RESET": "Password / signing in",
+      "CONTENT": "Mistake in a lesson or question",
+      "ACCESS": "Course access",
+      "OTHER": "Other"
+    },
+    "categoryHints": {
+      "BUG": "A button does nothing, a video won't open, a page shows an error, etc.",
+      "PASSWORD_RESET": "You forgot your password or can't sign in.",
+      "CONTENT": "A mistake in a lesson text, video, question or answer.",
+      "ACCESS": "A course isn't open, or a question about your access request.",
+      "OTHER": "Another question or a suggestion."
+    },
+    "statuses": {
+      "OPEN": "New",
+      "IN_PROGRESS": "In progress",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "priorities": {
+      "LOW": "Low",
+      "NORMAL": "Normal",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "form": {
+      "title": "Report a problem",
+      "intro": "Describe the problem in detail and an admin will answer as soon as possible.",
+      "category": "What is it about?",
+      "subject": "Short summary",
+      "subjectPlaceholder": "For example: the lesson 3 video doesn't open",
+      "description": "Details",
+      "descriptionPlaceholder": "What happened and what do you need?",
+      "bugTips": "To help us fix it faster: list what you did step by step, say what you expected and what happened instead, and add a screenshot.",
+      "steps": "What did you do? (steps)",
+      "stepsPlaceholder": "1. Opened the course\n2. Went to lesson 3\n3. Clicked the video",
+      "expected": "What did you expect?",
+      "expectedPlaceholder": "The video should have played",
+      "actual": "What happened instead?",
+      "actualPlaceholder": "A black screen, the video never loaded",
+      "screenshots": "Screenshots",
+      "screenshotsHint": "Up to {max} images: JPG, PNG or WEBP, {mb} MB each at most.",
+      "addScreenshot": "Add screenshot",
+      "removeScreenshot": "Remove screenshot {name}",
+      "screenshotRecommended": "A screenshot makes the bug much quicker to find. Send without one?",
+      "sendWithout": "Send without screenshot",
+      "fileTooLarge": "{name}: the file is larger than {mb} MB",
+      "fileType": "{name}: only JPG, PNG or WEBP images",
+      "tooManyFiles": "At most {max} images",
+      "contact": "Other contact (optional)",
+      "contactHint": "Phone or Telegram, if we need to reach you faster.",
+      "contextTitle": "Added automatically",
+      "contextHint": "To help find the problem, the report includes:",
+      "contextPage": "Page: {page}",
+      "contextDevice": "Browser and screen: {screen}",
+      "contextNoPage": "Page: (none)",
+      "submit": "Send",
+      "sending": "Sending…",
+      "sent": "Your report was sent",
+      "invalid": "Please check the fields"
+    },
+    "detail": {
+      "back": "My reports",
+      "conversation": "Conversation",
+      "noMessages": "No answer yet. You'll get a notification when an admin replies.",
+      "you": "You",
+      "support": "Support",
+      "reply": "Write a reply",
+      "replyPlaceholder": "Your message…",
+      "send": "Send",
+      "sent": "Message sent",
+      "closedNote": "This report is closed. If you have a new problem, send a new report.",
+      "resolvedNote": "This report was marked resolved. If the problem is still there, reply and it opens again.",
+      "details": "Report",
+      "steps": "Steps",
+      "expected": "Expected",
+      "actual": "Actually happened",
+      "description": "Details",
+      "contact": "Contact",
+      "screenshots": "Screenshots",
+      "sentAt": "Sent: {date}"
+    },
+    "screenshotAlt": "Screenshot: {name}",
+    "imageError": "Couldn't open the image",
+    "openImage": "Enlarge screenshot {name}",
+    "password": {
+      "title": "I can't sign in",
+      "subtitle": "Enter your login and how we can reach you. An admin will set a new password and contact you.",
+      "login": "Login, email or phone",
+      "contact": "Phone or Telegram",
+      "contactHint": "The admin sends the new password here.",
+      "message": "Comment (optional)",
+      "submit": "Send request",
+      "done": "Request received",
+      "doneText": "If such an account exists, an admin will contact you at the address you gave.",
+      "backToLogin": "Back to sign in"
+    },
+    "admin": {
+      "title": "Support",
+      "subtitle": "Students' bug reports, questions and password-reset requests.",
+      "openCount": "{count} new",
+      "searchPlaceholder": "#, subject, student or login",
+      "filters": {
+        "status": "Status",
+        "active": "Active (new and in progress)",
+        "all": "All",
+        "category": "Type",
+        "priority": "Priority",
+        "assignee": "Assignee",
+        "mine": "Assigned to me",
+        "unassigned": "Unassigned"
+      },
+      "columns": {
+        "ticket": "Ticket",
+        "from": "From",
+        "status": "Status",
+        "priority": "Priority",
+        "assignee": "Assignee",
+        "updated": "Last activity"
+      },
+      "empty": "No tickets",
+      "signedOut": "Signed-out user",
+      "requester": "Login: {login}",
+      "back": "Support",
+      "from": "From",
+      "contact": "Contact",
+      "context": {
+        "title": "Technical details",
+        "page": "Page",
+        "browser": "Browser (client)",
+        "serverBrowser": "Browser (seen by server)",
+        "screen": "Screen",
+        "viewport": "Window",
+        "language": "Language",
+        "timezone": "Time zone",
+        "appVersion": "App version",
+        "ip": "IP address",
+        "course": "Course",
+        "lesson": "Lesson"
+      },
+      "matched": "Account with this login: {name}",
+      "matchedInactive": "Account disabled",
+      "notStudent": "This is not a student account: change its password with care.",
+      "noMatch": "No account with this login. Check the login with the person through their contact.",
+      "resetPassword": "Set a new password",
+      "openStudent": "Student page",
+      "manage": "Manage",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assignee",
+      "nobody": "Nobody",
+      "assignMe": "Assign to me",
+      "updated": "Saved",
+      "reply": "Reply",
+      "replyHint": "The student gets a notification. A new ticket moves to \"In progress\".",
+      "replyPlaceholder": "Your answer…",
+      "send": "Send reply",
+      "sent": "Reply sent",
+      "noConversation": "No conversation yet",
+      "signedOutNoReply": "This person is not signed in: send the answer through the contact they gave."
+    }
   }
 }

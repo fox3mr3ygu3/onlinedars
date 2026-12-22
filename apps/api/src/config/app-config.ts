@@ -23,9 +23,4 @@ export class AppConfig {
       .filter(Boolean);
     return [this.env.WEB_URL, ...extra];
   }
-
-  /** True when Eskiz credentials exist; otherwise the console SMS provider is used. */
-  get hasEskiz(): boolean {
-    return Boolean(this.env.ESKIZ_EMAIL && this.env.ESKIZ_PASSWORD);
-  }
 }

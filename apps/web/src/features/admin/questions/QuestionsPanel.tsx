@@ -2,42 +2,46 @@
 
 import type { QuestionInput } from '@onlinedars/shared';
 import { Pencil, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { AdminQuestion } from '@/lib/api/admin/types';
+import type { AdminLinkedQuestion, AdminQuestion } from '@/lib/api/admin/types';
 import { DeleteIconButton } from '../common/controls';
 import { Badge, EmptyState, Section } from '../common/ui';
-import { canAddQuestion } from '../practices/completeness';
-import { Counter } from '../practices/PracticesBoard';
 import { QuestionEditor } from './QuestionEditor';
 import { fromQuestion } from './questionModel';
 
 /**
- * Question list with add/edit/delete. With `limit` (practice: 6) it shows the "Questions n/6"
- * counter and disables "Add" at the limit. Exam pools pass no limit.
+ * Question list with add/edit/delete. `showCount` adds the number of questions to the header.
+ * `linked` (module tests): lesson-test questions put in by "auto-create test", listed after the
+ * own ones; they are edited in their lesson and can only be taken out of the test here.
  */
 export function QuestionsPanel({
   title,
   questions,
-  limit,
+  linked = [],
+  showCount = false,
   onCreate,
   onUpdate,
   onDelete,
+  onUnlink,
   headerExtra,
 }: {
   title: ReactNode;
   questions: AdminQuestion[];
-  limit?: number;
+  linked?: AdminLinkedQuestion[];
+  showCount?: boolean;
   onCreate: (input: QuestionInput) => Promise<unknown>;
   onUpdate: (id: string, input: QuestionInput) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
+  onUnlink?: (questionId: string) => Promise<unknown>;
   headerExtra?: ReactNode;
 }) {
   const t = useTranslations('admin');
   const [editing, setEditing] = useState<AdminQuestion | 'new' | null>(null);
-  const addAllowed = limit === undefined || canAddQuestion(questions.length, limit);
+  const total = questions.length + linked.length;
 
   return (
     <Section
@@ -45,35 +49,19 @@ export function QuestionsPanel({
       actions={
         <>
           {headerExtra}
-          {limit !== undefined && (
-            <Counter
-              testId="questions-counter"
-              label={t('practices.questionsCounter', { count: questions.length, required: limit })}
-              count={questions.length}
-              required={limit}
-            />
+          {showCount && (
+            <Badge data-testid="questions-counter" className="text-sm">
+              {t('practices.questionCount', { count: total })}
+            </Badge>
           )}
-          <Button
-            type="button"
-            size="sm"
-            disabled={!addAllowed}
-            title={
-              !addAllowed && limit ? t('questions.limitReached', { required: limit }) : undefined
-            }
-            onClick={() => setEditing('new')}
-          >
+          <Button type="button" size="sm" onClick={() => setEditing('new')}>
             <Plus aria-hidden />
             {t('questions.add')}
           </Button>
         </>
       }
     >
-      {!addAllowed && limit !== undefined && (
-        <p className="text-muted-foreground mb-3 text-xs">
-          {t('questions.limitReached', { required: limit })}
-        </p>
-      )}
-      {questions.length === 0 ? (
+      {total === 0 ? (
         <EmptyState>{t('questions.empty')}</EmptyState>
       ) : (
         <ol className="grid grid-cols-1 gap-2">
@@ -81,7 +69,7 @@ export function QuestionsPanel({
             <li
               key={q.id}
               data-testid="question-row"
-              className="bg-card hover:bg-tint/60 hover:border-primary/30 flex items-start gap-1 rounded-xl border p-3 transition-colors sm:gap-3 sm:p-4"
+              className="bg-card flex items-start gap-1 rounded-xl border p-3 sm:gap-3 sm:p-4"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -102,6 +90,43 @@ export function QuestionsPanel({
                 <Pencil aria-hidden />
               </Button>
               <DeleteIconButton label={t('common.delete')} onConfirm={() => onDelete(q.id)} />
+            </li>
+          ))}
+          {linked.map((q, i) => (
+            <li
+              key={q.questionId}
+              data-testid="linked-question-row"
+              className="bg-card flex items-start gap-3 rounded-xl border border-dashed p-3 sm:p-4"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="bg-primary/10 text-primary rounded-lg px-2 py-0.5 text-xs font-bold">
+                    {t('questions.number', { n: questions.length + i + 1 })}
+                  </span>
+                  <Badge tone="info">{t(`questions.types.${q.type}`)}</Badge>
+                  <Badge>{t('questions.points', { points: q.points })}</Badge>
+                  <Badge tone="success">
+                    {t('questions.fromLesson', { title: q.lessonTitle })}
+                  </Badge>
+                </div>
+                <p className="line-clamp-2 text-sm font-medium">{q.prompt}</p>
+              </div>
+              <Button asChild size="icon" variant="ghost">
+                <Link
+                  href={`/admin/practices/${q.lessonPracticeId}`}
+                  aria-label={t('questions.editInLesson')}
+                  title={t('questions.editInLesson')}
+                >
+                  <Pencil aria-hidden />
+                </Link>
+              </Button>
+              {onUnlink && (
+                <DeleteIconButton
+                  label={t('questions.unlink')}
+                  message={t('questions.unlinkConfirm')}
+                  onConfirm={() => onUnlink(q.questionId)}
+                />
+              )}
             </li>
           ))}
         </ol>

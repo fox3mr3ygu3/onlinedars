@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ErrorCode, MB } from '@onlinedars/shared';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VideoQualityQueue } from '../../jobs/video-quality.queue';
+import type { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
 import { errorOf } from '../courses/testing/prisma-mock';
 import { AppConfig } from '../../config/app-config';
 import { parseEnv } from '../../config/env';
@@ -25,10 +27,16 @@ const file = (buffer: Buffer, mimetype: string, originalname = 'f') => ({
 describe('FilesService.upload', () => {
   let storage: MemoryStorageService;
   let service: FilesService;
+  let previews: { request: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
+    previews = { request: vi.fn(async () => 'PREPARING') };
     storage = new MemoryStorageService('http://api/files');
-    service = new FilesService(storage);
+    service = new FilesService(
+      storage,
+      previews as unknown as DocumentPreviewQueue,
+      {} as VideoQualityQueue,
+    );
   });
 
   it('stores a valid image and returns {id, url}', async () => {
@@ -43,6 +51,15 @@ describe('FilesService.upload', () => {
       sizeBytes: PNG.length,
       originalName: 'rasm.png',
     });
+  });
+
+  it('starts converting an Office file right away, and nothing for a PDF', async () => {
+    const pptx = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    const zipHead = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0]);
+    const res = await service.upload(file(zipHead, pptx, 'dars.pptx'), 'FILE');
+    expect(previews.request).toHaveBeenCalledExactlyOnceWith(res.key);
+    await service.upload(file(PDF, 'application/pdf'), 'FILE');
+    expect(previews.request).toHaveBeenCalledTimes(1);
   });
 
   it('FILE_REQUIRED without a file', async () => {

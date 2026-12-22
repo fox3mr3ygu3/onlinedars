@@ -1,6 +1,13 @@
 import { QuestionType } from '@onlinedars/shared';
 import { describe, expect, it } from 'vitest';
-import { shuffle, type StoredQuestion, toPublicQuestion } from './public-question';
+import {
+  seededRand,
+  shuffle,
+  type StoredQuestion,
+  toPublicQuestion,
+  toShuffledOptions,
+  toShuffledPublicQuestions,
+} from './public-question';
 
 const base = {
   imageUrl: null,
@@ -102,5 +109,65 @@ describe('shuffle', () => {
   });
   it('uses the injected random source', () => {
     expect(shuffle([1, 2, 3], () => 0)).toEqual([2, 3, 1]);
+  });
+});
+
+describe('per-student shuffle', () => {
+  const choice = (n: number): StoredQuestion => ({
+    ...base,
+    id: `q${n}`,
+    type: QuestionType.MULTIPLE_CHOICE,
+    prompt: `Q${n}`,
+    position: n,
+    options: ['a', 'b', 'c', 'd'].map((x, i) =>
+      o(`q${n}${x}`, x, { position: i + 1, isCorrect: i === 0 }),
+    ),
+  });
+  const trueFalse: StoredQuestion = {
+    ...base,
+    id: 'tf',
+    type: QuestionType.TRUE_FALSE,
+    prompt: 'TF',
+    position: 99,
+    options: [o('t', 'True', { position: 1, isCorrect: true }), o('f', 'False', { position: 2 })],
+  };
+  const questions = [...Array.from({ length: 8 }, (_, i) => choice(i + 1)), trueFalse];
+  const ids = (qs: { id: string }[]) => qs.map((q) => q.id).join(',');
+
+  it('seededRand is stable for one seed, differs across seeds and secrets', () => {
+    const roll = (seed: string, secret = 's') => {
+      const r = seededRand(seed, secret);
+      return Array.from({ length: 10 }, () => r(1000));
+    };
+    expect(roll('u1')).toEqual(roll('u1'));
+    expect(roll('u1')).not.toEqual(roll('u2'));
+    expect(roll('u1', 'other')).not.toEqual(roll('u1'));
+    expect(roll('u1').every((n) => n >= 0 && n < 1000)).toBe(true);
+  });
+
+  it('same student → same order; another student → another order', () => {
+    const forUser = (u: string) => toShuffledPublicQuestions(questions, seededRand(u, 'k'));
+    expect(ids(forUser('alice'))).toBe(ids(forUser('alice')));
+    const orders = new Set(['alice', 'bob', 'carol', 'dave'].map((u) => ids(forUser(u))));
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it('keeps every question and option, never leaks isCorrect, true/false keeps its order', () => {
+    const out = toShuffledPublicQuestions(questions, seededRand('x', 'k'));
+    expect(out.map((q) => q.id).sort()).toEqual(questions.map((q) => q.id).sort());
+    for (const q of out) {
+      expect(JSON.stringify(q)).not.toContain('isCorrect');
+      if (q.id === 'tf') expect(q.options.map((x) => x.id)).toEqual(['t', 'f']);
+      else
+        expect(q.options.map((x) => x.id).sort()).toEqual(
+          ['a', 'b', 'c', 'd'].map((x) => `${q.id}${x}`),
+        );
+    }
+    // Over 8 four-option questions at least one must not start with the stored first option.
+    expect(out.some((q) => q.id !== 'tf' && q.options[0]!.id !== `${q.id}a`)).toBe(true);
+  });
+
+  it('toShuffledOptions keeps the question order', () => {
+    expect(ids(toShuffledOptions(questions, seededRand('x', 'k')))).toBe(ids(questions));
   });
 });

@@ -9,14 +9,425 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
-## 2026-12-12 — coordinator — feat/mobile-ui
+## 2026-12-21 — coordinator — release v1.13.0
 
-- Done: the public site, student cabinet and admin panel work on phones from 320 px, upright and
-  sideways: admin tables become cards, dialogs and menus stay on screen, bigger touch targets, no zoom
-  when a field is tapped. New `acceptance/mobile-panels.spec.ts` (every page, admin jobs, an exam).
-- Not tested on a real iPhone or Android phone, only in Chromium with phone emulation. Tailwind v4
-  needs about iOS 16.4 / Chrome 111 or newer.
-- Next: merge, release with a tag (user's yes), then try it on a real phone.
+- Done: changelog for v1.13.0 (#78 certificate templates: own text gets a new draggable box,
+  optional serial number № 00001).
+- Deploy: migration `0017_certificate_serial_number` runs by itself after the backup and numbers
+  the certificates already issued by issue date.
+- After the production deploy: to print the number, switch "Tartib raqami" on in the template,
+  then "Berilgan sertifikatlarni yangilash" for certificates already issued.
+- Next: merge, tag `v1.13.0`, the user approves `production`.
+- Blockers / questions: were № 00001–00011 already given out on paper? The platform counts from 1.
+
+## 2026-12-21 — coordinator — feat/certificate-text-box-serial
+
+- Done: in the certificate template editor "add your own text" creates a new box on a free place
+  (`newBox` in `field-box.ts`), focused for typing and draggable. New optional field `serialNumber`
+  (№ 00001): `Certificate.serialNumber`, counted by a Postgres sequence over all certificates
+  (migration 0017, older certificates numbered by issue date).
+- Next: PR, merge when green, release.
+- Blockers / questions: none. The user confirmed: the count starts from 1, printed as № 00001
+  like on their paper template.
+
+## 2026-12-18 — coordinator — release v1.12.0
+
+- Done: changelog for v1.12.0 (#75 "auto-create test" for module tests: N random lesson-test
+  questions linked once, the same for every student; replaces the per-student draw).
+- Deploy: migration `0016_module_test_linked_questions` runs by itself after the backup.
+- Still open on production (from v1.11.0): GDP final exam has 0 own questions; tick
+  "Dars testlari savollarini ham qo'shish" on its exam page and save.
+- Next: merge, tag `v1.12.0`, the user approves `production`.
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — feat/module-test-auto-create
+
+- Done: replaced the per-student random draw of module tests with "auto-create test": the admin
+  picks N, the server links N random lesson-test questions once (`PracticeQuestionLink`, migration
+  0016), the same for every student, shown in the practice's question list with their lesson and
+  removable. Old `randomQuestionCount` values are converted to links by the migration; the column
+  stays (contract later). API + web + unit specs; e2e `module-test-auto-create.e2e-spec.ts` runs
+  in CI.
+- Next: PR, merge when green; release with the v1.11.0 deploy (still waiting for the user's
+  production approval when this was written).
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — release v1.11.0
+
+- Done: changelog for v1.11.0 (#73 final exam uses lesson-test questions, random pick and shuffle
+  split; #74 module-test row reads as its own test). The release commit rides on #74's branch to
+  save a CI round; the user asked for merge and release.
+- Deploy: migration `0015_exam_lesson_questions_random_pick` runs by itself after the backup.
+- After the production deploy: GDP final exam is active with 0 own questions; tick
+  "Dars testlari savollarini ham qo'shish" on its exam page and save.
+- Next: merge #74 after green CI, tag `v1.11.0`, the user approves `production`.
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — fix/module-test-row-button
+
+- Done: the module-test row on the course program page had an icon-only edit link and a bare
+  "Test" switch; the user read it as "students must pass the lesson tests". Now: "Test yaratish" /
+  "Testni tahrirlash" button, "Talabalar uchun yoqilgan" switch, and a hint that it is a separate
+  test after the module's lessons. Lesson rows keep their compact controls.
+- Next: merge, then release v1.11.0 (with #73).
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — feat/exam-lesson-questions
+
+- Done: final exam can also draw from the course's lesson-test questions (tick, default off; used
+  where they are, never copied: no duplicates in the DB). "Pick at random" and "shuffle the order"
+  are two settings now (migration `0015_exam_lesson_questions_random_pick`, `randomPick` starts
+  equal to `shuffleQuestions`). Fixed: editing an exam question (web sent PATCH, API has PUT) and
+  the question list stopping at 100. API e2e `exam-lesson-questions.e2e-spec.ts` (CI only here).
+- Live data: the GDP course's final exam is active with 0 own questions; after the release the
+  admin ticks "Dars testlari savollarini ham qo'shish" there (60 questions).
+- Next: merge after green CI, release (the user decides).
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — chore/release-v1.10.0
+
+- Done: changelog for v1.10.0 (module test random questions #69, certificate without signature and
+  stamp + regenerate button #70; both merged). The user asked for the release.
+- Deploy: migration `0014_module_test_random_pool` (new column with default 0, CHECK, replaced
+  `enforce_test_complete`) runs by itself after the backup. No new env.
+- After the production deploy: an admin presses "Berilgan sertifikatlarni yangilash" on Admin →
+  Certificates once, so issued certificates are made again without the signature and stamp.
+- Next: merge after green CI, tag `v1.10.0` (needs the user's yes), the user approves `production`.
+- Blockers / questions: none.
+
+## 2026-12-17 — coordinator — fix/certificate-no-sign-stamp
+
+- Done: removed the director's signature and stamp from certificates. They were drawn into the
+  background image, so `apps/api/src/templates/certificate/assets/sino-background.jpg` (and its web
+  copy `apps/web/public/brand/sino-certificate-bg.jpg`) now has the whole signature row painted out
+  with the white background (x 240–1230, y 720–975 of 1491×1055: "Direktor", line, signature,
+  stamp, "M.Z.NURULLAYEVA"); frame, logo and "SERTIFIKAT" untouched, same size, same JPEG tables.
+  The HTML template never had signature fields; comments updated, a spec guards it. The seed's
+  default template stores no background, so it uses the new image automatically. Checked a PDF
+  rendered locally with the real renderer (Chrome) and the built-in template.
+- Issued certificates: the user asked to regenerate them. Added `POST /admin/certificates/regenerate-pdfs`
+  (ADMIN, audited `CERTIFICATE_PDFS_REGENERATED`) and the button "Berilgan sertifikatlarni
+  yangilash" on Admin → Certificates. It queues a forced re-render (`force` job, own job id) of every
+  certificate that is not revoked; number, name, course title and date are snapshots and stay, the
+  current template/background/course hours are used, and the old PDF stays downloadable until the
+  new one replaces it (same key). Nothing ran against production.
+- Admin templates with their own uploaded background (`CertificateTemplate.backgroundImageUrl`)
+  keep that image; an admin must upload a clean one, then press the button again.
+- Next: merge after green CI, release; **after the production deploy an admin presses the button
+  once** (also in USER_ACTIONS).
+
+## 2026-12-17 — coordinator — feat/module-test-random-pool
+
+- Done: a module test can draw random questions from the module's lesson tests. Per practice:
+  `randomQuestionCount` (0 = off), with or without own questions. Pool = questions of the module's
+  published lessons whose test is on. The draw is not stored: seeded with
+  `modpool:{practiceId}:{userId}:{tries}`, recomputed in `submitPractice` inside the advisory lock,
+  so the graded set is the served set; a new try draws again. "Has questions" (student filter,
+  counters, switch-off, DB trigger) counts the draw. Admin: number field with "N ta mavjud" in the
+  module practice editor and the "new practice" dialog; the practice card shows "+N tasodifiy".
+  Migration `0014_module_test_random_pool` (column + CHECK + replaced `enforce_test_complete`).
+- Tests: API unit (draw helper, progress, practices, content utils, lessons) and web unit pass
+  locally. The new API e2e `module-test-pool.e2e-spec.ts` was not run here (no Docker/Postgres on
+  this PC); CI runs it.
+- Next: merge after green CI (the user decides). Release notes: migration 0014 runs by itself.
+- Blockers / questions: none.
+
+## 2026-12-16 — coordinator — chore/release-v1.9.0
+
+- Done: changelog for v1.9.0 (per-student test shuffle #67, background image cleanup on deploy #66).
+  The user asked for the release.
+- Deploy: no migrations, no new env. First release that uses the background cleanup after a healthy deploy.
+- Next: merge after green CI, tag `v1.9.0`, the user approves `production`.
+- Blockers / questions: none.
+
+## 2026-12-16 — coordinator — feat/test-shuffle
+
+- Done: lesson and module tests are shuffled per student: question order and the options of
+  MULTIPLE_CHOICE / IMAGE_BASED questions (true/false keeps True, False). The order is seeded with
+  HMAC(JWT_ACCESS_SECRET, practice + student + number of tries), so it is stable on reload, differs
+  between students and changes on every new try, and the stored order can't be worked out from it.
+  The final exam, when `shuffleQuestions` is on, now also shuffles options (per attempt). The result
+  screen lists questions in the order the student saw them. Grading is by id, so nothing else changed.
+- Next: merge after green CI. A per-test on/off toggle could be added later if the admin wants one.
+- Blockers / questions: none.
+
+## 2026-12-15 — coordinator — fix/deploy-cleanup-background
+
+- Done: the v1.8.1 production deploy timed out twice (30 min) while deleting old images: on this
+  server one `docker image rm` takes 1-12 minutes. Cleanup now runs after a healthy deploy, detached
+  (`deploy.sh --cleanup`, log in `logs/cleanup.log`), and before the pull only below `MIN_FREE_GB`.
+  Production job limit 30 → 60 minutes. Tested locally with fake `docker`/`df`.
+- The server now holds only v1.7.0 and v1.8.1 images (28 GB free), so the v1.8.1 re-run had no
+  cleanup to do.
+- Next: merge after green CI; it applies from the next release tag.
+- Blockers / questions: none.
+
+## 2026-12-15 — coordinator — fix/deploy-disk-cleanup
+
+- Done: the `v1.8.0` production deploy failed while pulling images: "no space left on device". Nothing
+  had changed on the server (it stops before backup and migration); the site stayed on v1.7.0.
+  `deploy.sh` now removes this app's web/api/worker images of every tag except the running one and the
+  new one before pulling (and after a healthy start), and logs free disk. Tested locally with a fake
+  `docker` (normal, fresh server, failing `docker image ls`, look-alike tags). Release as v1.8.1.
+- Next: tag `v1.8.1`, the user approves `production`; check the deploy log for the free-disk lines.
+  If the pull still fails, the disk is full of something else (backups, uploads, video copies): look
+  with `df -h` / `docker system df` on the server.
+- Blockers / questions: none.
+
+## 2026-12-15 — coordinator — chore/release-v1.8.0
+
+- Done: changelog for v1.8.0 (support reports #61, translated notifications and the unsaved-exam
+  notice #62, SMS password reset removed #63; all merged). The user asked for the release.
+- Deploy: migration `0013_support_tickets` (new tables and enums only) runs by itself after the
+  backup. No new env. `ESKIZ_*` in the server `.env` is ignored now and can be deleted.
+- Next: tag `v1.8.0` on `main`; the user approves the `production` deployment. After it: send a test
+  report as a student and answer it as admin; GPN content (final exam, pass scores, lesson lengths,
+  placeholder questions); support contacts in Settings.
+- Blockers / questions: none.
+
+## 2026-12-15 — coordinator — fix/remove-sms-password-reset
+
+- Done: merged #62 and #61 (user's yes). Removed SMS password reset as the user asked: the three
+  `/auth` OTP/reset endpoints, OTP service, Eskiz/console SMS providers, `ESKIZ_*` env, the
+  forgot-password form, its translations and docs. `/forgot-password` redirects to
+  `/password-help`; the profile hint no longer promises SMS.
+- Kept: `OtpCode` table and `OtpPurpose` enum (rollback-safe); the no-op notification SMS channel.
+- Tests: all unit tests, typecheck, lint. API e2e now checks the three endpoints are 404.
+- Deploy: no migration. `ESKIZ_*` can be deleted from the server `.env` (ignored now).
+- Next: release; later migration to drop `OtpCode` / `OtpPurpose`; support-reply notifications
+  are still Uzbek-only.
+- Blockers / questions: none.
+
+## 2026-12-15 — coordinator (side session) — feat/support-reports
+
+- Done (asked by the user): "Report a problem" support tickets. Students: top-bar button and footer
+  link → `/cabinet/support/new` (bug with steps / expected / actual + up to 3 screenshots, content,
+  access, password, other; page, browser, screen and course / lesson attached), "Murojaatlarim" list
+  and detail with replies. Signed out: `/password-help` from the sign-in and forgot-password pages.
+  Admin: `/admin/support` inbox with the new-count badge, detail with screenshots and technical
+  details, reply, status / priority / assignee, "Yangi parol berish" for password requests. Why and
+  how: `docs/DECISIONS.md` (2026-12-15); routes: `docs/api/ROUTES.md`; admin guide section 13.
+- Tests: API unit (`support.service.spec.ts`), API e2e (`test/support.e2e-spec.ts`: ownership, roles,
+  audit, notifications, signed-out limits), web unit, Playwright `e2e/acceptance/support-ticket.spec.ts`.
+  DB e2e and Playwright full-stack ran only in CI (no Docker on this PC).
+- Deploy: migration `0013_support_tickets` (new enums + tables only). No new env, no new dependency.
+- Next: the user reviews and merges the PR; release when they say so.
+- Blockers / questions: none.
+
+## 2026-12-14 — coordinator — chore/release-v1.7.0
+
+- Done: changelog for v1.7.0 (certificate templates from a PDF with a form, PR #59 is merged). The user
+  asked for the release.
+- Deploy: no migration, no new env. There is no staging server (`STAGING_HOST` is not set), so this
+  version was not tried on a server before.
+- Next: the user approves the `production` deployment of tag `v1.7.0`. After it: make a template from a
+  real PDF of the academy with no course ticked and "Standart shablon" off, look at it, then tick the
+  courses.
+- Blockers / questions: content managers see "Sertifikat shablonlari" in the menu, but the API allows
+  only ADMIN.
+
+## 2026-12-14 — coordinator — feat/certificate-form-fields
+
+- Done (asked by the user): certificate templates from a PDF with a form. The PDF's texts are found and
+  clickable, each field is connected by a click, the sample text leaves the design, own texts, boxes
+  that fit long text, suggestions in uz/ru/en, saving blocked while a required field has no place.
+  Why and how: `docs/DECISIONS.md` (2026-12-14); for admins: `docs/ADMIN_GUIDE_uz.md`, section 11.
+- Tests: unit, API e2e (also: two certificates of one template have their own number and QR code),
+  Playwright `e2e/acceptance/certificate-template.spec.ts`. Looked at PDFs from the worker image:
+  landscape, portrait, a 120-character name, a very long course name, Uzbek Cyrillic.
+- Deploy: no migration, no new env. Nine `@fontsource` packages in web and api.
+- Next: the user merges and releases when they say so. Try a real certificate PDF of the academy: only
+  self-made samples were used so far.
+- Questions: content managers see "Sertifikat shablonlari" in the menu, but the API allows only ADMIN.
+  Hide the menu item, or allow them?
+
+## 2026-12-14 — coordinator — chore/release-v1.6.0
+
+- Done: changelog for v1.6.0 (video quality and speed, certificate templates from a PDF, speed counts
+  towards the watch time; PR #57 is merged). The user asked for the release.
+- Deploy: migration `0012_video_qualities_certificate_layout` runs by itself after the backup. No new env.
+  The worker image now has ffmpeg. Check the free disk space of the server first: video copies need room.
+- Next: the user approves the `production` deployment of tag `v1.6.0`. After it: open each older video
+  once so its copies are made, and check the countdown of a lesson at 2×.
+- Blockers / questions: none.
+
+## 2026-12-14 — coordinator — feat/video-quality-certificate-pdf
+
+- Done (asked by the user): quality (360p–1080p) and speed (0.5×–2×) menus for uploaded lesson videos;
+  certificate templates from a PDF with the fields placed by dragging, number and QR put on by the
+  platform; courses ticked on the template page. Saving an edited template works again (the web app
+  sent PATCH, the API has PUT).
+- Tests: unit, API e2e, Playwright smoke. Checked by hand with the real worker image: a 1080p video
+  became 360/480/720p, the player at 1280 and 375 px, a landscape and a portrait certificate PDF.
+- Deploy: migration `0012_video_qualities_certificate_layout` (one nullable column, one table). No new
+  env on the server: ffmpeg is in the worker image, which grows by a few hundred MB. Video copies need
+  extra disk and worker CPU.
+- Next: merge the PR and release, when the user says so. Then open the live videos once, so their
+  copies are made.
+- Decided by the user: playback speed counts towards the 75 % watch time (up to 2×).
+- Local Redis: db 5 belongs to the `academy` worktree. Check `INFO keyspace` before taking a number.
+
+## 2026-12-15 — coordinator — fix/notification-texts-exam-notice
+
+- Done: live-site test of sino-mededu.uz as admin and student (all pages, 355 admin API reads,
+  authorization, watch time, practice tries, exam, certificate PDF and verify). Fixed the two code
+  bugs found: notifications are built from `type` + `data` in the UI language
+  (`features/cabinet/notification-text.ts`; old certificate rows with the bare `certificateIssued`
+  key read well too), and the admin exam page shows a notice while no exam is saved.
+- Tests: `notification-text.spec.tsx`, `exam-editor.spec.tsx`, `certificates.spec.ts`. All web and
+  API unit tests, typecheck and lint pass. (Locally, run `pnpm --filter @onlinedars/shared build`
+  and `prisma generate` after a pull, or several specs fail with stale builds.)
+- Deploy: no migration, no new env.
+- Next (admin content, not code): GPN has no final exam (save it on its exam page and add
+  questions); 31 of 44 GPN practices have pass score 0; GPN lessons have no length; GPN practice
+  questions are placeholders ("1"–"6"); lesson titles are file names; direction "gdp" has
+  placeholder text; teachers, FAQ and support contacts are empty. Eskiz SMS is still not set up,
+  but the profile page promises SMS password reset.
+- Blockers / questions: none. PR #61 (support reports) touches `NotificationsList.tsx` and the
+  message files too; expect a small merge conflict.
+
+## 2026-12-13 — coordinator — chore/release-v1.5.1
+
+- Done: changelog for v1.5.1 (admin exam page fix, PR #55). The user asked for the release.
+- Deploy: web change only. No migration, no new env.
+- Next: the user approves the `production` deployment of tag `v1.5.1`. After it: check the exam
+  settings of live courses (GPN), and re-record the exam part of the admin video.
+- Blockers / questions: none.
+
+## 2026-12-13 — frontend-admin — fix/admin-exam-config
+
+- Done: the exam page read the API's `{ courseId, exam, … }` reply as the exam itself. A new exam
+  showed "no exam for this course" after saving, and a reload showed the default settings instead of
+  the saved ones (saving again overwrote them). `getExam`/`saveExam` now return `exam`.
+- Tests: `exam-editor.spec.tsx` (fails on the old code), an acceptance test in `admin.spec.ts`.
+- Deploy: web only. No migration, no new env.
+- Next: PR, then a patch release. Check the exam settings of live courses once: they may have been
+  overwritten with the defaults (20 questions, 30 minutes, 70%, unlimited tries).
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — chore/release-v1.5.0
+
+- Done: changelog for v1.5.0 (optional and module tests, free test size, 3 tries with a rewatch,
+  minimum watch time, answers hidden until done; PRs #51–#53). The user asked for the release.
+- Deploy: migrations up to `0011_test_tries_watch_time` run by themselves after the backup. No new env.
+  There is no staging server: merging to `main` only builds the images.
+- Next: tag `v1.5.0` on `main`; the user approves the `production` deployment. After it: set pass
+  scores on older tests and lengths on lessons.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — feat/hide-answers-until-done
+
+- Done: after a failed try with tries left, the API sends no correct answers or explanations
+  (`answersHidden`); they appear on a pass or after the last try. PR #52 is merged.
+- Tests: unit, API e2e, all Playwright specs; result screen checked at 375 px.
+- Deploy: no migration, no new env.
+- Next: set pass scores on older tests and lengths on lessons (admin), then a release PR.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — feat/test-tries-watch-time
+
+- Done: (1) tests have any size, the 4×6 rule is gone; (2) 3 tries per required practice, then the
+  lesson (module test: the module's required lessons) must be watched again for 3 new ones;
+  (3) a lesson counts as viewed after 75% of its length, counted on the server; its test opens then.
+- Tests: unit, API e2e and all Playwright specs; a 1-minute lesson checked in real time; screens
+  checked at 375 and 1280 px.
+- Deploy: migration `0011_test_tries_watch_time` (additive). No new env. Run `pnpm db:migrate`.
+- Next: tests made before this have pass score 0, so the 3 tries start only after an admin sets a
+  pass score.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — feat/optional-tests
+
+- Done: (1) tests are optional and can sit after a lesson and/or at the end of a module
+  (`testEnabled`, `/admin/modules/:id/test`, `/cabinet/courses/:id/modules/:id/test`); (2) a course
+  is publishable while some lessons are drafts; (3) lessons and whole modules are published with a
+  checkbox in the program editor; (4) lessons can be added to a published course without re-locking
+  anything a student already opened.
+- Tests: unit, API e2e and all Playwright specs (new `acceptance/optional-tests.spec.ts`); checked
+  in a browser at 375 and 1280 px.
+- Deploy: migration `0010_optional_tests` (backfills `testEnabled`; tried on a copy of a dev
+  database). No new env. Run `pnpm db:migrate` locally. Rollback limits: `docs/DECISIONS.md`.
+- Next: merge, then a release PR and tag when the user wants it live.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — chore/release-v1.4.0
+
+- Done: PR #49 (academy name and emblem, lesson files in the program, bulk lesson actions, stored
+  file cleanup, clickable cards, course language) is merged; changelog for v1.4.0.
+- Deploy: migrations `0008_course_language` (new column, default UZ) and `0009_academy_name` (renames
+  the stored platform name only where it is still "Sino Education"). No new env to set.
+- Next: the user approves the `production` deployment of tag `v1.4.0`. After it: set the language of
+  the Russian and English courses (all existing ones are marked Uzbek).
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — feat/academy-brand-and-content-tools
+
+- Done: (1) academy name and larger emblem everywhere (`Brand`, `PLATFORM_NAME`); (2) lesson files
+  managed inside the course program (`MaterialsPanel`), lesson delete, bulk delete / move / publish
+  (`BulkBar`, client-side over the existing endpoints); (3) stored files are removed with their
+  material (`MaterialFilesService`); (4) `card-link` for clickable cards; (5) course language.
+- Tests: unit, API e2e and all Playwright specs; checked in a browser at 375, 768, 1024 and 1280 px.
+- Deploy: migrations `0008_course_language` and `0009_academy_name` (both additive / data only). No
+  new env. Files orphaned by deletes made before this release stay on the disk.
+- Local tip: `API_URL` is baked into the web build (rewrites), so set it for `next build`, and set
+  `E2E_API_URL` for the acceptance specs, when the API is not on :4000.
+- The SMS text still says "Sino Education": Eskiz must approve a template first (USER_ACTIONS).
+- Next: merge, release PR v1.4.0, tag; the user approves the `production` deployment.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — chore/release-v1.3.0
+
+- Done: PR #47 (public/private courses, lesson file viewer) is merged; changelog for v1.3.0.
+- Tested the whole Office chain locally with the worker image built from `main` and a 768 MB limit:
+  admin upload -> Redis queue -> LibreOffice -> viewer took 1.7 s for a 12-slide .pptx; a damaged
+  .pptx shows the error with the download link; the viewer endpoints answer 401 without sign-in.
+- Deploy: migration `0007_course_visibility` (additive) and a larger worker image; no new env to set.
+  There is no staging server: merging to `main` only builds the images.
+- Next: merge the release PR, then with the user's explicit yes tag `v1.3.0` on `main` and approve
+  the `production` deployment. After it: open an uploaded .pptx as a student on the live site.
+- Blockers / questions: none.
+
+## 2026-12-13 — coordinator — feat/course-visibility-and-viewer
+
+- Done: (1) courses are PUBLIC or PRIVATE (admin form, list filter); students see public courses they
+  do not have on the dashboard with module/lesson counts and a request button; a private course is
+  404 without access and cannot be requested. (2) PDF, Word, PowerPoint, Excel and text files open in
+  the lesson page (`DocumentViewer`, pdf.js); Office files become PDF in the worker (LibreOffice).
+- Tests: unit, API e2e and Playwright specs for both. Tried in a browser with a .pptx at desktop and
+  375 px. LibreOffice in the built worker image converted .pptx, .docx and .xlsx with 768 MB of memory.
+- Not tried: the whole chain upload -> Redis queue -> worker -> viewer in one run (parts tested apart).
+- Next: PR -> CI -> merge (user's yes), check an uploaded .pptx on staging, then release. Needs
+  migration `0007_course_visibility` and the new worker image (about 360 MB larger).
+- Blockers / questions: none. On a PC without LibreOffice (`SOFFICE_PATH`) Office files show the
+  download link instead. Do not run Docker builds and Playwright together on a 16 GB PC.
+
+## 2026-12-13 — coordinator — chore/release-v1.2.0
+
+- Done: PR #45 (module file uploads, progress inside the module, cover upload fix) is merged;
+  changelog for v1.2.0. No migration, env or infra change since v1.1.0.
+- Next: merge the release PR, then with the user's explicit yes tag `v1.2.0` on `main` and approve
+  the `production` deployment. After it: upload a real cover and a .pptx on the live site.
+- Blockers / questions: none.
+
+## 2026-12-13 — frontend-admin — feat/module-file-uploads (on top of fix/cover-upload-purpose)
+
+- Done: files dropped on a module (or picked) become lessons whatever their type: video, PDF,
+  PowerPoint, Word, Excel, ZIP, TXT, CSV (FILE material) and images (IMAGE material). The type comes
+  from the extension (`uploadMimeType` in shared), because Windows reports none or another one for
+  .pptx, .zip and .csv. `uploadFile` reports progress; the unused `adminUpload` is gone.
+  Upload progress is shown inside the module the files were added to (also when collapsed).
+- Tests: shared 31, web 246, `course-builder.spec.ts` against a local API; cover upload checked too.
+- Next: PR #45 -> CI -> merge (contains the cover fix), then release.
+- Blockers / questions: none. Documents have public unguessable links, unlike private videos.
+
+## 2026-12-13 — frontend-admin — fix/cover-upload-purpose
+
+- Done: admin uploads through `FileUploadField` (course cover, teacher photo, certificate background,
+  question image, lesson image/file) failed with `VALIDATION_FAILED`: the forms sent purposes such as
+  `course-cover`, the API accepts only `IMAGE` | `FILE`. The field now derives the purpose from its
+  `image` prop, `uploadFile` is typed with `UploadPurpose`, and the image picker lists only
+  jpeg/png/webp/gif. Test: `FileUploadField.spec.tsx`.
+- Next: PR → CI → merge, then release so production gets the fix. Not tried in a browser.
 - Blockers / questions: none.
 
 ## 2026-12-12 — coordinator — chore/release-v1.1.0

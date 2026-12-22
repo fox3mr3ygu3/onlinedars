@@ -1,4 +1,4 @@
-import { CourseStatus, ErrorCode } from '@onlinedars/shared';
+import { CourseStatus, CourseVisibility, ErrorCode } from '@onlinedars/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AdminCoursesService, assertCoursePublishable } from './admin-courses.service';
 import { catalogOrder, catalogWhere, CoursesService } from './courses.service';
@@ -7,6 +7,7 @@ import {
   asPrisma,
   createPrismaMock,
   errorOf,
+  noFiles,
   type PrismaMock,
 } from './testing/prisma-mock';
 
@@ -26,6 +27,7 @@ const courseRow = () => ({
   goals: ['Maqsad'],
   coverImageUrl: null,
   level: 'BEGINNER',
+  language: 'RU',
   status: 'PUBLISHED',
   sequentialUnlock: true,
   directionId: 'd1',
@@ -78,15 +80,16 @@ describe('public catalog', () => {
     service = new CoursesService(asPrisma(prisma));
   });
 
-  it('only ever queries PUBLISHED courses, whatever the filters', () => {
+  it('only ever queries PUBLISHED, PUBLIC courses, whatever the filters', () => {
     for (const q of [query(), query({ search: 'py', directionId: 'd1' })]) {
       expect(catalogWhere(q).status).toBe(CourseStatus.PUBLISHED);
+      expect(catalogWhere(q).visibility).toBe(CourseVisibility.PUBLIC);
     }
   });
 
   it('builds search + filters (search or q alias, direction slug, teacher, level)', () => {
     const w = catalogWhere(
-      query({ q: 'web', direction: 'it', teacherId: 't1', level: 'ADVANCED' }),
+      query({ q: 'web', direction: 'it', teacherId: 't1', level: 'ADVANCED', language: 'RU' }),
     );
     expect(w).toMatchObject({
       OR: [
@@ -96,6 +99,7 @@ describe('public catalog', () => {
       direction: { slug: 'it' },
       teachers: { some: { id: 't1' } },
       level: 'ADVANCED',
+      language: 'RU',
     });
     expect(catalogWhere(query({ search: 'a', q: 'b' })).OR?.[0]).toEqual({
       title: { contains: 'a', mode: 'insensitive' },
@@ -114,6 +118,7 @@ describe('public catalog', () => {
     expect(prisma.course.findMany.mock.calls[0]![0]).toMatchObject({ skip: 40, take: 20 });
     expect(res).toMatchObject({ total: 41, page: 3, pageSize: 20 });
     expect(res.items[0]).toMatchObject({
+      language: 'RU',
       lessonCount: 2,
       moduleCount: 1,
       durationMinutes: 10,
@@ -127,6 +132,7 @@ describe('public catalog', () => {
     expect(prisma.course.findFirst.mock.calls[0]![0].where).toEqual({
       OR: [{ slug: 'python' }, { id: 'python' }],
       status: CourseStatus.PUBLISHED,
+      visibility: CourseVisibility.PUBLIC,
     });
     expect(d.modules.map((m) => m.id)).toEqual(['m1']);
     expect(d.hasExam).toBe(true);
@@ -157,6 +163,7 @@ describe('public catalog', () => {
     expect(prisma.course.findFirst.mock.calls[0]![0].where).toEqual({
       OR: [{ slug: 'c1' }, { id: 'c1' }],
       status: CourseStatus.PUBLISHED,
+      visibility: CourseVisibility.PUBLIC,
     });
   });
 
@@ -167,20 +174,11 @@ describe('public catalog', () => {
 });
 
 describe('admin course rules', () => {
-  it('assertCoursePublishable needs ≥1 lesson and all lessons published', async () => {
+  it('assertCoursePublishable needs one published lesson; drafts do not block', async () => {
     expect(() =>
-      assertCoursePublishable([
-        { id: 'a', isPublished: true },
-        { id: 'b', isPublished: true },
-      ]),
+      assertCoursePublishable([{ isPublished: true }, { isPublished: false }]),
     ).not.toThrow();
-    for (const lessons of [
-      [],
-      [
-        { id: 'a', isPublished: true },
-        { id: 'b', isPublished: false },
-      ],
-    ]) {
+    for (const lessons of [[], [{ isPublished: false }, { isPublished: false }]]) {
       const e = await errorOf(() => assertCoursePublishable(lessons));
       expect(e.code).toBe(ErrorCode.COURSE_INCOMPLETE);
       expect(e.getStatus?.()).toBe(409);
@@ -193,10 +191,10 @@ describe('admin course rules', () => {
 
     beforeEach(() => {
       prisma = createPrismaMock();
-      service = new AdminCoursesService(asPrisma(prisma));
+      service = new AdminCoursesService(asPrisma(prisma), noFiles());
     });
 
-    it('setStatus(PUBLISHED) is refused while a lesson is unpublished', async () => {
+    it('setStatus(PUBLISHED) is refused while no lesson is published', async () => {
       prisma.course.findUnique.mockResolvedValue({
         status: 'DRAFT',
         publishedAt: null,
@@ -211,7 +209,7 @@ describe('admin course rules', () => {
       prisma.course.findUnique.mockResolvedValue({
         status: 'DRAFT',
         publishedAt: null,
-        modules: [{ lessons: [{ id: 'l1', isPublished: true }] }],
+        modules: [{ lessons: [{ isPublished: true }, { isPublished: false }] }],
       });
       prisma.course.update.mockResolvedValue({
         ...courseRow(),
@@ -250,6 +248,8 @@ describe('admin course rules', () => {
           description: '',
           goals: [],
           level: 'BEGINNER',
+          visibility: 'PUBLIC',
+          language: 'RU',
           sequentialUnlock: true,
           teacherIds: ['t1'],
         },

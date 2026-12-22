@@ -1,5 +1,6 @@
 'use client';
 
+import { CourseLanguage } from '@onlinedars/shared';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { DirectionSummary } from '@/lib/api/public';
 import type { CatalogUrlState } from './catalog-params';
+import { useCourseLanguageName } from './course-language';
 
 const selectClass =
   'border-input bg-background h-11 w-full rounded-xl border px-3.5 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
@@ -23,16 +25,18 @@ export function CatalogFilters({
   directions: DirectionSummary[];
 }) {
   const t = useTranslations('catalog');
+  const tl = useTranslations('language');
+  const languageName = useCourseLanguageName();
   const submitOnChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
     e.currentTarget.form?.requestSubmit();
-  const hasFilters = !!(state.search || state.directionId);
+  const hasFilters = !!(state.search || state.directionId || state.language);
 
   return (
     <form
       action="/courses"
       method="get"
       role="search"
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_220px_auto]"
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_220px_180px_auto]"
     >
       <div className="relative sm:col-span-2 lg:col-span-1">
         <label htmlFor="catalog-search" className="sr-only">
@@ -67,6 +71,25 @@ export function CatalogFilters({
           {directions.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="catalog-language" className="sr-only">
+          {tl('course')}
+        </label>
+        <select
+          id="catalog-language"
+          name="language"
+          defaultValue={state.language}
+          onChange={submitOnChange}
+          className={selectClass}
+        >
+          <option value="">{tl('any')}</option>
+          {Object.values(CourseLanguage).map((l) => (
+            <option key={l} value={l}>
+              {languageName(l)}
             </option>
           ))}
         </select>

@@ -41,6 +41,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] **4×6 invariant**: max 4 practices per lesson, max 6 questions per practice; lesson/course publish blocked until complete; endpoint returns completeness counters
 - [x] File upload to S3/MinIO with type/size limits
 - [x] Settings (platform name, general params); roles: ADMIN + CONTENT_MANAGER for content, ADMIN only for settings
+- [x] Course visibility; document viewing endpoints and Office → PDF conversion (2026-12-13)
 
 ## 3. `backend-learning` — progress, exams, certificates
 
@@ -92,6 +93,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] Practice player for all 5 question types (incl. drag/match, fill blank, image-based), results with explanations
 - [x] Exam: start, countdown timer, autosave, submit, result
 - [x] Results page, Certificates (list + PDF download), Payment history, Profile edit
+- [x] "Other courses" with a request button on the dashboard; PDF, Office and text files open in the lesson page (2026-12-13)
 
 ## 7. `frontend-admin` — admin panel
 
@@ -104,6 +106,7 @@ the OpenAPI stubs — they don't need finished backend logic.
 - [x] Exam config, certificate template editor + preview
 - [x] Students (profile, access, progress, results), Payments (list, filters, restricted status edit with reason), Reports, Settings, Audit log
 - [x] Hide menu items by role (CONTENT_MANAGER sees content only)
+- [x] Public / private switch on the course form, filter and badge in the course list (2026-12-13)
 
 ## 8. `qa` — tests & acceptance
 
@@ -206,6 +209,18 @@ sections above and add a `docs/DECISIONS.md` entry if it brings a new dependency
 - [x] **UI refresh ("refreshed blue")** — added and done 2026-12-10 (not yet committed). Rules in
       `docs/DESIGN.md`; account bar order profile → panel → logout in all panels; course page
       progress + lesson states; no people/animal imagery.
+- [x] **Optional tests, module tests, publishing with a checkbox** — asked by the user 2026-12-13.
+      Migration `0010_optional_tests`; rules in `CLAUDE.md` (2, 4, 5) and `docs/DECISIONS.md`. Replaces
+      the 4×6 publish gate described in the phase tasks above.
+- [x] **Free test size, 3 tries with a rewatch, minimum watch time** — asked by the user 2026-12-13.
+      Migration `0011_test_tries_watch_time`; rules in `CLAUDE.md` (2, 4) and `docs/DECISIONS.md`.
+- [x] **"Report a problem" (support tickets)** — asked by the user 2026-12-15. Migration
+      `0013_support_tickets`; `apps/api/src/modules/support`; cabinet `/cabinet/support`, signed-out
+      `/password-help`, admin `/admin/support`. Tests: API unit + e2e, web unit, Playwright
+      `acceptance/support-ticket`. Why and how: `docs/DECISIONS.md` (2026-12-15).
+- [x] **Module test with random questions from the lesson tests** — asked by the user 2026-12-17.
+      Migration `0014_module_test_random_pool`; rule in `CLAUDE.md` (2), why and how in
+      `docs/DECISIONS.md` (2026-12-17). Tests: API unit + e2e (`module-test-pool.e2e-spec.ts`), web unit.
 - [ ] **UI polish of inner screens** — lesson player, practice, exam, admin editors: check against
       `docs/DESIGN.md` (they have the shared styles, no per-page pass yet).
 

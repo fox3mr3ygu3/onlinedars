@@ -19,6 +19,7 @@ import { ExamsModule } from './modules/exams/exams.module';
 import { HealthModule } from './modules/health/health.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AccessRequestsModule } from './modules/access-requests/access-requests.module';
+import { SupportModule } from './modules/support/support.module';
 
 import { ProgressModule } from './modules/progress/progress.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -63,6 +64,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuditModule,
     NotificationsModule,
     AccessRequestsModule,
+    SupportModule,
 
     // backend-learning
     ProgressModule,

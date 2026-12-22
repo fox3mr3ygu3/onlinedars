@@ -6,7 +6,7 @@ import type { LessonMaterialView } from '@/lib/api/learning-types';
 import { LessonMaterial } from './LessonMaterials';
 import { ProtectedVideo } from './ProtectedVideo';
 
-const media = vi.hoisted(() => ({ startMediaSession: vi.fn() }));
+const media = vi.hoisted(() => ({ startMediaSession: vi.fn(), getVideoStatus: vi.fn() }));
 vi.mock('@/lib/api/media', () => media);
 
 const SRC = '/api/v1/media/materials/m1';
@@ -15,6 +15,7 @@ beforeEach(() => {
   media.startMediaSession
     .mockReset()
     .mockResolvedValue({ expiresAt: new Date().toISOString(), renewAfterSeconds: 600 });
+  media.getVideoStatus.mockReset().mockRejectedValue(new Error('404'));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -48,6 +49,21 @@ describe('ProtectedVideo', () => {
     expect(await screen.findByText(/kirish huquqi kerak/)).toBeInTheDocument();
   });
 
+  it('offers the qualities; one that does not play is replaced by another', async () => {
+    media.getVideoStatus.mockResolvedValue({ source: 1080, qualities: [480, 720], state: 'READY' });
+    renderWithProviders(<ProtectedVideo src={SRC} />);
+    const video = await screen.findByTestId('protected-video');
+    expect(video).toHaveAttribute('src', `${SRC}?q=720`);
+    expect(media.getVideoStatus).toHaveBeenCalledWith(SRC);
+    fireEvent.error(video);
+    await waitFor(() => expect(media.startMediaSession).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('protected-video')).not.toBe(video));
+    fireEvent.error(screen.getByTestId('protected-video'));
+    await waitFor(() =>
+      expect(screen.getByTestId('protected-video')).toHaveAttribute('src', `${SRC}?q=480`),
+    );
+  });
+
   it('a visitor without a session still gets the player (free-preview videos are public)', async () => {
     media.startMediaSession.mockRejectedValue(new Error('401'));
     renderWithProviders(<ProtectedVideo src={SRC} />);
@@ -66,6 +82,7 @@ describe('LessonMaterial VIDEO', () => {
     sizeBytes: 100,
     videoUrl: null,
     videoStreamUrl: SRC,
+    documentUrl: null,
     position: 1,
   };
 

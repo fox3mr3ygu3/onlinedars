@@ -1,14 +1,20 @@
 'use client';
 
-import { CourseLevel, courseInputSchema } from '@onlinedars/shared';
+import {
+  CourseLanguage,
+  CourseLevel,
+  CourseVisibility,
+  courseInputSchema,
+} from '@onlinedars/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Globe, Loader2, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useCourseLanguageName } from '@/features/catalog/course-language';
 import { certificateTemplatesApi, directionsApi, teachersApi } from '@/lib/api/admin/management';
 import type { AdminCourse } from '@/lib/api/admin/types';
 import { FileUploadField } from '../common/controls';
@@ -34,6 +40,7 @@ export function CourseForm({
   onSubmit: (input: ReturnType<typeof toCourseInput>) => Promise<unknown>;
 }) {
   const t = useTranslations('admin');
+  const languageName = useCourseLanguageName();
   const vmsg = useValidationMessage();
   const errMsg = useApiErrorMessage();
   const directions = useQuery({ queryKey: ['admin', 'directions'], queryFn: directionsApi.list });
@@ -132,7 +139,6 @@ export function CourseForm({
               <FileUploadField
                 label={t('courses.fields.coverImage')}
                 image
-                purpose="course-cover"
                 value={field.value}
                 onChange={(u) => field.onChange(u ?? '')}
               />
@@ -150,6 +156,21 @@ export function CourseForm({
               />
             )}
           />
+          <Field
+            label={t('courses.fields.language')}
+            hint={t('courses.fields.languageHint')}
+            error={err('language')}
+          >
+            {(id, d) => (
+              <NativeSelect id={id} aria-describedby={d} {...register('language')}>
+                {Object.values(CourseLanguage).map((l) => (
+                  <option key={l} value={l}>
+                    {languageName(l)}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
           <Field label={t('courses.fields.level')}>
             {(id) => (
               <NativeSelect id={id} {...register('level')}>
@@ -162,6 +183,41 @@ export function CourseForm({
             )}
           </Field>
         </div>
+      </Section>
+
+      <Section title={t('courses.visibility.title')}>
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="sr-only">{t('courses.visibility.title')}</legend>
+          {Object.values(CourseVisibility).map((v) => {
+            const Icon = v === CourseVisibility.PUBLIC ? Globe : Lock;
+            return (
+              <label
+                key={v}
+                className="hover:bg-accent has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-xl border p-4"
+              >
+                <input
+                  type="radio"
+                  value={v}
+                  className="accent-primary mt-1 size-4 shrink-0"
+                  aria-describedby={`visibility-${v}`}
+                  {...register('visibility')}
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 font-medium">
+                    <Icon className="text-primary size-4" aria-hidden />
+                    {t(`courses.visibility.${v}`)}
+                  </span>
+                  <span
+                    id={`visibility-${v}`}
+                    className="text-muted-foreground mt-0.5 block text-sm"
+                  >
+                    {t(`courses.visibility.${v}_hint`)}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
       </Section>
 
       <Section>

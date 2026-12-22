@@ -14,7 +14,7 @@ import { listCourses } from '@/lib/api/admin/content';
 import {
   createExamQuestion,
   deleteExamQuestion,
-  getExam,
+  getExamConfig,
   listExamQuestions,
   saveExam,
   updateExamQuestion,
@@ -45,6 +45,8 @@ export interface ExamForm {
   timeLimitMinutes: string;
   passScore: string;
   maxAttempts: string;
+  includeLessonQuestions: boolean;
+  randomPick: boolean;
   shuffleQuestions: boolean;
   isActive: boolean;
 }
@@ -56,6 +58,8 @@ export const toExamInput = (v: ExamForm) => ({
   timeLimitMinutes: num(v.timeLimitMinutes),
   passScore: num(v.passScore),
   maxAttempts: v.maxAttempts.trim() === '' ? null : Number(v.maxAttempts),
+  includeLessonQuestions: v.includeLessonQuestions,
+  randomPick: v.randomPick,
   shuffleQuestions: v.shuffleQuestions,
   isActive: v.isActive,
 });
@@ -66,6 +70,8 @@ const fromExam = (e: AdminExam | null, courseTitle: string): ExamForm => ({
   timeLimitMinutes: String(e?.timeLimitMinutes ?? 30),
   passScore: String(e?.passScore ?? 70),
   maxAttempts: e?.maxAttempts == null ? '' : String(e.maxAttempts),
+  includeLessonQuestions: e?.includeLessonQuestions ?? false,
+  randomPick: e?.randomPick ?? e?.shuffleQuestions ?? true,
   shuffleQuestions: e?.shuffleQuestions ?? true,
   isActive: e?.isActive ?? true,
 });
@@ -74,10 +80,13 @@ function ExamConfigForm({
   courseId,
   exam,
   courseTitle,
+  lessonQuestions,
 }: {
   courseId: string;
   exam: AdminExam | null;
   courseTitle: string;
+  /** Lesson-test questions of the course's published lessons. */
+  lessonQuestions: number;
 }) {
   const t = useTranslations('admin');
   const vmsg = useValidationMessage();
@@ -90,14 +99,24 @@ function ExamConfigForm({
   const e = f.formState.errors;
   return (
     <Section title={t('exams.configTitle')}>
+      {!exam && (
+        <div
+          role="alert"
+          data-testid="exam-not-saved"
+          className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p className="font-medium">{t('exams.notSavedTitle')}</p>
+          <p>{t('exams.notSavedHint')}</p>
+        </div>
+      )}
       <p className="text-muted-foreground mb-4 text-sm">{t('exams.unlockHint')}</p>
       <form
         noValidate
         className="grid grid-cols-1 gap-4 md:grid-cols-2"
         onSubmit={f.handleSubmit(async (v) => {
           try {
-            const saved = await saveExam(courseId, toExamInput(v));
-            qc.setQueryData(['admin', 'exam', courseId], saved);
+            await saveExam(courseId, toExamInput(v));
+            await qc.invalidateQueries({ queryKey: ['admin', 'exam', courseId] });
             toast.success(t('exams.saved'));
           } catch (err) {
             toast.error(errMsg(err));
@@ -127,10 +146,28 @@ function ExamConfigForm({
         <Field label={t('exams.fields.maxAttempts')} error={vmsg(e.maxAttempts?.message)}>
           {(id) => <Input id={id} type="number" min={1} max={100} {...f.register('maxAttempts')} />}
         </Field>
-        <CheckboxField
-          label={t('exams.fields.shuffleQuestions')}
-          {...f.register('shuffleQuestions')}
-        />
+        <div className="grid gap-1 md:col-span-2">
+          <CheckboxField
+            label={t('exams.fields.includeLessonQuestions')}
+            {...f.register('includeLessonQuestions')}
+          />
+          <p className="text-muted-foreground ms-7 text-sm" data-testid="exam-lesson-questions">
+            {t('exams.fields.includeLessonQuestionsHint', { count: lessonQuestions })}
+          </p>
+        </div>
+        <div className="grid gap-1">
+          <CheckboxField label={t('exams.fields.randomPick')} {...f.register('randomPick')} />
+          <p className="text-muted-foreground ms-7 text-sm">{t('exams.fields.randomPickHint')}</p>
+        </div>
+        <div className="grid gap-1">
+          <CheckboxField
+            label={t('exams.fields.shuffleQuestions')}
+            {...f.register('shuffleQuestions')}
+          />
+          <p className="text-muted-foreground ms-7 text-sm">
+            {t('exams.fields.shuffleQuestionsHint')}
+          </p>
+        </div>
         <CheckboxField label={t('exams.fields.isActive')} {...f.register('isActive')} />
         <div className="flex justify-end md:col-span-2">
           <Button type="submit" disabled={f.formState.isSubmitting}>
@@ -148,10 +185,14 @@ export function ExamEditor({ courseId }: { courseId: string }) {
   const errMsg = useApiErrorMessage();
   const qc = useQueryClient();
   const course = useCourse(courseId);
-  const exam = useQuery({
+  const config = useQuery({
     queryKey: ['admin', 'exam', courseId],
-    queryFn: () => getExam(courseId),
+    queryFn: () => getExamConfig(courseId),
   });
+  const exam = { ...config, data: config.data?.exam ?? null };
+  const lessonQuestions = config.data?.lessonQuestions ?? 0;
+  /** Lesson-test questions in the pool: all of them when the exam includes them. */
+  const fromLessons = exam.data?.includeLessonQuestions ? lessonQuestions : 0;
   const qKey = ['admin', 'exam-questions', courseId] as const;
   const questions = useQuery({
     queryKey: qKey,
@@ -175,6 +216,7 @@ export function ExamEditor({ courseId }: { courseId: string }) {
             courseId={courseId}
             exam={exam.data}
             courseTitle={course.data?.title ?? ''}
+            lessonQuestions={lessonQuestions}
           />
           {exam.data &&
             (questions.isPending ? (
@@ -186,12 +228,23 @@ export function ExamEditor({ courseId }: { courseId: string }) {
                 title={t('exams.pool')}
                 questions={questions.data}
                 headerExtra={
-                  <Badge
-                    tone={questions.data.length >= exam.data.questionCount ? 'success' : 'warning'}
-                    data-testid="exam-pool-count"
-                  >
-                    {t('exams.poolCount', { count: questions.data.length })}
-                  </Badge>
+                  <>
+                    <Badge
+                      tone={
+                        questions.data.length + fromLessons >= exam.data.questionCount
+                          ? 'success'
+                          : 'warning'
+                      }
+                      data-testid="exam-pool-count"
+                    >
+                      {t('exams.poolCount', { count: questions.data.length })}
+                    </Badge>
+                    {fromLessons > 0 && (
+                      <Badge tone="info" data-testid="exam-pool-lessons">
+                        {t('exams.poolFromLessons', { count: fromLessons })}
+                      </Badge>
+                    )}
+                  </>
                 }
                 onCreate={async (input) => {
                   await createExamQuestion(courseId, input);
@@ -214,14 +267,16 @@ export function ExamEditor({ courseId }: { courseId: string }) {
                 }}
               />
             ))}
-          {exam.data && questions.data && questions.data.length < exam.data.questionCount && (
-            <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
-              {t('exams.poolTooSmall', {
-                pool: questions.data.length,
-                count: exam.data.questionCount,
-              })}
-            </p>
-          )}
+          {exam.data &&
+            questions.data &&
+            questions.data.length + fromLessons < exam.data.questionCount && (
+              <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
+                {t('exams.poolTooSmall', {
+                  pool: questions.data.length + fromLessons,
+                  count: exam.data.questionCount,
+                })}
+              </p>
+            )}
         </div>
       )}
     </>

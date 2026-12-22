@@ -1,11 +1,11 @@
 /**
- * The Sino Education certificate, used by the API (built-in default and seed) and as the starting
+ * The academy's certificate, used by the API (built-in default and seed) and as the starting
  * HTML in the admin template editor. It is printed over the academy's certificate image (frame,
- * logo, title, director's signature, stamp), passed in as {{backgroundImageUrl}}; templates with
- * no background of their own get that image.
+ * logo, title; no director's signature or stamp since 2026-12-17), passed in as
+ * {{backgroundImageUrl}}; templates with no background of their own get that image.
  *
  * Placeholders: {{fullName}}, {{courseTitle}}, {{startDate}}, {{issueDate}} (alias {{issuedAt}}),
- * {{hours}}, {{certificateId}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
+ * {{hours}}, {{certificateId}}, {{serialNumber}}, {{verifyUrl}}, {{qrCode}}, {{backgroundImageUrl}}.
  * Positions are mm on A4 landscape (297 × 210), measured from the original design.
  * Fonts: Times New Roman on Windows, Liberation Serif (same metrics) in the worker image.
  */

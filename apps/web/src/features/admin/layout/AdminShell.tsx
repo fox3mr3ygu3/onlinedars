@@ -15,7 +15,7 @@ import { ErrorState, LoadingState } from '../common/ui';
 import { useAdminMe } from '../useAdminMe';
 import { AdminNav } from './AdminNav';
 import { activeNavKey, canAccessAdmin } from './nav';
-import { BrandLogo } from '@/components/layout/brand-logo';
+import { Brand } from '@/components/layout/brand';
 
 /**
  * Admin panel chrome: fixed sidebar on lg+, slide-over drawer on smaller screens.
@@ -23,7 +23,6 @@ import { BrandLogo } from '@/components/layout/brand-logo';
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('admin');
-  const tc = useTranslations('common');
   const tp = useTranslations('publicLayout');
   const pathname = usePathname() ?? '/admin';
   const me = useAdminMe();
@@ -62,12 +61,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link
-        href="/admin"
-        className="flex items-center gap-2.5 whitespace-nowrap px-2 text-lg font-extrabold tracking-tight"
-      >
-        <BrandLogo size={36} />
-        <span>{tc('appName')}</span>
+      <Link href="/admin" className="text-primary mr-8 rounded-xl lg:mr-0">
+        <Brand size="sm" />
       </Link>
       {canAccessAdmin(role) && (
         <AdminNav role={role} activeKey={activeKey} onNavigate={() => setOpen(false)} />
@@ -133,7 +128,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="flex min-w-0 flex-col">
-        <header className="bg-background/90 sticky top-0 z-30 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
+        <header className="bg-background/90 sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -145,7 +140,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <Menu aria-hidden />
           </Button>
-          <span className="hidden min-w-0 truncate font-bold sm:inline">{t('title')}</span>
+          {/* Below lg the sidebar with the brand is a closed drawer. */}
+          <Link href="/admin" className="text-primary min-w-0 rounded-xl lg:hidden">
+            <Brand size="sm" nameClassName="max-w-36" restClassName="max-sm:sr-only" />
+          </Link>
+          <span className="hidden min-w-0 truncate font-bold lg:inline">{t('title')}</span>
           <LanguageSwitcher className="ml-auto shrink-0" />
           {me.data && (
             <AccountBar

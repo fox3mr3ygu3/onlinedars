@@ -7,7 +7,9 @@
  * contain correct answers.
  */
 import { z } from 'zod';
-import type { ExamAttemptStatus, QuestionType } from '../enums';
+import type { CourseLanguage, ExamAttemptStatus, QuestionType } from '../enums';
+import type { CertificateLayout } from '../certificate-layout';
+import { MAX_WATCH_REPORT_SECONDS } from '../constants';
 import { fullNameSchema, passwordSchema } from './auth';
 import { idSchema, paginationQuerySchema } from './common';
 import { emailSchema, phoneSchema, usernameSchema } from './identity';
@@ -95,6 +97,7 @@ export interface LessonNode {
   materialViewed: boolean;
   isCompleted: boolean;
   completedAt: string | null;
+  mustRewatch: boolean;
   practicesTotal: number;
   practicesPassed: number;
 }
@@ -108,6 +111,18 @@ export interface ModuleNode {
   completedLessons: number;
   totalLessons: number;
   lessons: LessonNode[];
+  /** The test at the end of the module; null when it has none. */
+  test: ModuleTestNode | null;
+}
+
+export interface ModuleTestNode {
+  /** Sequential courses: opens when the module's required lessons are complete. */
+  isLocked: boolean;
+  /** Every required practice is passed. */
+  isCompleted: boolean;
+  mustRewatch: boolean;
+  practicesTotal: number;
+  practicesPassed: number;
 }
 
 export interface CourseProgress {
@@ -116,7 +131,10 @@ export interface CourseProgress {
   /** Required lessons only (they gate the exam). */
   completedRequired: number;
   totalRequired: number;
-  /** 0–100, based on required lessons (all lessons if none are required). */
+  /** Module tests the student must finish. */
+  completedTests: number;
+  totalTests: number;
+  /** 0–100, based on required lessons (all lessons if none are required) and module tests. */
   percent: number;
 }
 
@@ -131,12 +149,15 @@ export interface StudentCourseTree {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   sequentialUnlock: boolean;
   progress: CourseProgress;
   modules: ModuleNode[];
   exam: ExamSummary;
   certificate: { id: string; publicId: string } | null;
+  /** Where to continue: a lesson, or the test of a module (at most one of the two is set). */
   nextLessonId: string | null;
+  nextTestModuleId: string | null;
 }
 
 export interface LessonMaterialView {
@@ -153,6 +174,8 @@ export interface LessonMaterialView {
    * (POST /media/session), checked on every request; the storage key is never sent.
    */
   videoStreamUrl: string | null;
+  /** FILE: opens it inside the platform (media cookie); null when it can only be downloaded. */
+  documentUrl: string | null;
   position: number;
 }
 
@@ -167,15 +190,35 @@ export interface PracticeSummary {
   attempts: number;
   bestPercent: number | null;
   passed: boolean;
+  /** Failed tries left before a rewatch; null when there is no limit (passed or optional). */
+  triesLeft: number | null;
 }
 
 export interface LessonProgressState {
   lessonId: string;
+  /** Watched for long enough; false again while the lesson must be rewatched. */
   materialViewed: boolean;
   isCompleted: boolean;
   completedAt: string | null;
   requiredPractices: number;
   passedRequiredPractices: number;
+  /** The tries of a test ran out: watch the lesson again to get new ones. */
+  mustRewatch: boolean;
+  watchedSeconds: number;
+  /** Minimum watch time; 0 when the lesson has no length. */
+  requiredSeconds: number;
+}
+
+/** POST /me/lessons/:lessonId/watch: lesson time since the last report:
+ * seconds the page was open, or at 2× twice the seconds a video played. */
+export const lessonWatchSchema = z.object({
+  seconds: z.number().int().min(0).max(MAX_WATCH_REPORT_SECONDS),
+});
+export type LessonWatchInput = z.infer<typeof lessonWatchSchema>;
+
+export interface LessonWatchResult {
+  watchedSeconds: number;
+  requiredSeconds: number;
 }
 
 export interface StudentLessonView {
@@ -190,6 +233,32 @@ export interface StudentLessonView {
   progress: LessonProgressState;
   prevLessonId: string | null;
   nextLessonId: string | null;
+  /** Set on a module's last lesson: the module test that comes next (open and not finished). */
+  nextTestModuleId: string | null;
+}
+
+/** GET /me/modules/:moduleId/test */
+export interface StudentModuleTestView {
+  moduleId: string;
+  courseId: string;
+  /** The module's title. */
+  title: string;
+  practices: PracticeSummary[];
+  progress: ModuleTestState;
+  /** Lessons to watch again before the test opens for new tries. */
+  rewatchLessons: { id: string; title: string }[];
+  prevLessonId: string | null;
+  /** First lesson after the module, once it is open. */
+  nextLessonId: string | null;
+}
+
+export interface ModuleTestState {
+  moduleId: string;
+  isCompleted: boolean;
+  requiredPractices: number;
+  passedRequiredPractices: number;
+  /** The tries ran out: the module's lessons must be watched again. */
+  mustRewatch: boolean;
 }
 
 export interface LessonViewedResult {
@@ -201,7 +270,9 @@ export interface LessonViewedResult {
 
 export interface StudentPracticeView {
   id: string;
-  lessonId: string;
+  /** Exactly one of the two: the practice belongs to a lesson's test or to a module's test. */
+  lessonId: string | null;
+  moduleId: string | null;
   courseId: string;
   title: string;
   description: string | null;
@@ -209,6 +280,7 @@ export interface StudentPracticeView {
   isRequired: boolean;
   questions: PublicQuestion[];
   attempts: PracticeAttemptSummary[];
+  triesLeft: number | null;
 }
 
 export interface PracticeAttemptSummary {
@@ -240,14 +312,22 @@ export interface GradedQuestion {
 
 export interface PracticeQuestionResult extends GradedQuestion {
   answer: QuestionAnswer | null;
-  correctAnswer: CorrectAnswer;
+  /** Null while the student can still try again (`answersHidden`). */
+  correctAnswer: CorrectAnswer | null;
   explanation: string | null;
 }
 
 export interface PracticeResult {
   attempt: PracticeAttemptSummary;
   questions: PracticeQuestionResult[];
-  lesson: LessonProgressState;
+  /** Progress of the lesson or of the module test the practice belongs to. */
+  lesson: LessonProgressState | null;
+  moduleTest: ModuleTestState | null;
+  triesLeft: number | null;
+  /** This was the last try: watch the lesson (or the module's lessons) again. */
+  mustRewatch: boolean;
+  /** A failed try with tries left: correct answers and explanations are not sent yet. */
+  answersHidden: boolean;
   course: CourseProgress;
 }
 
@@ -331,13 +411,21 @@ export interface StudentCertificateItem {
   pdfReady: boolean;
 }
 
+/** POST /admin/certificates/regenerate-pdfs: how many issued certificates were queued. */
+export interface CertificatePdfRegenerateResult {
+  queued: number;
+}
+
 export interface CertificateTemplateItem {
   id: string;
   name: string;
   html: string;
+  /** Null for a template written as HTML. */
+  layout: CertificateLayout | null;
   backgroundImageUrl: string | null;
   isDefault: boolean;
   courseCount: number;
+  courseIds: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -349,10 +437,12 @@ export interface StudentCourseItem {
   slug: string;
   title: string;
   coverImageUrl: string | null;
+  language: CourseLanguage;
   enrolledAt: string;
   progress: CourseProgress;
   lastActivityAt: string | null;
   nextLessonId: string | null;
+  nextTestModuleId: string | null;
   examPassed: boolean;
   certificateId: string | null;
 }

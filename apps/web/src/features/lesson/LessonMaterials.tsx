@@ -5,14 +5,23 @@ import { Download, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LessonMaterialView } from '@/lib/api/learning-types';
 import { formatBytes, toEmbedUrl } from './content';
+import { DocumentViewer } from './DocumentViewer';
 import { ProtectedVideo } from './ProtectedVideo';
 import { RichText } from './RichText';
+import { VideoPlayer } from './VideoPlayer';
 
 function isSafeUrl(url: string | null): url is string {
   return !!url && /^https?:\/\//i.test(url);
 }
 
-export function LessonMaterial({ material: m }: { material: LessonMaterialView }) {
+export function LessonMaterial({
+  material: m,
+  openFile = false,
+}: {
+  material: LessonMaterialView;
+  /** Show a file at once instead of behind its "open" button. */
+  openFile?: boolean;
+}) {
   const t = useTranslations('lesson');
   switch (m.type) {
     case LessonMaterialType.TEXT:
@@ -34,13 +43,16 @@ export function LessonMaterial({ material: m }: { material: LessonMaterialView }
         </figure>
       ) : null;
     case LessonMaterialType.FILE:
+      if (m.documentUrl?.startsWith('/')) {
+        return <DocumentViewer material={m} defaultOpen={openFile} />;
+      }
       return isSafeUrl(m.fileUrl) ? (
         <a
           href={m.fileUrl}
           target="_blank"
           rel="noopener noreferrer"
           download
-          className="hover:border-primary flex items-center gap-3 rounded-lg border p-3 transition-colors"
+          className="bg-card shadow-soft card-link flex items-center gap-3 rounded-xl border p-3"
         >
           <FileText className="text-primary size-6 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
@@ -84,9 +96,7 @@ export function LessonMaterial({ material: m }: { material: LessonMaterialView }
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             ) : (
-              <video src={m.videoUrl} controls preload="metadata" className="size-full">
-                {t('videoUnsupported')}
-              </video>
+              <VideoPlayer sources={[{ src: m.videoUrl, quality: null }]} title={m.title} />
             )}
           </div>
           {m.title ? (

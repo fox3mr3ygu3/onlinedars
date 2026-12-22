@@ -1,12 +1,7 @@
-import {
-  PRACTICES_PER_LESSON,
-  QUESTIONS_PER_PRACTICE,
-  QuestionType,
-  validateQuestionShape,
-} from '@onlinedars/shared';
+import { QuestionType, validateQuestionShape } from '@onlinedars/shared';
 import { describe, expect, it } from 'vitest';
 import { DEMO_COURSES, DEMO_DIRECTIONS, DEMO_STUDENTS, DEMO_TEACHERS } from './seed-demo-data';
-import { buildPractices } from './seed-data';
+import { DEMO_PRACTICES, DEMO_QUESTIONS, buildPractices } from './seed-data';
 
 describe('demo seed data', () => {
   const topics = DEMO_COURSES.flatMap((c) => c.modules.flatMap((m) => m.lessons));
@@ -21,9 +16,9 @@ describe('demo seed data', () => {
   it('builds 4 practices × 6 valid questions covering all 5 types for every lesson', () => {
     for (const topic of topics) {
       const practices = buildPractices(topic);
-      expect(practices).toHaveLength(PRACTICES_PER_LESSON);
+      expect(practices).toHaveLength(DEMO_PRACTICES);
       const questions = practices.flatMap((p) => p.questions);
-      expect(questions).toHaveLength(PRACTICES_PER_LESSON * QUESTIONS_PER_PRACTICE);
+      expect(questions).toHaveLength(DEMO_PRACTICES * DEMO_QUESTIONS);
       expect([...new Set(questions.map((q) => q.type))].sort()).toEqual(
         Object.values(QuestionType).sort(),
       );

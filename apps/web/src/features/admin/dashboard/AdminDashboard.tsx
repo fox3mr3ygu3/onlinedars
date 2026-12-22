@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
+  ChevronRight,
   ClipboardCheck,
   GraduationCap,
   Plus,
@@ -15,14 +16,31 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { getDashboard } from '@/lib/api/admin/management';
 import { formatDateTime } from '../common/format';
 import { ErrorState, LoadingState, PageHeader, Section, TableWrap } from '../common/ui';
 import { useAdminMe } from '../useAdminMe';
 
-function Stat({ label, value, icon }: { label: string; value: ReactNode; icon: ReactNode }) {
+function Stat({
+  label,
+  value,
+  icon,
+  clickable = false,
+}: {
+  label: string;
+  value: ReactNode;
+  icon: ReactNode;
+  /** The stat is inside a link. */
+  clickable?: boolean;
+}) {
   return (
-    <div className="bg-card shadow-soft hover:shadow-lift flex h-full gap-3 rounded-2xl border p-4 transition-shadow max-sm:flex-col sm:items-center sm:gap-4 sm:p-5">
+    <div
+      className={cn(
+        'bg-card shadow-soft flex h-full gap-3 rounded-2xl border p-4 max-sm:flex-col sm:items-center sm:gap-4 sm:p-5',
+        clickable && 'card-link',
+      )}
+    >
       <div className="bg-primary/10 text-primary w-fit rounded-xl p-3 max-sm:p-2.5" aria-hidden>
         {icon}
       </div>
@@ -30,6 +48,7 @@ function Stat({ label, value, icon }: { label: string; value: ReactNode; icon: R
         <p className="text-muted-foreground text-sm sm:truncate">{label}</p>
         <p className="text-3xl font-extrabold tabular-nums">{value}</p>
       </div>
+      {clickable && <ChevronRight className="text-primary ml-auto size-5 shrink-0" aria-hidden />}
     </div>
   );
 }
@@ -93,13 +112,14 @@ export function AdminDashboard() {
             {isAdmin && (
               <Link
                 href="/admin/access-requests?status=PENDING"
-                className="focus-visible:ring-ring rounded-lg focus-visible:outline-none focus-visible:ring-2"
+                className="focus-visible:ring-ring rounded-2xl focus-visible:outline-none focus-visible:ring-2"
                 data-testid="dashboard-pending-requests"
               >
                 <Stat
                   label={t('dashboard.pendingRequests')}
                   value={q.data.pendingAccessRequests}
                   icon={<KeyRound className="size-5" />}
+                  clickable
                 />
               </Link>
             )}

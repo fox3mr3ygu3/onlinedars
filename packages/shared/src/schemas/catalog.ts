@@ -4,7 +4,7 @@
  * These responses never contain practice questions or answers.
  */
 import { z } from 'zod';
-import { CourseLevel, LessonMaterialType } from '../enums';
+import { CourseLanguage, CourseLevel, LessonMaterialType } from '../enums';
 import { idSchema, paginated, paginationQuerySchema } from './common';
 
 /** GET /courses query. `search` is the documented name; `q` is accepted as an alias. */
@@ -16,6 +16,7 @@ export const publicCourseListQuerySchema = paginationQuerySchema.extend({
   direction: z.string().trim().max(120).optional(),
   teacherId: idSchema.optional(),
   level: z.enum(CourseLevel).optional(),
+  language: z.enum(CourseLanguage).optional(),
   sort: z.enum(['newest', 'popular', 'title']).default('newest'),
 });
 export type PublicCourseListQuery = z.infer<typeof publicCourseListQuerySchema>;
@@ -80,6 +81,7 @@ export const publicCourseCardSchema = z.object({
   shortDescription: z.string(),
   coverImageUrl: z.string().nullable(),
   level: z.enum(CourseLevel),
+  language: z.enum(CourseLanguage),
   direction: directionRef.nullable(),
   teachers: z.array(teacherRef),
   moduleCount: z.number().int(),
@@ -101,6 +103,8 @@ export const publicLessonOutlineSchema = z.object({
   isPreview: z.boolean(),
   /** Kinds of material in the lesson (types only, never content), for icons in the program. */
   materialTypes: z.array(z.enum(LessonMaterialType)),
+  /** The lesson ends with a test. */
+  hasTest: z.boolean(),
 });
 
 export const publicModuleOutlineSchema = z.object({
@@ -109,6 +113,8 @@ export const publicModuleOutlineSchema = z.object({
   description: z.string().nullable(),
   position: z.number().int(),
   lessons: z.array(publicLessonOutlineSchema),
+  /** The module ends with a test. */
+  hasTest: z.boolean(),
 });
 
 /** Course page: description, goals, program (modules → published lessons). */
@@ -148,6 +154,8 @@ export const publicLessonPreviewSchema = z.object({
       videoUrl: z.string().nullable(),
       /** Uploaded video of a free-preview lesson; plays without signing in. */
       videoStreamUrl: z.string().nullable(),
+      /** Opens the file inside the platform; null when it can only be downloaded. */
+      documentUrl: z.string().nullable(),
       position: z.number().int(),
     }),
   ),

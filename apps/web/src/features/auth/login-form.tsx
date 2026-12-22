@@ -63,16 +63,16 @@ export function LoginForm() {
         error={fieldMessage(errors.password?.message)}
         {...register('password')}
       />
-      <div className="-mt-2 text-right">
-        <Link href="/forgot-password" className="text-primary text-sm hover:underline">
-          {t('forgotLink')}
-        </Link>
-      </div>
       <Button type="submit" disabled={isSubmitting}>
         {t('submitLogin')}
       </Button>
       <p className="text-muted-foreground text-center text-sm" data-testid="no-account-hint">
         {t('noAccount')} {t('noAccountHint')}
+      </p>
+      <p className="-mt-2 text-center text-sm">
+        <Link href="/password-help" className="text-primary hover:underline">
+          {t('cantSignIn')}
+        </Link>
       </p>
     </form>
   );

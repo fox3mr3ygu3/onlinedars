@@ -2,7 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
-import { LanguageSwitcher } from './language-switcher';
+import { LanguageRow, LanguageSwitcher } from './language-switcher';
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
@@ -55,5 +55,20 @@ describe('<LanguageSwitcher />', () => {
     fireEvent.click(screen.getByTestId('language-switcher'));
     fireEvent.click(screen.getByRole('option', { name: "O'zbekcha" }));
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('<LanguageRow />', () => {
+  it('shows every language at once and switches with one tap', () => {
+    renderWithIntl(<LanguageRow />);
+    expect(screen.getByRole('button', { name: "O'zbekcha" })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: "O'zbekcha" }));
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(document.cookie).toContain('NEXT_LOCALE=en');
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

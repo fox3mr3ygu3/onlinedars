@@ -2,8 +2,8 @@
 # NestJS API and the BullMQ worker. Build from the repo root:
 #   docker build -f infra/docker/api.Dockerfile --target api    -t onlinedars-api .
 #   docker build -f infra/docker/api.Dockerfile --target worker -t onlinedars-worker .
-# The worker image = api image + Chromium for Puppeteer (certificate PDFs), so the api
-# image stays small. Entry points expected: dist/main.js (api), dist/worker.js (worker).
+# The worker image = api image + Chromium for Puppeteer (certificate PDFs) + LibreOffice (Word,
+# PowerPoint and Excel lesson files shown as PDF) + ffmpeg (video qualities), so the api image stays small. Entry points expected: dist/main.js (api), dist/worker.js (worker).
 
 ARG NODE_IMAGE=node:22-bookworm-slim
 ARG PNPM_VERSION=9.15.9
@@ -79,14 +79,22 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/main.js"]
 
-# ---------- worker runtime (BullMQ: certificate PDFs, notifications) ----------
+# ---------- worker runtime (BullMQ: certificate PDFs, file previews, video qualities) ----------
 FROM api AS worker
 USER root
 # Chromium + fonts covering Uzbek Latin (o‘, g‘) for Puppeteer-rendered certificates.
+# LibreOffice without its desktop parts; Carlito and Caladea have the same letter widths as Word's
+# Calibri and Cambria, so converted pages keep their layout.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium fonts-dejavu-core fonts-liberation fonts-noto-core \
+    libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+    fonts-crosextra-carlito fonts-crosextra-caladea \
+    ffmpeg \
  && rm -rf /var/lib/apt/lists/*
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    SOFFICE_PATH=/usr/bin/soffice \
+    FFMPEG_PATH=/usr/bin/ffmpeg \
+    FFPROBE_PATH=/usr/bin/ffprobe
 USER node
 HEALTHCHECK NONE
 CMD ["node", "dist/worker.js"]

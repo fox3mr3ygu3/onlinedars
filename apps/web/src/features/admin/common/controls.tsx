@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_MIME_TYPES, UploadPurpose } from '@onlinedars/shared';
 import { Loader2, Paperclip, Trash2, Upload, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useId, useRef, useState } from 'react';
@@ -84,6 +85,7 @@ export function ConfirmButton({
         size={size}
         disabled={disabled}
         aria-label={ariaLabel}
+        title={ariaLabel}
         onClick={() => setOpen(true)}
       >
         {children}
@@ -133,15 +135,14 @@ export function FileUploadField({
   onChange,
   accept,
   image,
-  purpose,
   onUploaded,
 }: {
   label: string;
   value: string | null | undefined;
   onChange: (url: string | null) => void;
   accept?: string;
+  /** Images only (≤5 MB, uploaded as `IMAGE`); otherwise any allowed file (`FILE`). */
   image?: boolean;
-  purpose?: string;
   onUploaded?: (f: UploadedFile) => void;
 }) {
   const t = useTranslations('admin.common');
@@ -187,7 +188,7 @@ export function FileUploadField({
         <input
           ref={input}
           type="file"
-          accept={accept ?? (image ? 'image/*' : undefined)}
+          accept={accept ?? (image ? IMAGE_MIME_TYPES.join(',') : undefined)}
           className="sr-only"
           aria-labelledby={`${id}-label`}
           onChange={async (e) => {
@@ -196,7 +197,7 @@ export function FileUploadField({
             if (!file) return;
             setBusy(true);
             try {
-              const up = await uploadFile(file, purpose);
+              const up = await uploadFile(file, image ? UploadPurpose.IMAGE : UploadPurpose.FILE);
               onChange(up.url);
               onUploaded?.(up);
               toast.success(t('uploaded'));

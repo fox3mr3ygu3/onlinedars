@@ -3,8 +3,10 @@ import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
-import { ErrorCode, VIDEO_KEY_RE, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
+import { DocumentState, ErrorCode, VIDEO_KEY_RE, VIDEO_UPLOAD_MAX_BYTES } from '@onlinedars/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VideoQualityQueue } from '../../jobs/video-quality.queue';
+import type { DocumentPreviewQueue } from '../../jobs/document-preview.queue';
 import { errorOf } from '../courses/testing/prisma-mock';
 import { FilesService, newStorageKey, videoMatchesMime } from './files.service';
 import { LocalDiskStorageService } from './storage/local-disk-storage.service';
@@ -68,9 +70,15 @@ describe('video keys', () => {
 describe('FilesService.uploadVideo', () => {
   let storage: MemoryStorageService;
   let service: FilesService;
+  const request = vi.fn(async () => DocumentState.PREPARING);
   beforeEach(() => {
     storage = new MemoryStorageService();
-    service = new FilesService(storage);
+    request.mockClear();
+    service = new FilesService(
+      storage,
+      {} as DocumentPreviewQueue,
+      { request } as VideoQualityQueue,
+    );
   });
 
   it('stores an mp4 under videos/ and removes the temp file', async () => {
@@ -87,6 +95,7 @@ describe('FilesService.uploadVideo', () => {
       originalName: 'Dars 1.mp4',
     });
     expect(res.key).toMatch(VIDEO_KEY_RE);
+    expect(request).toHaveBeenCalledWith(res.key);
     expect(res).not.toHaveProperty('url');
     expect(storage.objects.get(res.key)?.body.equals(MP4)).toBe(true);
     expect(await exists(path)).toBe(false);
@@ -101,6 +110,7 @@ describe('FilesService.uploadVideo', () => {
       originalname: 'intro.mp4',
     });
     expect(res.key).toMatch(STORAGE_KEY_RE);
+    expect(request).not.toHaveBeenCalled();
     expect(res.url).toBe(storage.publicUrl(res.key));
     expect(res).toMatchObject({ mimeType: 'video/mp4', originalName: 'intro.mp4' });
     expect(await exists(path)).toBe(false);

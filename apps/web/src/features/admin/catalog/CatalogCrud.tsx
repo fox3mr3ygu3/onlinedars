@@ -316,7 +316,6 @@ export function TeachersPage() {
               <FileUploadField
                 label={t('photo')}
                 image
-                purpose="teacher-photo"
                 value={field.value as string}
                 onChange={(u) => field.onChange(u ?? '')}
               />

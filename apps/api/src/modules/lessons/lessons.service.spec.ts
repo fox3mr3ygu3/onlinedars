@@ -1,24 +1,29 @@
 import { ErrorCode } from '@onlinedars/shared';
-import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   asPrisma,
   createPrismaMock,
   errorOf,
+  noFiles,
   type PrismaMock,
 } from '../courses/testing/prisma-mock';
+import { MemoryStorageService } from '../files/storage/memory-storage.service';
+import { MaterialFilesService } from '../files/material-files.service';
+import { renditionKeyFor } from '../files/storage/storage.service';
 import { LessonsService, materialData } from './lessons.service';
 import { sanitizeRichText } from './sanitize';
 
-const lessonWith = (counts: number[], isPublished = false) => ({
+const lessonRow = (over: Record<string, unknown> = {}) => ({
   id: 'l1',
-  isPublished,
-  practices: counts.map((n, i) => ({
-    id: `p${i}`,
-    title: `P${i}`,
-    position: i + 1,
-    _count: { questions: n },
-  })),
+  moduleId: 'm1',
+  title: 'Dars',
+  isPublished: false,
+  publishedAt: null,
+  testEnabled: false,
+  practices: [],
+  materials: [],
+  _count: { progress: 0 },
+  ...over,
 });
 
 describe('LessonsService publish rules', () => {
@@ -27,62 +32,29 @@ describe('LessonsService publish rules', () => {
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
+    service = new LessonsService(asPrisma(prisma), noFiles());
+    prisma.lesson.updateMany.mockResolvedValue({ count: 1 });
+    prisma.question.count.mockResolvedValue(1);
+    prisma.module.updateMany.mockResolvedValue({ count: 0 });
   });
 
-  it('completeness returns the counters', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 5]));
-    const c = await service.completeness('l1');
-    expect(c).toMatchObject({ practices: 3, required: 4, totalQuestions: 17, ready: false });
-    expect(c.questionsPerPractice.map((p) => p.questions)).toEqual([6, 6, 5]);
-  });
-
-  it.each([[[6, 6, 6]], [[6, 6, 6, 5]], [[]]])(
-    'refuses to publish %j with 409 LESSON_INCOMPLETE and the counters in details',
-    async (counts) => {
-      prisma.lesson.findUnique.mockResolvedValue(lessonWith(counts));
-      const e = await errorOf(() => service.publish('l1'));
-      expect(e.code).toBe(ErrorCode.LESSON_INCOMPLETE);
-      expect(e.getStatus?.()).toBe(409);
-      expect(e.details).toMatchObject({ ready: false, practices: counts.length });
-      expect(prisma.lesson.update).not.toHaveBeenCalled();
-    },
-  );
-
-  it('publishes a complete 4×6 lesson', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6]));
-    prisma.lesson.update.mockResolvedValue({});
-    const c = await service.publish('l1');
-    expect(c).toMatchObject({ ready: true, isPublished: true, totalQuestions: 24 });
-    expect(prisma.lesson.update).toHaveBeenCalledWith({
-      where: { id: 'l1' },
+  it('publishes a lesson without any test', async () => {
+    const publishedAt = new Date();
+    prisma.lesson.findUnique.mockResolvedValue(lessonRow({ isPublished: true, publishedAt }));
+    const l = await service.publish('l1');
+    expect(l).toMatchObject({ isPublished: true, practiceCount: 0, testEnabled: false });
+    // Only an unpublished lesson is touched, so publishing twice keeps the first date.
+    expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
+      where: { id: 'l1', isPublished: false },
       data: { isPublished: true, publishedAt: expect.any(Date) },
     });
   });
 
-  it('maps the DB publish trigger (LESSON_INCOMPLETE) if a race slips past the check', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6]));
-    prisma.lesson.update.mockRejectedValue(
-      new Prisma.PrismaClientUnknownRequestError(
-        'ERROR: LESSON_INCOMPLETE: lesson l1 needs 4 practices x 6 questions to be published',
-        { clientVersion: '6.19.3' },
-      ),
-    );
-    expect((await errorOf(() => service.publish('l1'))).code).toBe(ErrorCode.LESSON_INCOMPLETE);
-  });
-
-  it('publishing an already published lesson is a no-op', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6], true));
-    await service.publish('l1');
-    expect(prisma.lesson.update).not.toHaveBeenCalled();
-  });
-
   it('unpublish clears isPublished/publishedAt', async () => {
-    prisma.lesson.findUnique.mockResolvedValue(lessonWith([6, 6, 6, 6], true));
-    const c = await service.unpublish('l1');
-    expect(c.isPublished).toBe(false);
-    expect(prisma.lesson.update).toHaveBeenCalledWith({
-      where: { id: 'l1' },
+    prisma.lesson.findUnique.mockResolvedValue(lessonRow());
+    expect((await service.unpublish('l1')).isPublished).toBe(false);
+    expect(prisma.lesson.updateMany).toHaveBeenCalledWith({
+      where: { id: 'l1', isPublished: true },
       data: { isPublished: false, publishedAt: null },
     });
   });
@@ -106,6 +78,8 @@ describe('LessonsService publish rules', () => {
       isPublished: false,
       publishedAt: null,
       practices: [],
+      materials: [],
+      _count: { progress: 0 },
     });
     const l = await service.create('m1', { title: 'Dars', isRequired: true, isPreview: false });
     expect(prisma.lesson.create.mock.calls[0]![0].data).toMatchObject({
@@ -116,33 +90,13 @@ describe('LessonsService publish rules', () => {
   });
 });
 
-describe('LessonsService.create / move', () => {
+describe('LessonsService.move', () => {
   let prisma: PrismaMock;
   let service: LessonsService;
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
-  });
-
-  it('create with practiceTitles also creates the empty practices, in order', async () => {
-    prisma.module.findUnique.mockResolvedValue({ id: 'm1' });
-    prisma.lesson.aggregate.mockResolvedValue({ _max: { position: null } });
-    prisma.lesson.create.mockResolvedValue({ id: 'l1', moduleId: 'm1', practices: [] });
-    await service.create('m1', {
-      title: 'Dars',
-      isRequired: true,
-      isPreview: false,
-      practiceTitles: ['Amaliyot 1', 'Amaliyot 2'],
-    });
-    const { data } = prisma.lesson.create.mock.calls[0]![0];
-    expect(data).not.toHaveProperty('practiceTitles');
-    expect(data.practices).toEqual({
-      create: [
-        { title: 'Amaliyot 1', position: 1 },
-        { title: 'Amaliyot 2', position: 2 },
-      ],
-    });
+    service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
   it('move refuses a module of another course', async () => {
@@ -168,7 +122,7 @@ describe('lesson materials', () => {
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new LessonsService(asPrisma(prisma));
+    service = new LessonsService(asPrisma(prisma), noFiles());
   });
 
   it('materialData keeps only the fields of the type and sanitises TEXT', () => {
@@ -225,6 +179,110 @@ describe('lesson materials', () => {
       sizeBytes: 10,
     });
     expect(m).toMatchObject({ position: 2, type: 'FILE', content: null });
+  });
+});
+
+describe('stored files of deleted materials', () => {
+  const pptx = 'uploads/2026/12/0123456789abcdef0123456789abcdef.pptx';
+  const preview = 'previews/2026/12/0123456789abcdef0123456789abcdef.pdf';
+  const video = 'videos/2026/12/fedcba9876543210fedcba9876543210.mp4';
+  const certificate = 'certificates/OD-AAAA-BBBB-CCCC.pdf';
+  let prisma: PrismaMock;
+  let storage: MemoryStorageService;
+  let service: LessonsService;
+
+  beforeEach(async () => {
+    prisma = createPrismaMock();
+    storage = new MemoryStorageService();
+    for (const key of [pptx, preview, video, certificate]) {
+      await storage.put(key, Buffer.from('x'), 'application/octet-stream');
+    }
+    for (const m of [
+      'lessonMaterial',
+      'course',
+      'question',
+      'examQuestion',
+      'questionOption',
+      'teacher',
+      'certificateTemplate',
+    ] as const) {
+      prisma[m].count.mockResolvedValue(0);
+    }
+    service = new LessonsService(
+      asPrisma(prisma),
+      new MaterialFilesService(asPrisma(prisma), storage),
+    );
+  });
+
+  it('deleting a lesson removes its files and what was made from them (PDF, video sizes)', async () => {
+    await storage.put(renditionKeyFor(video, 720), Buffer.from('x'), 'video/mp4');
+    prisma.lessonMaterial.findMany.mockResolvedValue([
+      { fileKey: pptx, videoKey: null },
+      { fileKey: null, videoKey: video },
+      { fileKey: null, videoKey: null },
+    ]);
+    prisma.lesson.delete.mockResolvedValue({ moduleId: 'm1' });
+    prisma.module.updateMany.mockResolvedValue({ count: 0 });
+    await service.remove('l1');
+    expect(prisma.lesson.delete).toHaveBeenCalledWith({
+      where: { id: 'l1' },
+      select: { moduleId: true },
+    });
+    expect([...storage.objects.keys()]).toEqual([certificate]);
+    expect(prisma.videoAsset.deleteMany).toHaveBeenCalledWith({ where: { videoKey: video } });
+  });
+
+  it('keeps a file something else still uses', async () => {
+    prisma.lessonMaterial.findMany.mockResolvedValue([{ fileKey: pptx, videoKey: null }]);
+    prisma.course.count.mockResolvedValue(1);
+    await service.removeMaterial('m1');
+    expect(storage.objects.has(pptx)).toBe(true);
+  });
+
+  it('never removes a key that is not a lesson upload', async () => {
+    prisma.lessonMaterial.findMany.mockResolvedValue([{ fileKey: certificate, videoKey: null }]);
+    await service.removeMaterial('m1');
+    expect(storage.objects.has(certificate)).toBe(true);
+  });
+
+  it('keeps the files when the delete itself fails', async () => {
+    prisma.lessonMaterial.findMany.mockResolvedValue([{ fileKey: null, videoKey: video }]);
+    prisma.lesson.delete.mockRejectedValue(new Error('db'));
+    await errorOf(() => service.remove('l1'));
+    expect(storage.objects.has(video)).toBe(true);
+  });
+
+  it('a storage error does not fail the delete', async () => {
+    prisma.lessonMaterial.findMany.mockResolvedValue([{ fileKey: null, videoKey: video }]);
+    storage.delete = async () => {
+      throw new Error('disk');
+    };
+    await expect(service.removeMaterial('m1')).resolves.toBeUndefined();
+  });
+
+  it('replacing the file of a material removes the old one; a new title does not', async () => {
+    const current = {
+      id: 'm1',
+      lessonId: 'l1',
+      type: 'VIDEO',
+      title: null,
+      content: null,
+      fileKey: null,
+      fileUrl: null,
+      mimeType: 'video/mp4',
+      sizeBytes: 1,
+      videoUrl: null,
+      videoKey: video,
+      position: 1,
+    };
+    prisma.lessonMaterial.findUnique.mockResolvedValue(current);
+    prisma.lessonMaterial.update.mockImplementation(async ({ data }) => ({ ...current, ...data }));
+    await service.updateMaterial('m1', { title: 'Yangi nom' });
+    expect(storage.objects.has(video)).toBe(true);
+    await service.updateMaterial('m1', {
+      videoKey: 'videos/2026/12/00000000000000000000000000000000.mp4',
+    });
+    expect(storage.objects.has(video)).toBe(false);
   });
 });
 

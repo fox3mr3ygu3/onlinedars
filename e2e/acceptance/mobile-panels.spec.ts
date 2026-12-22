@@ -32,6 +32,29 @@ const SIZES = [
   { width: 740, height: 360 },
 ];
 
+/** Texts, buttons and fields past the left or right edge that no scrolling box can bring back. */
+const cutOff = (page: Page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const reachable = (el: Element) => {
+      for (let p: Element | null = el; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p);
+        if (p !== el && /auto|scroll/.test(s.overflowX)) return true;
+        // Closed drawers, decorations and visually hidden texts are off-screen on purpose.
+        if (p.hasAttribute('inert') || p.getAttribute('aria-hidden') === 'true') return true;
+        if (s.clipPath !== 'none' || s.clip !== 'auto') return true;
+      }
+      return false;
+    };
+    return [...document.querySelectorAll('h1,h2,h3,p,a,button,input,select,textarea,label,img')]
+      .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && (r.left < -1 || r.right > width + 1) && !reachable(el);
+      })
+      .map((el) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 40)}`);
+  });
+
 async function expectFits(page: Page) {
   for (const size of SIZES) {
     await page.setViewportSize(size);
@@ -44,6 +67,7 @@ async function expectFits(page: Page) {
         { message: `sideways scroll on ${page.url()} at ${size.width}px` },
       )
       .toBeLessThanOrEqual(0);
+    expect(await cutOff(page), `cut off on ${page.url()} at ${size.width}px`).toEqual([]);
   }
   await page.setViewportSize({ width: 360, height: HEIGHT });
 }
@@ -88,8 +112,10 @@ test.describe('phone layout @fullstack', () => {
     await gotoReady(page, '/');
     await page.getByRole('button', { name: 'Menyuni ochish' }).tap();
     const menu = page.locator('#mobile-nav');
-    await menu.getByTestId('language-switcher').tap();
-    await expectOnScreen(page, menu.getByRole('listbox'));
+    await expectOnScreen(page, menu);
+    await menu.getByRole('button', { name: 'Русский' }).tap();
+    await expect(menu.getByRole('link', { name: 'Курсы' })).toBeVisible();
+    await expectOnScreen(page, menu.getByTestId('language-row'));
   });
 
   test('every admin page fits a phone', async ({ page, context, baseURL, request }) => {
@@ -123,6 +149,7 @@ test.describe('phone layout @fullstack', () => {
       '/access-requests?status=',
       '/reports',
       '/settings',
+      '/support',
       '/audit',
       '/profile',
     ]) {
@@ -262,6 +289,7 @@ test.describe('phone layout @fullstack', () => {
       '/certificates',
       '/requests',
       '/notifications',
+      '/support',
       '/profile',
       `/courses/${course.id}/exam`,
     ]) {

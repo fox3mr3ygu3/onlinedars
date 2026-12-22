@@ -1,3 +1,4 @@
+import { PLATFORM_NAME } from '@onlinedars/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -52,7 +53,7 @@ export default async function CoursePage({ params }: Props) {
     '@type': 'Course',
     name: course.title,
     description: excerpt(course.shortDescription || course.description, 300),
-    provider: { '@type': 'Organization', name: 'Sino Education' },
+    provider: { '@type': 'Organization', name: PLATFORM_NAME },
     inLanguage: 'uz',
   };
 

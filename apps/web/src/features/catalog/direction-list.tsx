@@ -18,7 +18,7 @@ export function DirectionList({
         <li key={d.id}>
           <Link
             href={catalogHref({ directionId: d.id })}
-            className="bg-card shadow-soft hover:shadow-lift hover:border-primary/30 group flex h-full flex-col gap-3 rounded-2xl border p-6 transition-all hover:-translate-y-1 motion-reduce:hover:translate-y-0"
+            className="bg-card shadow-soft card-link group flex h-full flex-col gap-3 rounded-2xl border p-6"
           >
             <span className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-2xl">
               <Compass className="size-6" aria-hidden />

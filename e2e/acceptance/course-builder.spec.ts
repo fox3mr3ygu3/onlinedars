@@ -1,5 +1,5 @@
 /**
- * One-page course builder (admin → course → Program): modules by typing, videos → lessons, and
+ * One-page course builder (admin → course → Program): modules by typing, files → lessons, and
  * lessons dragged between modules with real mouse movements.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
@@ -23,7 +23,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
 }
 
 test.describe('course builder @fullstack', () => {
-  test('modules, videos as lessons, dragging lessons between modules', async ({
+  test('modules, files as lessons, dragging lessons between modules', async ({
     page,
     context,
     baseURL,
@@ -50,12 +50,12 @@ test.describe('course builder @fullstack', () => {
 
     await rows
       .nth(0)
-      .getByTestId('lesson-videos-input')
+      .getByTestId('lesson-files-input')
       .setInputFiles([
         { name: '2. Asoslar.mp4', mimeType: 'video/mp4', buffer: MP4 },
         { name: '01 - Kirish.mp4', mimeType: 'video/mp4', buffer: MP4 },
       ]);
-    await expect(page.getByTestId('lesson-uploads')).toContainText('2 tadan 2 tasi tayyor');
+    await expect(rows.nth(0).getByTestId('lesson-uploads')).toContainText('2 tadan 2 tasi tayyor');
 
     const titles = async (moduleIndex: number) => {
       const list = await call(request, 'GET', `/admin/courses/${course.id}/modules`, { token });
@@ -67,20 +67,33 @@ test.describe('course builder @fullstack', () => {
     const grip = (title: string) =>
       page.getByRole('button', { name: new RegExp(`^Sudrab.*: ${title}$`) });
     await drag(page, grip('Asoslar'), rows.nth(1).getByText('Ikkinchi', { exact: true }));
-    await expect(rows.nth(1).getByRole('link', { name: /Asoslar/ })).toBeVisible();
+    await expect(rows.nth(1).getByRole('link', { name: /^\d+\. ?Asoslar$/ })).toBeVisible();
     await expect.poll(() => titles(1)).toEqual(['Asoslar']);
 
-    await drag(page, grip('Kirish'), rows.nth(1).getByRole('link', { name: /Asoslar/ }));
+    await drag(page, grip('Kirish'), rows.nth(1).getByRole('link', { name: /^\d+\. ?Asoslar$/ }));
     await expect.poll(() => titles(1)).toEqual(['Kirish', 'Asoslar']);
     expect(await titles(0)).toEqual([]);
 
-    // The video and the 4 practices moved with the lesson.
+    // A PDF, and slides whose type the browser does not know, become lessons too.
+    await rows
+      .nth(0)
+      .getByTestId('lesson-files-input')
+      .setInputFiles([
+        { name: '1. Konspekt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+        { name: '2. Slaydlar.pptx', mimeType: '', buffer: Buffer.from('PK\x03\x04 slides') },
+      ]);
+    await expect.poll(() => titles(0)).toEqual(['Konspekt', 'Slaydlar']);
+
+    // The video moved with the lesson.
     const modules = await call(request, 'GET', `/admin/courses/${course.id}/modules`, { token });
     const lesson = await call(request, 'GET', `/admin/lessons/${modules.items[1].lessons[0].id}`, {
       token,
     });
-    expect(lesson.practices).toHaveLength(4);
     expect(lesson.materials).toMatchObject([{ type: 'VIDEO' }]);
+    const slides = await call(request, 'GET', `/admin/lessons/${modules.items[0].lessons[1].id}`, {
+      token,
+    });
+    expect(slides.materials).toMatchObject([{ type: 'FILE', title: '2. Slaydlar.pptx' }]);
 
     await call(request, 'DELETE', `/admin/courses/${course.id}`, { token });
   });

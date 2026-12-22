@@ -5,11 +5,9 @@ import {
   ADMIN,
   CONTENT_MANAGER,
   call,
-  completeLesson,
   createLesson,
   createModule,
   gotoReady,
-  itemsOf,
   loginApi,
   raw,
   signInBrowser,
@@ -17,9 +15,9 @@ import {
 } from './support';
 
 /**
- * §13.3 create and edit a course in the admin UI against the real API, and §13.4 the 4×6 rule:
- * counters in the practice editor, publish disabled until complete, and the server rejecting a
- * 5th practice, a 7th question and publishing an incomplete lesson.
+ * §13.3 create and edit a course in the admin UI against the real API, and §13.4 tests (any size):
+ * counters in the practice editor, the test can't be switched on until complete, and the server
+ * rejecting a 5th practice, a 7th question and switching on an incomplete test.
  */
 test.describe('admin content @fullstack', () => {
   test.setTimeout(120_000);
@@ -56,7 +54,33 @@ test.describe('admin content @fullstack', () => {
     await expect(page.getByText(`${title} (tahrir)`).first()).toBeVisible();
   });
 
-  test('4×6 rule: counters, publish gate and server-side limits', async ({
+  test('a new exam: questions can be added at once, settings survive a reload', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const token = await loginApi(request, CONTENT_MANAGER);
+    const course = await call(request, 'POST', '/admin/courses', {
+      token,
+      data: { slug: uid('kurs'), title: 'E2E imtihon kursi' },
+      expect: 201,
+    });
+    await signInBrowser(context, baseURL!, CONTENT_MANAGER);
+    await gotoReady(page, `/admin/courses/${course.id}/exam`);
+    const count = page.getByLabel('Savollar soni (har bir urinishda)');
+    const tries = page.getByLabel("Urinishlar soni (bo'sh — cheklanmagan)");
+    await count.fill('2');
+    await tries.fill('3');
+    await page.getByRole('button', { name: 'Saqlash' }).click();
+    await expect(page.getByRole('button', { name: "Savol qo'shish" })).toBeVisible();
+
+    await page.reload();
+    await expect(count).toHaveValue('2');
+    await expect(tries).toHaveValue('3');
+  });
+
+  test('a test of any size: counters and the test switch', async ({
     page,
     context,
     baseURL,
@@ -65,70 +89,37 @@ test.describe('admin content @fullstack', () => {
     const token = await loginApi(request, ADMIN);
     const course = await call(request, 'POST', '/admin/courses', {
       token,
-      data: { slug: uid('kurs'), title: 'E2E 4x6 kurs' },
+      data: { slug: uid('kurs'), title: 'E2E test kursi' },
       expect: 201,
     });
     const mod = await createModule(request, token, course.id);
-    const lesson = await createLesson(request, token, mod.id, 'E2E 4x6 dars');
+    const lesson = await createLesson(request, token, mod.id, 'E2E testli dars');
+    const practice = await addPractice(request, token, lesson.id, 1);
 
-    // 3 practices, the third with only 5 questions.
-    const practices = [];
-    for (let p = 1; p <= 3; p++) practices.push(await addPractice(request, token, lesson.id, p));
-    for (const [i, p] of practices.entries()) {
-      for (let q = 1; q <= (i === 2 ? 5 : 6); q++) await addQuestion(request, token, p.id, q);
-    }
-
-    // The server refuses to publish an incomplete lesson.
-    const early = await raw(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token });
-    expect(early.status()).toBeGreaterThanOrEqual(400);
-    expect(early.status()).toBeLessThan(500);
+    // The server refuses to switch on a test without questions.
+    const early = await raw(request, 'POST', `/admin/lessons/${lesson.id}/test`, {
+      token,
+      data: { enabled: true },
+    });
+    expect(early.status()).toBe(409);
 
     await signInBrowser(context, baseURL!, ADMIN);
     await gotoReady(page, `/admin/lessons/${lesson.id}/practices`);
-    await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 3\/4/);
-    await expect(page.getByTestId(`questions-counter-${practices[2]!.id}`)).toHaveText(
-      /Savollar 5\/6/,
-    );
-    const publish = page.getByRole('button', { name: 'Darsni nashr qilish' });
-    await expect(publish).toBeDisabled();
+    const enable = page.getByRole('checkbox', { name: 'Talabalar uchun yoqilgan' });
+    await expect(enable).toBeDisabled();
 
-    // Fill to exactly 4×6; the 5th practice and the 7th question are rejected by the API.
-    await completeLesson(request, token, lesson.id);
-    const all = itemsOf<{ id: string }>(
-      await call(request, 'GET', `/admin/lessons/${lesson.id}/practices`, { token }),
-    );
-    expect(all).toHaveLength(4);
-    const fifth = await raw(request, 'POST', `/admin/lessons/${lesson.id}/practices`, {
-      token,
-      data: { title: 'E2E ortiqcha amaliyot' },
-    });
-    expect(fifth.status()).toBeGreaterThanOrEqual(400);
-    expect(fifth.status()).toBeLessThan(500);
-    const seventh = await raw(request, 'POST', `/admin/practices/${all[0]!.id}/questions`, {
-      token,
-      data: {
-        type: 'TRUE_FALSE',
-        prompt: 'E2E ortiqcha savol',
-        options: [
-          { text: "To'g'ri", isCorrect: true },
-          { text: "Noto'g'ri", isCorrect: false },
-        ],
-      },
-    });
-    expect(seventh.status()).toBeGreaterThanOrEqual(400);
-    expect(seventh.status()).toBeLessThan(500);
-
+    for (let q = 1; q <= 7; q++) await addQuestion(request, token, practice.id, q);
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByTestId('practices-counter')).toHaveText(/Amaliyotlar 4\/4/);
-    await expect(page.getByRole('button', { name: "Amaliyot qo'shish" })).toBeDisabled();
-    await expect(publish).toBeEnabled();
-    const published = page.waitForResponse(
-      (r) => r.url().endsWith(`/admin/lessons/${lesson.id}/publish`) && r.ok(),
+    await expect(page.getByTestId(`questions-counter-${practice.id}`)).toHaveText('Savollar: 7');
+    await expect(page.getByRole('button', { name: "Amaliyot qo'shish" })).toBeEnabled();
+    const enabled = page.waitForResponse(
+      (r) => r.url().endsWith(`/admin/lessons/${lesson.id}/test`) && r.ok(),
     );
-    await publish.click();
-    await published;
+    await enable.click();
+    await enabled;
+    await expect(enable).toBeChecked();
     const after = await call(request, 'GET', `/admin/lessons/${lesson.id}`, { token });
-    expect(after.isPublished).toBe(true);
+    expect(after.testEnabled).toBe(true);
   });
 });

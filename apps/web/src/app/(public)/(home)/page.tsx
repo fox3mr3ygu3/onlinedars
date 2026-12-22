@@ -1,7 +1,9 @@
+import { PLATFORM_NAME } from '@onlinedars/shared';
 import { ArrowRight, Award, BookOpen, ListChecks, ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
 import { CourseGrid } from '@/features/catalog/course-card';
 import { DirectionList } from '@/features/catalog/direction-list';
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('home');
   return {
-    title: { absolute: `Sino Education — ${t('metaTitle')}` },
+    title: { absolute: `${PLATFORM_NAME} — ${t('metaTitle')}` },
     alternates: { canonical: '/' },
   };
 }
@@ -44,9 +46,11 @@ export default async function HomePage() {
         />
         <Container className="relative grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="flex flex-col items-start gap-6">
-            <span className="bg-primary/10 text-primary rounded-full px-4 py-1.5 text-sm font-bold">
-              {t('heroKicker')}
-            </span>
+            <p className="text-primary flex items-center gap-4 text-base font-extrabold tracking-wide sm:text-lg">
+              {/* On phones the large emblem beside the text is hidden. */}
+              <BrandLogo size={88} className="shadow-soft sm:hidden" />
+              <span className="border-brand-gold sm:border-l-4 sm:pl-3">{t('heroKicker')}</span>
+            </p>
             <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">
               {t('heroTitle')}
             </h1>
@@ -79,10 +83,7 @@ export default async function HomePage() {
           </h2>
           <ol className="grid gap-5 md:grid-cols-3">
             {steps.map((s, i) => (
-              <li
-                key={s.title}
-                className="bg-card shadow-soft hover:shadow-lift relative overflow-hidden rounded-3xl border p-6 transition-all hover:-translate-y-1 motion-reduce:hover:translate-y-0"
-              >
+              <li key={s.title} className="bg-card relative overflow-hidden rounded-3xl border p-6">
                 <span
                   aria-hidden
                   className="bg-primary/5 absolute -right-10 -top-10 size-32 rounded-full"

@@ -19,16 +19,14 @@ export const ErrorCode = {
   PHONE_TAKEN: 'PHONE_TAKEN',
   REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
   REFRESH_TOKEN_REUSED: 'REFRESH_TOKEN_REUSED',
-  OTP_INVALID: 'OTP_INVALID',
-  OTP_EXPIRED: 'OTP_EXPIRED',
-  OTP_TOO_MANY_ATTEMPTS: 'OTP_TOO_MANY_ATTEMPTS',
-  OTP_RESEND_TOO_SOON: 'OTP_RESEND_TOO_SOON',
   WRONG_PASSWORD: 'WRONG_PASSWORD',
   NOT_ENROLLED: 'NOT_ENROLLED',
-  // content (4×6 rule)
-  LESSON_PRACTICE_LIMIT: 'LESSON_PRACTICE_LIMIT',
+  // content (tests)
   PRACTICE_QUESTION_LIMIT: 'PRACTICE_QUESTION_LIMIT',
-  LESSON_INCOMPLETE: 'LESSON_INCOMPLETE',
+  /** A test can only be switched on when it has a question. */
+  TEST_INCOMPLETE: 'TEST_INCOMPLETE',
+  /** "Auto-create test" found nothing to add: no lesson-test questions left, or the practice is full. */
+  POOL_EMPTY: 'POOL_EMPTY',
   // content management (backend-content)
   SLUG_TAKEN: 'SLUG_TAKEN',
   COURSE_INCOMPLETE: 'COURSE_INCOMPLETE',
@@ -39,6 +37,10 @@ export const ErrorCode = {
   FILE_TYPE_NOT_ALLOWED: 'FILE_TYPE_NOT_ALLOWED',
   // learning
   LESSON_LOCKED: 'LESSON_LOCKED',
+  /** The minimum watch time of the lesson is not reached yet. */
+  WATCH_TIME_NOT_REACHED: 'WATCH_TIME_NOT_REACHED',
+  /** The test opens after the lesson is watched (again, when the tries ran out). */
+  WATCH_LESSON_FIRST: 'WATCH_LESSON_FIRST',
   EXAM_LOCKED: 'EXAM_LOCKED',
   /** The student has not entered their full name yet (it is printed on the certificate). */
   PROFILE_INCOMPLETE: 'PROFILE_INCOMPLETE',
@@ -55,6 +57,11 @@ export const ErrorCode = {
   ACCESS_REQUEST_PENDING: 'ACCESS_REQUEST_PENDING',
   ACCESS_REQUEST_NOT_FOUND: 'ACCESS_REQUEST_NOT_FOUND',
   ACCESS_REQUEST_DECIDED: 'ACCESS_REQUEST_DECIDED',
+  // support tickets ("report a problem")
+  SUPPORT_TICKET_NOT_FOUND: 'SUPPORT_TICKET_NOT_FOUND',
+  SUPPORT_TICKET_CLOSED: 'SUPPORT_TICKET_CLOSED',
+  SUPPORT_TOO_MANY: 'SUPPORT_TOO_MANY',
+  SUPPORT_ATTACHMENT_INVALID: 'SUPPORT_ATTACHMENT_INVALID',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
