@@ -33,6 +33,7 @@ const MODELS = [
   'questionOption',
   'practiceQuestionLink',
   'examQuestion',
+  'certificate',
   'certificateTemplate',
   'videoAsset',
   'direction',
@@ -45,6 +46,8 @@ const MODELS = [
 type ModelMock = Record<(typeof METHODS)[number], ReturnType<typeof vi.fn>>;
 export type PrismaMock = Record<(typeof MODELS)[number], ModelMock> & {
   $transaction: ReturnType<typeof vi.fn>;
+  $queryRaw: ReturnType<typeof vi.fn>;
+  $executeRaw: ReturnType<typeof vi.fn>;
   inTransaction: boolean;
 };
 
@@ -53,6 +56,8 @@ export function createPrismaMock(): PrismaMock {
   for (const model of MODELS) {
     mock[model] = Object.fromEntries(METHODS.map((m) => [m, vi.fn()])) as ModelMock;
   }
+  mock.$queryRaw = vi.fn();
+  mock.$executeRaw = vi.fn();
   mock.$transaction = vi.fn(async (arg: unknown) => {
     if (typeof arg === 'function') {
       mock.inTransaction = true;

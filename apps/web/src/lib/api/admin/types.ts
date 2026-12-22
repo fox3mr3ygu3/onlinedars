@@ -59,6 +59,7 @@ export interface AdminCourse {
   moduleCount?: number;
   lessonCount?: number;
   enrollmentCount?: number;
+  certificateCount?: number;
   createdAt: string;
   updatedAt: string;
 }

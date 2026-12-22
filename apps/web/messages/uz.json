@@ -530,6 +530,19 @@
         "exam": "Yakuniy imtihon"
       },
       "deleteCourse": "Kursni o'chirish",
+      "remove": {
+        "title": "Kurs arxivlansinmi yoki o'chirilsinmi?",
+        "inUse": "O'quvchilar: {students}. Berilgan sertifikatlar: {certificates}.",
+        "notInUse": "Kursda o'quvchilar va sertifikatlar yo'q.",
+        "archiveHint": "Arxivlash: kurs katalogdan olinadi, o'quvchilarida kirish saqlanadi. Istalgan vaqtda qaytarish mumkin.",
+        "archive": "Arxivlash",
+        "archived": "Kurs arxivlandi",
+        "deleteHint": "O'chirish: kurs, uning darslari, fayllari va testlari butunlay o'chiriladi. Buni qaytarib bo'lmaydi.",
+        "deleteInUseHint": "O'chirish: kurs, uning darslari, fayllari va testlari o'quvchilarning kirishi, o'zlashtirishi va natijalari bilan birga butunlay o'chiriladi. Berilgan sertifikatlar amalda qoladi: ularni yuklab olish va tekshirish mumkin. Buni qaytarib bo'lmaydi.",
+        "understood": "Buni qaytarib bo'lmasligini tushundim",
+        "delete": "Butunlay o'chirish",
+        "adminOnly": "O'quvchilari yoki sertifikatlari bor kursni faqat administrator o'chira oladi."
+      },
       "visibility": {
         "title": "Kursni kim ko'radi",
         "any": "Ochiq va yopiq",
