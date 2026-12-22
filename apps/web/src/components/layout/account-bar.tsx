@@ -169,6 +169,7 @@ export function AccountBar({
           data-testid="header-profile"
           className={cn(
             'hover:bg-accent focus-visible:ring-ring flex items-center gap-2.5 rounded-full p-1 pr-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
+            compact && 'max-sm:pr-1',
             open && 'bg-accent',
           )}
         >
@@ -187,6 +188,7 @@ export function AccountBar({
             aria-hidden
             className={cn(
               'text-muted-foreground size-4 shrink-0 transition-transform',
+              compact && 'max-sm:hidden',
               open && 'rotate-180',
             )}
           />

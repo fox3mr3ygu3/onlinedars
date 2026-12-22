@@ -43,7 +43,7 @@ export function LanguageRow({ className }: { className?: string }) {
       role="group"
       aria-label={t('label')}
       data-testid="language-row"
-      className={cn('bg-muted grid grid-cols-3 gap-1 rounded-2xl p-1', className)}
+      className={cn('bg-muted grid grid-cols-[auto_auto_auto] gap-1 rounded-2xl p-1', className)}
     >
       {LOCALES.map((code) => (
         <button
@@ -54,7 +54,7 @@ export function LanguageRow({ className }: { className?: string }) {
           disabled={pending}
           onClick={() => setLocale(code)}
           className={cn(
-            'focus-visible:ring-ring min-h-11 min-w-0 rounded-xl px-1 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
+            'focus-visible:ring-ring min-h-11 min-w-0 rounded-xl px-1 text-[0.8125rem] font-semibold outline-none transition-colors focus-visible:ring-2',
             code === locale ? 'bg-background text-primary shadow-soft' : 'text-muted-foreground',
             pending && 'opacity-60',
           )}

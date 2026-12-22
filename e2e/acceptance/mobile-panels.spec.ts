@@ -10,9 +10,10 @@ import {
   createCourse,
   createLesson,
   createModule,
-  completeLesson,
+  completeTest,
   createStudent,
   DEMO_COURSE,
+  enableTest,
   gotoReady,
   grantAccess,
   itemsOf,
@@ -25,10 +26,12 @@ import {
 
 const HEIGHT = 740;
 
-/** Smallest phone still in use, the common size, and a phone held sideways. */
+/** Smallest phone still in use, common Android and iPhone sizes, a large phone, one held sideways. */
 const SIZES = [
   { width: 320, height: 568 },
   { width: 360, height: HEIGHT },
+  { width: 393, height: 852 },
+  { width: 430, height: 932 },
   { width: 740, height: 360 },
 ];
 
@@ -55,6 +58,34 @@ const cutOff = (page: Page) =>
       .map((el) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 40)}`);
   });
 
+/** Header texts that run over a neighbouring button or link. */
+const headerOverlaps = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('header');
+    if (!header) return [];
+    const controls = [...header.querySelectorAll('a,button')].filter((el) => el.checkVisibility());
+    const found: string[] = [];
+    const walker = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const parent = n.parentElement!;
+      const { clip, clipPath } = getComputedStyle(parent);
+      const srOnly = clipPath !== 'none' || clip !== 'auto';
+      if (!n.textContent?.trim() || !parent.checkVisibility() || srOnly) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const a = range.getBoundingClientRect();
+      for (const c of controls) {
+        const b = c.getBoundingClientRect();
+        if (c.contains(n) || b.width < 2) continue;
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (x > 1 && y > 1)
+          found.push(`"${n.textContent.trim()}" over ${c.outerHTML.slice(0, 80)}`);
+      }
+    }
+    return found;
+  });
+
 async function expectFits(page: Page) {
   for (const size of SIZES) {
     await page.setViewportSize(size);
@@ -68,6 +99,7 @@ async function expectFits(page: Page) {
       )
       .toBeLessThanOrEqual(0);
     expect(await cutOff(page), `cut off on ${page.url()} at ${size.width}px`).toEqual([]);
+    expect(await headerOverlaps(page), `header on ${page.url()} at ${size.width}px`).toEqual([]);
   }
   await page.setViewportSize({ width: 360, height: HEIGHT });
 }
@@ -89,6 +121,15 @@ async function expectOnScreen(page: Page, target: Locator) {
     })
     .toBe(true);
 }
+
+// Headless Chromium reports a mouse even for phones; the touch styles (`pointer: coarse`) need this.
+test.use({
+  launchOptions: {
+    args: [
+      '--blink-settings=availablePointerTypes=2,primaryPointerType=2,availableHoverTypes=1,primaryHoverType=1',
+    ],
+  },
+});
 
 test.describe('phone layout @fullstack', () => {
   test.setTimeout(240_000);
@@ -193,7 +234,9 @@ test.describe('phone layout @fullstack', () => {
     for (const name of ['Dars A', 'Dars B']) {
       await first.getByPlaceholder(/^Yangi dars nomi/).fill(name);
       await first.getByRole('button', { name: "Dars qo'shish" }).tap();
-      await expect(first.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+      await expect(
+        first.getByRole('link', { name: new RegExp(`^\\d+\\.\\s*${name}$`) }),
+      ).toBeVisible();
     }
     const titles = async (i: number) =>
       (await call(request, 'GET', `/admin/courses/${course.id}/modules`, { token })).items[
@@ -237,7 +280,8 @@ test.describe('phone layout @fullstack', () => {
     const course = await createCourse(request, admin);
     const mod = await createModule(request, admin, course.id);
     const lesson = await createLesson(request, admin, mod.id);
-    const practiceIds = await completeLesson(request, admin, lesson.id);
+    const practiceIds = await completeTest(request, admin, lesson.id);
+    await enableTest(request, admin, 'lessons', lesson.id);
     await call(request, 'POST', `/admin/lessons/${lesson.id}/publish`, { token: admin });
     await call(request, 'PUT', `/admin/courses/${course.id}/exam`, {
       token: admin,

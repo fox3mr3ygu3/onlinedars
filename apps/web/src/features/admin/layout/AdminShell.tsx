@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AccountBar } from '@/components/layout/account-bar';
-import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { LanguageRow, LanguageSwitcher } from '@/components/layout/language-switcher';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
 import { useScrollLock } from '@/lib/use-scroll-lock';
@@ -75,6 +75,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Globe className="size-4" aria-hidden />
           {t('shell.toSite')}
         </Link>
+        <LanguageRow className="mt-3 sm:hidden" />
       </div>
     </div>
   );
@@ -145,11 +146,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Brand size="sm" nameClassName="max-w-36" restClassName="max-sm:sr-only" />
           </Link>
           <span className="hidden min-w-0 truncate font-bold lg:inline">{t('title')}</span>
-          <LanguageSwitcher className="ml-auto shrink-0" />
+          {/* Phones: no room next to the brand, so the languages are in the menu. */}
+          <LanguageSwitcher className="ml-auto shrink-0 max-sm:hidden" />
           {me.data && (
             <AccountBar
               compact
-              className="shrink-0"
+              className="shrink-0 max-sm:ml-auto"
               user={me.data}
               profileHref="/admin/profile"
               subtitle={t(`shell.roles.${me.data.role}`)}

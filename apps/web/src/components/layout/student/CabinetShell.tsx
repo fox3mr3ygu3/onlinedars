@@ -21,7 +21,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { cabinetRoutes, qk } from '@/features/cabinet/routes';
 import { useMe } from '@/features/profile/useMe';
 import { AccountBar } from '@/components/layout/account-bar';
-import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { LanguageRow, LanguageSwitcher } from '@/components/layout/language-switcher';
 import { meApi } from '@/lib/api/me';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import { cn } from '@/lib/utils';
@@ -172,7 +172,8 @@ export function CabinetShell({ children }: { children: ReactNode }) {
           {t('title')}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <LanguageSwitcher />
+          {/* Phones: no room next to the brand, so the languages are in the menu. */}
+          <LanguageSwitcher className="max-sm:hidden" />
           <AccountBar
             compact
             user={{
@@ -233,6 +234,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <NavLinks pathname={pathname} unread={unread} onNavigate={() => setOpen(false)} />
+            <LanguageRow className="mt-4 sm:hidden" />
           </nav>
         </div>
       ) : null}

@@ -439,7 +439,7 @@ function ModuleRow({
         )}
         <button
           type="button"
-          className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors max-sm:basis-full"
+          className="hover:text-primary flex min-h-10 min-w-0 flex-1 basis-40 items-center gap-2.5 text-left font-semibold transition-colors max-sm:basis-[calc(100%-2.75rem)]"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
