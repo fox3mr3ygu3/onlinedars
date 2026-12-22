@@ -143,7 +143,7 @@ export class CertificatesService {
   toItem(c: {
     id: string;
     publicId: string;
-    courseId: string;
+    courseId: string | null;
     courseTitle: string;
     fullName: string;
     issuedAt: Date;

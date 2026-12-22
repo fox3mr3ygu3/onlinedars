@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -21,11 +22,12 @@ import {
   type PublicCourseDetail,
   type PublicLessonPreview,
 } from '@onlinedars/shared';
-import { CurrentUser, Public, Roles } from '../../common/decorators';
+import { type AuthedRequest, CurrentUser, Public, Roles } from '../../common/decorators';
 import { AdminCoursesService } from './admin-courses.service';
 import { CoursesService } from './courses.service';
 import {
   AdminCourseListQueryDto,
+  CourseDeleteQueryDto,
   CourseInputDto,
   CourseStatusChangeDto,
   CourseUpdateDto,
@@ -120,9 +122,18 @@ export class AdminCoursesController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Delete a course without enrollments/certificates (else COURSE_NOT_DELETABLE)',
+    summary:
+      'Delete a course. With students or certificates: ADMIN and ?withStudents=true (else COURSE_NOT_DELETABLE); issued certificates stay valid',
   })
-  remove(@Param('id') id: string): Promise<void> {
-    return this.courses.remove(id);
+  remove(
+    @Param('id') id: string,
+    @Query() query: CourseDeleteQueryDto,
+    @CurrentUser() user: AuthPrincipal,
+    @Req() req: AuthedRequest,
+  ): Promise<void> {
+    return this.courses.remove(id, { withStudents: query.withStudents === 'true' }, user, {
+      ip: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
   }
 }

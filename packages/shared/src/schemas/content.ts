@@ -68,6 +68,10 @@ export type CourseInput = z.infer<typeof courseInputSchema>;
 
 export const courseStatusChangeSchema = z.object({ status: z.enum(CourseStatus) });
 export type CourseStatusChange = z.infer<typeof courseStatusChangeSchema>;
+/** DELETE /admin/courses/:id: `withStudents=true` confirms deleting a course that is in use. */
+export const courseDeleteQuerySchema = z.object({
+  withStudents: z.enum(['true', 'false']).optional(),
+});
 
 export const catalogQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().max(100).optional(),

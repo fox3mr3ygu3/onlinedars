@@ -128,7 +128,8 @@ export class ReportsService {
           _count: { _all: true },
         }),
       ]);
-    const countMap = (rows: { courseId: string; _count: { _all: number } }[]) =>
+    // Certificates of deleted courses have no course (null) and match no row.
+    const countMap = (rows: { courseId: string | null; _count: { _all: number } }[]) =>
       new Map(rows.map((r) => [r.courseId, r._count._all]));
     const all = countMap(enrollAll);
     const active = countMap(enrollActive);

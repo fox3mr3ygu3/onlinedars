@@ -1,5 +1,6 @@
-import { CourseStatus, CourseVisibility, ErrorCode } from '@onlinedars/shared';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { CourseStatus, CourseVisibility, ErrorCode, Role } from '@onlinedars/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuditService } from '../audit/audit.service';
 import { AdminCoursesService, assertCoursePublishable } from './admin-courses.service';
 import { catalogOrder, catalogWhere, CoursesService } from './courses.service';
 import {
@@ -10,6 +11,9 @@ import {
   noFiles,
   type PrismaMock,
 } from './testing/prisma-mock';
+
+const audit = { log: vi.fn() };
+beforeEach(() => audit.log.mockReset());
 
 const query = (over: Record<string, unknown> = {}) => ({
   page: 1,
@@ -191,7 +195,11 @@ describe('admin course rules', () => {
 
     beforeEach(() => {
       prisma = createPrismaMock();
-      service = new AdminCoursesService(asPrisma(prisma), noFiles());
+      service = new AdminCoursesService(
+        asPrisma(prisma),
+        noFiles(),
+        audit as unknown as AuditService,
+      );
     });
 
     it('setStatus(PUBLISHED) is refused while no lesson is published', async () => {
@@ -263,22 +271,63 @@ describe('admin course rules', () => {
       });
     });
 
-    it('delete is refused for a course with enrollments', async () => {
-      prisma.course.findUnique.mockResolvedValue({
-        _count: { enrollments: 1, certificates: 0 },
-      });
-      const e = await errorOf(() => service.remove('c1'));
-      expect(e.code).toBe(ErrorCode.COURSE_NOT_DELETABLE);
-      expect(prisma.course.delete).not.toHaveBeenCalled();
-    });
+    describe('delete', () => {
+      const client = { ip: null, userAgent: null };
+      const admin = { id: 'admin1', role: Role.ADMIN, sessionId: 's' };
+      const manager = { id: 'cm1', role: Role.CONTENT_MANAGER, sessionId: 's' };
+      const found = (enrollments: number, certificates: number) =>
+        prisma.course.findUnique.mockResolvedValue({
+          title: 'Python',
+          slug: 'python',
+          status: 'PUBLISHED',
+          certificateTemplateId: 't1',
+          modules: [{ lessons: [{ durationMinutes: 90 }, { durationMinutes: 90 }] }],
+          _count: { enrollments, certificates },
+        });
 
-    it('delete works for an untouched course', async () => {
-      prisma.course.findUnique.mockResolvedValue({
-        _count: { enrollments: 0, certificates: 0 },
+      it('an unused course is deleted, also by a content manager, and audited', async () => {
+        found(0, 0);
+        await service.remove('c1', { withStudents: false }, manager, client);
+        expect(prisma.course.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+        expect(prisma.certificate.updateMany).not.toHaveBeenCalled();
+        expect(audit.log.mock.calls[0]![0]).toMatchObject({
+          actorId: 'cm1',
+          action: 'COURSE_DELETED',
+          entityId: 'c1',
+        });
       });
-      prisma.course.delete.mockResolvedValue({});
-      await service.remove('c1');
-      expect(prisma.course.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+
+      it.each([
+        [1, 0],
+        [0, 1],
+      ])('a course in use (%i students, %i certificates) needs the confirmation', async (e, c) => {
+        found(e, c);
+        const err = await errorOf(() =>
+          service.remove('c1', { withStudents: false }, admin, client),
+        );
+        expect(err.code).toBe(ErrorCode.COURSE_NOT_DELETABLE);
+        expect(prisma.course.delete).not.toHaveBeenCalled();
+      });
+
+      it('a course in use can be deleted by an ADMIN only', async () => {
+        found(1, 1);
+        const err = await errorOf(() =>
+          service.remove('c1', { withStudents: true }, manager, client),
+        );
+        expect(err.code).toBe(ErrorCode.FORBIDDEN);
+        expect(prisma.course.delete).not.toHaveBeenCalled();
+      });
+
+      it('the certificates get what their PDF needs before the course goes', async () => {
+        found(2, 1);
+        await service.remove('c1', { withStudents: true }, admin, client);
+        expect(prisma.certificate.updateMany.mock.calls.map((x) => x[0])).toEqual([
+          { where: { courseId: 'c1' }, data: { courseHours: '3' } },
+          { where: { courseId: 'c1', templateId: null }, data: { templateId: 't1' } },
+        ]);
+        expect(prisma.$executeRaw).toHaveBeenCalledOnce();
+        expect(prisma.course.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+      });
     });
   });
 });

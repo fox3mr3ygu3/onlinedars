@@ -530,6 +530,19 @@
         "exam": "Final exam"
       },
       "deleteCourse": "Delete course",
+      "remove": {
+        "title": "Archive or delete the course?",
+        "inUse": "Students: {students}. Issued certificates: {certificates}.",
+        "notInUse": "The course has no students or certificates.",
+        "archiveHint": "Archive: the course leaves the catalog, and its students keep access. You can bring it back at any time.",
+        "archive": "Archive",
+        "archived": "Course archived",
+        "deleteHint": "Delete: the course, its lessons, files and tests are removed for good. This cannot be undone.",
+        "deleteInUseHint": "Delete: the course, its lessons, files and tests are removed for good, together with the students’ access, progress and results. Issued certificates stay valid: students can still download them and they can still be verified. This cannot be undone.",
+        "understood": "I understand that this cannot be undone",
+        "delete": "Delete forever",
+        "adminOnly": "Only an administrator can delete a course that has students or certificates."
+      },
       "visibility": {
         "title": "Who can see this course",
         "any": "Public and private",

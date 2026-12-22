@@ -9,17 +9,20 @@ import {
   type CourseUpdateInput,
   ErrorCode,
   type Paginated,
+  Role,
 } from '@onlinedars/shared';
 import type { Prisma } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { courseHours } from '../certificates/template-render';
 import { MaterialFilesService } from '../files/material-files.service';
 import { moduleSelect, toAdminModule } from '../modules/module.mapper';
 import { iso, paged, withContentErrors } from './content.utils';
 
 const listInclude = {
   direction: { select: { id: true, slug: true, name: true } },
-  _count: { select: { modules: true, enrollments: true } },
+  _count: { select: { modules: true, enrollments: true, certificates: true } },
   modules: { select: { lessons: { select: { isPublished: true } } } },
 } satisfies Prisma.CourseInclude;
 
@@ -55,6 +58,7 @@ function baseItem(
     lessonCount: lessons.length,
     publishedLessonCount: lessons.filter((l) => l.isPublished).length,
     enrollmentCount: c._count.enrollments,
+    certificateCount: c._count.certificates,
     publishedAt: iso(c.publishedAt),
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
@@ -100,6 +104,7 @@ export class AdminCoursesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly files: MaterialFilesService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(q: AdminCourseListQuery): Promise<Paginated<AdminCourseListItem>> {
@@ -221,31 +226,80 @@ export class AdminCoursesService {
   }
 
   /**
-   * Only courses nobody has been enrolled in or certified for can be deleted;
-   * otherwise archive them (409 COURSE_NOT_DELETABLE).
+   * Deletes the course with its lessons, tests and exam. A course with students or certificates
+   * needs `withStudents` (else 409 COURSE_NOT_DELETABLE) and an ADMIN, because it also takes the
+   * students' access, progress and results. Issued certificates always stay: they are detached
+   * from the course and keep what their PDF needs. Archiving is the reversible way. Audited.
    */
-  async remove(id: string): Promise<void> {
-    const course = await this.prisma.course.findUnique({
-      where: { id },
-      select: { _count: { select: { enrollments: true, certificates: true } } },
-    });
-    if (!course) throw AppException.notFound();
-    const { enrollments, certificates } = course._count;
-    if (enrollments + certificates > 0) {
-      throw AppException.conflict(ErrorCode.COURSE_NOT_DELETABLE);
-    }
+  async remove(
+    id: string,
+    opts: { withStudents: boolean },
+    actor: AuthPrincipal,
+    client: { ip: string | null; userAgent: string | null },
+  ): Promise<void> {
     const keys = await this.files.keysOf({ lesson: { module: { courseId: id } } });
-    await withContentErrors(async () => {
-      try {
-        await this.prisma.course.delete({ where: { id } });
-      } catch (e) {
-        // A concurrent certificate (FK Restrict) also means "not deletable".
-        if ((e as { code?: string }).code === 'P2003') {
-          throw AppException.conflict(ErrorCode.COURSE_NOT_DELETABLE);
-        }
-        throw e;
-      }
-    });
+    await withContentErrors(() =>
+      this.prisma.$transaction(
+        async (tx) => {
+          // Nobody can be enrolled in or certified for the course from here on.
+          await tx.$queryRaw`SELECT 1 FROM "Course" WHERE "id" = ${id} FOR UPDATE`;
+          const course = await tx.course.findUnique({
+            where: { id },
+            select: {
+              title: true,
+              slug: true,
+              status: true,
+              certificateTemplateId: true,
+              modules: { select: { lessons: { select: { durationMinutes: true } } } },
+              _count: { select: { enrollments: true, certificates: true } },
+            },
+          });
+          if (!course) throw AppException.notFound();
+          const { enrollments, certificates } = course._count;
+          if (enrollments + certificates > 0) {
+            if (!opts.withStudents) throw AppException.conflict(ErrorCode.COURSE_NOT_DELETABLE);
+            if (actor.role !== Role.ADMIN) throw AppException.forbidden();
+          }
+          if (certificates > 0) {
+            await tx.certificate.updateMany({
+              where: { courseId: id },
+              data: {
+                courseHours: courseHours(
+                  course.modules.flatMap((m) => m.lessons.map((l) => l.durationMinutes ?? 0)),
+                ),
+              },
+            });
+            await tx.certificate.updateMany({
+              where: { courseId: id, templateId: null },
+              data: { templateId: course.certificateTemplateId },
+            });
+            await tx.$executeRaw`
+              UPDATE "Certificate" c SET "trainingStartedAt" = e."enrolledAt"
+              FROM "Enrollment" e
+              WHERE c."courseId" = ${id} AND e."courseId" = c."courseId" AND e."userId" = c."userId"`;
+          }
+          await tx.course.delete({ where: { id } });
+          await this.audit.log(
+            {
+              actorId: actor.id,
+              action: 'COURSE_DELETED',
+              entityType: 'Course',
+              entityId: id,
+              before: {
+                title: course.title,
+                slug: course.slug,
+                status: course.status,
+                enrollments,
+                certificates,
+              },
+              ...client,
+            },
+            tx,
+          );
+        },
+        { timeout: 60_000 },
+      ),
+    );
     await this.files.removeUnused(keys);
   }
 }
