@@ -74,8 +74,8 @@ export function CourseTabs({
           aria-current={active === tab.key ? 'page' : undefined}
           className={
             active === tab.key
-              ? 'border-primary text-primary -mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium'
-              : 'text-muted-foreground hover:text-foreground whitespace-nowrap px-3 py-2 text-sm'
+              ? 'border-primary text-primary -mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium max-sm:flex max-sm:min-h-11 max-sm:flex-1 max-sm:items-center max-sm:justify-center max-sm:whitespace-normal max-sm:px-2 max-sm:text-center'
+              : 'text-muted-foreground hover:text-foreground whitespace-nowrap px-3 py-2 text-sm max-sm:flex max-sm:min-h-11 max-sm:flex-1 max-sm:items-center max-sm:justify-center max-sm:whitespace-normal max-sm:px-2 max-sm:text-center'
           }
         >
           {t(tab.key)}
@@ -102,7 +102,7 @@ export function CourseEditor({ courseId }: { courseId: string }) {
         actions={<CourseDeleteButton course={course} />}
       />
       <CourseTabs courseId={courseId} active="general" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">
         <CourseForm
           key={course.updatedAt}
           course={course}

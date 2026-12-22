@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { isStaff, useSession } from '@/lib/auth';
-import { AccountBar } from './account-bar';
-import { LanguageSwitcher } from './language-switcher';
+import { AccountBar, AccountRows } from './account-bar';
+import { LanguageRow, LanguageSwitcher } from './language-switcher';
 import { cn } from '@/lib/utils';
 import { Brand } from '@/components/layout/brand';
 
@@ -32,16 +32,14 @@ export function PublicHeader() {
   // Close the mobile menu after navigation.
   useEffect(() => setOpen(false), [pathname]);
 
+  const panel =
+    user &&
+    (isStaff(user.role)
+      ? { href: '/admin', label: t('admin') }
+      : { href: '/cabinet', label: t('cabinet') });
+  const profileHref = user && isStaff(user.role) ? '/admin/profile' : '/cabinet/profile';
   const accountLinks = user ? (
-    <AccountBar
-      user={user}
-      profileHref={isStaff(user.role) ? '/admin/profile' : '/cabinet/profile'}
-      panel={
-        isStaff(user.role)
-          ? { href: '/admin', label: t('admin') }
-          : { href: '/cabinet', label: t('cabinet') }
-      }
-    />
+    <AccountBar user={user} profileHref={profileHref} panel={panel ?? undefined} />
   ) : (
     <>
       <Button asChild size="sm">
@@ -116,7 +114,13 @@ export function PublicHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className={cn('border-t', user ? 'xl:hidden' : 'lg:hidden')}>
+        <div
+          id="mobile-nav"
+          className={cn(
+            'max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t',
+            user ? 'xl:hidden' : 'lg:hidden',
+          )}
+        >
           <nav aria-label={t('mainNav')} className="mx-auto max-w-6xl px-4 py-3">
             <ul className="grid gap-1">
               {NAV.map((item) => (
@@ -131,9 +135,15 @@ export function PublicHeader() {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3 lg:hidden">
-              <LanguageSwitcher />
-              {accountLinks}
+            <div className="mt-3 grid grid-cols-1 gap-3 border-t pt-3 lg:hidden">
+              {panel ? (
+                <AccountRows panel={panel} profileHref={profileHref} />
+              ) : (
+                <Button asChild className={cn('min-h-11 w-full', isLoading && 'invisible')}>
+                  <Link href="/login">{t('login')}</Link>
+                </Button>
+              )}
+              <LanguageRow />
             </div>
           </nav>
         </div>

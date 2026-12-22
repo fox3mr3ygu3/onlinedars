@@ -10,6 +10,25 @@ commit `chore(release): vX.Y.Z` via PR, then tag `main` (`git tag vX.Y.Z && git 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-22
+
+Migration `0018_certificate_outlives_course` runs by itself after the backup (certificates may exist without a course; two new columns). No new settings. **Rolling back:** once a course with certificates has been deleted, roll forward instead: older versions can't read a certificate without a course.
+
+### Added
+
+- "Kursni o'chirish" (delete course) now asks: **archive** or **delete for good**. An administrator can delete a course that has students or certificates, after ticking that it can't be undone. The students' access, progress and results go with it; **issued certificates stay valid** and can still be downloaded, checked and made again. Every delete is in the audit log.
+
+### Changed
+
+- The whole site fits phones from 320 px wide, upright and sideways: admin tables become cards, dialogs and menus stay on the screen, buttons are bigger on touch screens, and tapping a field no longer zooms the page.
+- Phone menus show the three languages side by side, and "Kabinet", "Mening profilim" and "Chiqish" as rows.
+- Modules and lessons can be reordered on a phone with arrows.
+
+### Fixed
+
+- The language list in the phone menu opened past the left edge of the screen.
+- In the student cabinet on a phone the language button covered the academy's name.
+
 ## [1.13.0] - 2026-12-21
 
 Migration `0017_certificate_serial_number` runs by itself after the backup (a new column filled by the database; certificates already issued are numbered in the order of issue; safe to roll back). No new settings.

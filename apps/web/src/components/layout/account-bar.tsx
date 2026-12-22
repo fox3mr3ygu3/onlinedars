@@ -16,7 +16,53 @@ export interface AccountBarUser {
 }
 
 const ITEM =
-  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:opacity-60';
+  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 pointer-coarse:py-2.5 text-left text-sm font-medium outline-none transition-colors hover:bg-accent focus-visible:bg-accent disabled:opacity-60';
+
+function useSignOut() {
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  async function signOut() {
+    setLeaving(true);
+    await logout();
+    router.push('/');
+    router.refresh();
+  }
+  return { leaving, signOut };
+}
+
+/** The account controls as plain full-width rows, for the public site's phone menu. */
+export function AccountRows({
+  panel,
+  profileHref,
+}: {
+  panel: { href: string; label: string };
+  profileHref: string;
+}) {
+  const t = useTranslations('publicLayout');
+  const { leaving, signOut } = useSignOut();
+  const row = cn(ITEM, 'min-h-11 text-base');
+  return (
+    <div className="grid grid-cols-1 gap-1" data-testid="account-rows">
+      <Link href={panel.href} className={row}>
+        <LayoutDashboard className="text-muted-foreground size-5" aria-hidden />
+        {panel.label}
+      </Link>
+      <Link href={profileHref} className={row}>
+        <UserRound className="text-muted-foreground size-5" aria-hidden />
+        {t('myProfile')}
+      </Link>
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={leaving}
+        className={cn(row, 'text-destructive hover:bg-destructive/10')}
+      >
+        <LogOut className="size-5" aria-hidden />
+        {t('logout')}
+      </button>
+    </div>
+  );
+}
 
 /**
  * Signed-in account controls, the same in every panel and always in this order:
@@ -48,14 +94,13 @@ export function AccountBar({
   className?: string;
 }) {
   const t = useTranslations('publicLayout');
-  const router = useRouter();
   const pathname = usePathname();
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const { leaving, signOut } = useSignOut();
 
   // Close after navigation.
   useEffect(() => setOpen(false), [pathname]);
@@ -90,11 +135,8 @@ export function AccountBar({
   }
 
   async function onLogout() {
-    setLeaving(true);
-    await logout();
+    await signOut();
     setOpen(false);
-    router.push('/');
-    router.refresh();
   }
 
   const panelLink = panel && (
@@ -127,6 +169,7 @@ export function AccountBar({
           data-testid="header-profile"
           className={cn(
             'hover:bg-accent focus-visible:ring-ring flex items-center gap-2.5 rounded-full p-1 pr-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
+            compact && 'max-sm:pr-1',
             open && 'bg-accent',
           )}
         >
@@ -145,6 +188,7 @@ export function AccountBar({
             aria-hidden
             className={cn(
               'text-muted-foreground size-4 shrink-0 transition-transform',
+              compact && 'max-sm:hidden',
               open && 'rotate-180',
             )}
           />

@@ -15,8 +15,11 @@ type Tab = 'courses' | 'exams' | 'activity';
 function Bar({ value }: { value: number }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
-    <div className="flex items-center justify-end gap-2">
-      <div className="bg-muted hidden h-2 w-24 overflow-hidden rounded-full sm:block" aria-hidden>
+    <div className="flex items-center gap-2 md:justify-end">
+      <div
+        className="bg-muted h-2 w-full max-w-40 overflow-hidden rounded-full md:w-24"
+        aria-hidden
+      >
         <div className="bg-primary h-full" style={{ width: `${v}%` }} />
       </div>
       <span className="w-10 text-right tabular-nums">{v}%</span>
@@ -70,7 +73,7 @@ export function Reports() {
   return (
     <>
       <PageHeader title={t('reports.title')} />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div
           role="tablist"
           aria-label={t('reports.title')}
@@ -84,7 +87,7 @@ export function Reports() {
               aria-selected={tab === k}
               onClick={() => setTab(k)}
               className={cn(
-                'whitespace-nowrap px-3 py-2 text-sm',
+                'whitespace-nowrap px-3 py-2 text-sm max-sm:min-h-11 max-sm:flex-1 max-sm:whitespace-normal max-sm:px-2',
                 tab === k
                   ? 'border-primary text-primary -mb-px border-b-2 font-medium'
                   : 'text-muted-foreground',
@@ -94,12 +97,12 @@ export function Reports() {
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <label className="grid gap-1 text-xs">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="grid min-w-0 gap-1 text-xs">
             <span className="text-muted-foreground">{t('common.dateFrom')}</span>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs">
+          <label className="grid min-w-0 gap-1 text-xs">
             <span className="text-muted-foreground">{t('common.dateTo')}</span>
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>

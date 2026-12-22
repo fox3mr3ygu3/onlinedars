@@ -108,6 +108,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* A word or link longer than the screen breaks instead of widening the page. */
+    overflow-wrap: break-word;
   }
   /* Everything that reacts to a click shows the hand cursor (Tailwind v4 leaves the arrow). */
   button:not(:disabled),
@@ -195,5 +197,72 @@
   }
   50% {
     transform: translateY(-8px);
+  }
+}
+
+/* Phones and tablets. Unlayered on purpose, so these win over the utility classes. */
+@media (pointer: coarse) {
+  /* iOS Safari zooms the page into any focused field whose text is smaller than 16px. */
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea,
+  [contenteditable='true'] {
+    font-size: 1rem;
+  }
+}
+
+/*
+ * Admin tables below 768px: every row becomes a card with "label above value" cells, so nothing
+ * needs sideways scrolling. TableWrap puts the column titles into `data-label`.
+ */
+@media (width < 48rem) {
+  .stack-table {
+    display: block;
+    min-width: 0;
+  }
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack-table tbody {
+    display: block;
+  }
+  .stack-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+  .stack-table tbody td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stack-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1.25rem;
+  }
+  /* The first cell is the card's title; cells with actions or details need the full width. */
+  .stack-table tbody td:first-child {
+    font-weight: 600;
+  }
+  .stack-table tbody td:first-child,
+  .stack-table tbody td:has([data-slot='button'], details, [role='progressbar']) {
+    grid-column: 1 / -1;
+  }
+  .stack-table tbody td:first-child::before,
+  .stack-table tbody td:has([data-slot='button'], details)::before {
+    content: none;
   }
 }

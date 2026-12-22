@@ -361,14 +361,14 @@ function ExamCard({ tree }: { tree: StudentCourseTree }) {
         tone={exam.passed ? 'success' : exam.isLocked ? 'muted' : 'primary'}
         size="lg"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="text-lg font-bold">{t('exam')}</h2>
         <p className="text-muted-foreground text-sm">
           {exam.passed ? t('examPassed') : exam.isLocked ? t('examLocked') : t('examOpen')}
         </p>
       </div>
       {tree.certificate ? (
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="max-sm:w-full">
           <Link href={cabinetRoutes.certificates}>
             <Award aria-hidden="true" />
             {t('certificate')}
@@ -376,11 +376,11 @@ function ExamCard({ tree }: { tree: StudentCourseTree }) {
         </Button>
       ) : null}
       {!exam.isLocked ? (
-        <Button asChild>
+        <Button asChild className="max-sm:w-full">
           <Link href={cabinetRoutes.exam(tree.id)}>{t('goToExam')}</Link>
         </Button>
       ) : (
-        <Button disabled aria-disabled="true">
+        <Button disabled aria-disabled="true" className="max-sm:w-full">
           <Lock aria-hidden="true" />
           {t('locked')}
         </Button>

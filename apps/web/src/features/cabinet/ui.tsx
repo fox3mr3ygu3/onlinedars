@@ -103,7 +103,9 @@ export function ProgressBar({
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
+      <h1 className="min-w-0 text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
+        {title}
+      </h1>
       {children}
     </div>
   );

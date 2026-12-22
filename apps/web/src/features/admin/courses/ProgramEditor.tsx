@@ -241,8 +241,9 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
               items={modules.data}
               label={(m) => m.title}
               onReorder={(next) => reorder(next)}
-              renderItem={(m, i) => (
+              renderItem={(m, i, controls) => (
                 <ModuleRow
+                  controls={controls}
                   module={m}
                   index={i}
                   others={modules.data.filter((x) => x.id !== m.id)}
@@ -339,6 +340,7 @@ export function ProgramEditor({ courseId }: { courseId: string }) {
 }
 
 function ModuleRow({
+  controls,
   module: m,
   index,
   others,
@@ -357,6 +359,7 @@ function ModuleRow({
   onFiles,
   progress,
 }: {
+  controls: ReactNode;
   module: AdminModule;
   index: number;
   others: AdminModule[];
@@ -420,7 +423,7 @@ function ModuleRow({
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-2 max-sm:min-h-16">
+      <div className="flex flex-wrap items-center gap-2">
         {lessons.length > 0 && (
           <SelectBox
             label={`${t('lessons.bulk.selectAll')}: ${m.title}`}
@@ -436,7 +439,7 @@ function ModuleRow({
         )}
         <button
           type="button"
-          className="hover:text-primary flex min-h-10 min-w-44 flex-1 items-center gap-2.5 text-left font-semibold transition-colors"
+          className="hover:text-primary flex min-h-10 min-w-0 flex-1 basis-40 items-center gap-2.5 text-left font-semibold transition-colors max-sm:basis-[calc(100%-2.75rem)]"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -449,7 +452,7 @@ function ModuleRow({
             {index + 1}
             <span className="sr-only">.</span>
           </span>
-          <span className="truncate">{m.title}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{m.title}</span>
         </button>
         {lessons.length > 0 ? (
           <PillCheckbox
@@ -480,10 +483,11 @@ function ModuleRow({
           }
           onConfirm={onDelete}
         />
+        <div className="max-sm:ml-auto">{controls}</div>
       </div>
       {!open && <div className="mt-3 empty:hidden">{progress}</div>}
       {open && (
-        <div className="border-primary/15 mt-3 grid grid-cols-1 gap-3 max-sm:-ml-8 max-sm:-mr-9 sm:ml-4 sm:border-l-2 sm:pl-5">
+        <div className="border-primary/15 mt-3 grid grid-cols-1 gap-3 sm:ml-4 sm:border-l-2 sm:pl-5">
           {lessons.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('lessons.empty')}</p>
           ) : (
@@ -493,8 +497,9 @@ function ModuleRow({
               dragType={LESSON_DRAG_TYPE}
               onReceive={(lessonId, i) => onMoveLesson(lessonId, m.id, i)}
               onReorder={onReorderLessons}
-              renderItem={(l, i) => (
+              renderItem={(l, i, controls) => (
                 <LessonRow
+                  controls={controls}
                   lesson={l}
                   index={i}
                   modules={others}
@@ -549,7 +554,7 @@ function ModuleRow({
                 if (files.length > 0) onFiles(files);
               }}
             />
-            <Button type="button" onClick={() => picker.current?.click()}>
+            <Button type="button" className="max-sm:w-full" onClick={() => picker.current?.click()}>
               <Upload aria-hidden />
               {t('lessons.upload')}
             </Button>
@@ -564,6 +569,7 @@ function ModuleRow({
 }
 
 function LessonRow({
+  controls,
   lesson: l,
   index,
   modules,
@@ -576,6 +582,7 @@ function LessonRow({
   onPublish,
   onToggleTest,
 }: {
+  controls: ReactNode;
   lesson: AdminLesson;
   index: number;
   modules: AdminModule[];
@@ -600,7 +607,7 @@ function LessonRow({
     return (
       <form
         noValidate
-        className="flex items-center gap-2"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
           const next = title.trim();
@@ -622,6 +629,7 @@ function LessonRow({
           value={title}
           maxLength={200}
           aria-label={t('lessons.fields.title')}
+          className="min-w-40 flex-1 basis-full sm:basis-40"
           aria-invalid={title.trim().length < 2}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
@@ -646,18 +654,18 @@ function LessonRow({
           checked={selected}
           onChange={onSelect}
         />
-        <div className="grid min-h-9 min-w-0 flex-1 content-center max-sm:min-h-16">
+        <div className="grid min-h-9 min-w-0 flex-1 content-center">
           <Link
             href={`/admin/lessons/${l.id}`}
             draggable={false}
-            className="text-primary truncate text-sm font-medium hover:underline"
+            className="text-primary pointer-coarse:py-1 text-sm font-medium [overflow-wrap:anywhere] hover:underline sm:truncate"
           >
             <span className="text-muted-foreground mr-1 tabular-nums">{index + 1}.</span>
             {l.title}
           </Link>
         </div>
         {/* Own line under the title until there is room for both. */}
-        <div className="flex flex-wrap items-center gap-2 max-2xl:w-full max-sm:-ml-8 max-sm:-mr-9 max-sm:w-[calc(100%+4.25rem)] sm:max-2xl:pl-11">
+        <div className="flex flex-wrap items-center gap-2 max-2xl:w-full sm:max-2xl:pl-11">
           <button
             type="button"
             aria-expanded={open}
@@ -665,7 +673,7 @@ function LessonRow({
             aria-label={`${t('lessons.files', { count: materials.length })}: ${l.title}`}
             onClick={() => setOpen((o) => !o)}
             className={cn(
-              'hover:border-primary/40 hover:bg-accent hover:text-foreground text-muted-foreground flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
+              'hover:border-primary/40 hover:bg-accent hover:text-foreground text-muted-foreground pointer-coarse:h-10 flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
               open && 'bg-accent text-foreground border-primary/40',
             )}
           >
@@ -704,7 +712,7 @@ function LessonRow({
           {modules.length > 0 && (
             // Also the way to move a lesson by keyboard or on a phone, where dragging doesn't work.
             <NativeSelect
-              className="h-9 w-20 text-xs max-sm:flex-1 sm:w-32"
+              className="pointer-coarse:h-10 h-9 w-20 text-xs max-sm:min-w-28 max-sm:flex-1 sm:w-32"
               aria-label={`${t('modules.moveTo')}: ${l.title}`}
               value=""
               onChange={(e) => onMove(e.target.value)}
@@ -724,13 +732,14 @@ function LessonRow({
             message={deleteMessage(t, [l])}
             onConfirm={onDelete}
           />
+          <div className="max-sm:ml-auto">{controls}</div>
         </div>
       </div>
       {open && (
         <div
           id={filesId}
           data-testid="lesson-files"
-          className="border-primary/15 bg-tint mt-3 rounded-xl border p-2 max-sm:-ml-8 max-sm:-mr-9 sm:p-3"
+          className="border-primary/15 bg-tint mt-3 rounded-xl border p-2 sm:p-3"
         >
           <MaterialsPanel lessonId={l.id} onChanged={onChanged} />
         </div>

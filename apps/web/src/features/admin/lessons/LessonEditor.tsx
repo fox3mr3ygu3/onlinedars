@@ -62,7 +62,7 @@ function LessonInfoForm({ lesson }: { lesson: AdminLesson }) {
     <Section title={t('lessons.editTitle')}>
       <form
         noValidate
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
         onSubmit={f.handleSubmit(async (v) => {
           try {
             const updated = await updateLesson(lesson.id, toLessonInput(v));
@@ -116,8 +116,8 @@ export function LessonEditor({ lessonId }: { lessonId: string }) {
           </ConfirmButton>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <LessonInfoForm key={lesson.data.id} lesson={lesson.data} />
           <MaterialsEditor lessonId={lessonId} />
           <TestSection owner={{ kind: 'lessons', id: lessonId }} />

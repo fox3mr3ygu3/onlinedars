@@ -37,15 +37,15 @@ function Stat({
   return (
     <div
       className={cn(
-        'bg-card shadow-soft flex items-center gap-4 rounded-2xl border p-5',
+        'bg-card shadow-soft flex h-full gap-3 rounded-2xl border p-4 max-sm:flex-col sm:items-center sm:gap-4 sm:p-5',
         clickable && 'card-link',
       )}
     >
-      <div className="bg-primary/10 text-primary rounded-xl p-3" aria-hidden>
+      <div className="bg-primary/10 text-primary w-fit rounded-xl p-3 max-sm:p-2.5" aria-hidden>
         {icon}
       </div>
       <div className="min-w-0">
-        <p className="text-muted-foreground truncate text-sm">{label}</p>
+        <p className="text-muted-foreground text-sm sm:truncate">{label}</p>
         <p className="text-3xl font-extrabold tabular-nums">{value}</p>
       </div>
       {clickable && <ChevronRight className="text-primary ml-auto size-5 shrink-0" aria-hidden />}
@@ -78,7 +78,7 @@ export function AdminDashboard() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             <Stat
               label={t('dashboard.students')}
               value={q.data.students}

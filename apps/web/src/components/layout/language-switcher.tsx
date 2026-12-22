@@ -17,6 +17,55 @@ export function setLocaleCookie(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
 }
 
+function useSetLocale() {
+  const locale = useLocale();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  function setLocale(value: string) {
+    if (!isLocale(value) || value === locale) return;
+    setLocaleCookie(value);
+    document.documentElement.lang = value;
+    startTransition(() => router.refresh());
+  }
+  return { pending, setLocale };
+}
+
+/**
+ * The same choice as a row of three buttons, for phone menus: nothing pops up, so nothing can run
+ * off the screen or be cut off by the scrolling menu.
+ */
+export function LanguageRow({ className }: { className?: string }) {
+  const t = useTranslations('language');
+  const locale = useLocale();
+  const { pending, setLocale } = useSetLocale();
+  return (
+    <div
+      role="group"
+      aria-label={t('label')}
+      data-testid="language-row"
+      className={cn('bg-muted grid grid-cols-[auto_auto_auto] gap-1 rounded-2xl p-1', className)}
+    >
+      {LOCALES.map((code) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-pressed={code === locale}
+          disabled={pending}
+          onClick={() => setLocale(code)}
+          className={cn(
+            'focus-visible:ring-ring min-h-11 min-w-0 rounded-xl px-1 text-[0.8125rem] font-semibold outline-none transition-colors focus-visible:ring-2',
+            code === locale ? 'bg-background text-primary shadow-soft' : 'text-muted-foreground',
+            pending && 'opacity-60',
+          )}
+        >
+          {t(code)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * UI language picker (uz / ru / en). A rounded pop-up list (not the native select,
  * whose OS-drawn list can't be styled). Stores the choice in a cookie and re-renders.
@@ -24,8 +73,7 @@ export function setLocaleCookie(locale: Locale) {
 export function LanguageSwitcher({ className }: { className?: string }) {
   const t = useTranslations('language');
   const locale = useLocale();
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, setLocale } = useSetLocale();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -55,10 +103,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
 
   function choose(value: string) {
     close();
-    if (!isLocale(value) || value === locale) return;
-    setLocaleCookie(value);
-    document.documentElement.lang = value;
-    startTransition(() => router.refresh());
+    setLocale(value);
   }
 
   function onListKeyDown(e: React.KeyboardEvent) {
@@ -91,7 +136,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           }
         }}
         className={cn(
-          'hover:bg-accent text-muted-foreground focus-visible:ring-ring flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
+          'hover:bg-accent text-muted-foreground focus-visible:ring-ring pointer-coarse:h-10 flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2',
           open && 'bg-accent',
           pending && 'opacity-60',
         )}
@@ -126,7 +171,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                 onPointerMove={() => setActive(i)}
                 onClick={() => choose(code)}
                 className={cn(
-                  'flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm',
+                  'pointer-coarse:py-2.5 flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm',
                   i === active && 'bg-accent',
                   selected && 'text-primary font-semibold',
                 )}

@@ -92,7 +92,7 @@ function Stat({
 }) {
   return (
     <div className="bg-tint rounded-xl p-3">
-      <dt className="text-muted-foreground flex items-center gap-1.5 text-sm">
+      <dt className="text-muted-foreground max-[22rem]:flex-wrap flex items-center gap-1.5 text-sm">
         <Icon className="text-primary size-4" aria-hidden />
         {label}
       </dt>

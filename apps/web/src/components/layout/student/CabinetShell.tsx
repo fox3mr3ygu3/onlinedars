@@ -21,8 +21,9 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { cabinetRoutes, qk } from '@/features/cabinet/routes';
 import { useMe } from '@/features/profile/useMe';
 import { AccountBar } from '@/components/layout/account-bar';
-import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { LanguageRow, LanguageSwitcher } from '@/components/layout/language-switcher';
 import { meApi } from '@/lib/api/me';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import { cn } from '@/lib/utils';
 import { Brand } from '@/components/layout/brand';
 
@@ -143,6 +144,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
     setOpen(false);
   }, [pathname]);
 
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -155,7 +157,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
       <header className="bg-background/90 sticky top-0 z-30 flex h-[72px] items-center gap-2 border-b px-4 backdrop-blur">
         <button
           type="button"
-          className="hover:bg-accent -ml-2 rounded-md p-2 lg:hidden"
+          className="hover:bg-accent -ml-2 rounded-md p-2.5 lg:hidden"
           aria-label={t('nav.menu')}
           aria-expanded={open}
           aria-controls="cabinet-mobile-nav"
@@ -170,7 +172,8 @@ export function CabinetShell({ children }: { children: ReactNode }) {
           {t('title')}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <LanguageSwitcher />
+          {/* Phones: no room next to the brand, so the languages are in the menu. */}
+          <LanguageSwitcher className="max-sm:hidden" />
           <AccountBar
             compact
             user={{
@@ -192,7 +195,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href={cabinetRoutes.notifications}
-              className="hover:bg-accent relative rounded-full p-2"
+              className="hover:bg-accent pointer-coarse:p-2.5 relative rounded-full p-2"
               aria-label={tn('bell', { count: unread })}
             >
               <Bell className="size-5" aria-hidden="true" />
@@ -217,13 +220,13 @@ export function CabinetShell({ children }: { children: ReactNode }) {
           <nav
             id="cabinet-mobile-nav"
             aria-label={t('nav.mainNav')}
-            className="bg-background absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto p-4 shadow-xl"
+            className="bg-background absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain p-4 shadow-xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <span className="font-semibold">{t('title')}</span>
               <button
                 type="button"
-                className="hover:bg-accent rounded-md p-2"
+                className="hover:bg-accent rounded-md p-2.5"
                 aria-label={t('nav.closeMenu')}
                 onClick={() => setOpen(false)}
               >
@@ -231,6 +234,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <NavLinks pathname={pathname} unread={unread} onNavigate={() => setOpen(false)} />
+            <LanguageRow className="mt-4 sm:hidden" />
           </nav>
         </div>
       ) : null}

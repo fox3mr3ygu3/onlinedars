@@ -9,6 +9,19 @@ Newest entry first. Each session adds one entry before ending, so work can conti
 - Blockers / questions: …
 -->
 
+## 2026-12-22 — coordinator — feat/mobile-ui + release v1.14.0
+
+- Done: PR #44 brought up to date with main and finished. Phone menus use `LanguageRow` and
+  `AccountRows` (plain rows, nothing pops up); cabinet and admin show the languages in the drawer
+  below 640 px. `acceptance/mobile-panels.spec.ts` checks every page at 320, 360, 393, 430 and
+  740 px for sideways scroll, cut-off elements and header overlaps, with touch styles on.
+  The changelog for v1.14.0 (#80 course delete/archive, #44) rides on this branch.
+- Deploy: migration `0018_certificate_outlives_course` runs by itself after the backup. After a
+  course with certificates was deleted, roll forward, not back.
+- Not tested in Safari or on a real phone, only Chromium phone emulation.
+- Next: merge when green, tag `v1.14.0`, the user approves `production`.
+- Blockers / questions: none.
+
 ## 2026-12-22 — coordinator — feat/course-delete-or-archive
 
 - Done: "Delete course" now offers archive or delete. An ADMIN can delete a course that has students

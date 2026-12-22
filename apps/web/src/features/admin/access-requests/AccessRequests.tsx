@@ -349,7 +349,7 @@ function RejectForm({
     <DialogContent closeLabel={tc('close')}>
       <form
         noValidate
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
