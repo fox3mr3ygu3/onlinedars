@@ -32,7 +32,7 @@ export function NotificationsList() {
   return (
     <div>
       <PageHeader title={t('title')}>
-        <div className="flex gap-1 rounded-lg border p-1" role="group">
+        <div className="flex flex-wrap gap-1 rounded-lg border p-1" role="group">
           <Button
             size="sm"
             variant={!unreadOnly ? 'secondary' : 'ghost'}

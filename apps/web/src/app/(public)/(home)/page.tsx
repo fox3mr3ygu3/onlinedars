@@ -105,7 +105,7 @@ export default async function HomePage() {
       {directions && directions.length > 0 && (
         <section aria-labelledby="directions" className="bg-tint border-y py-14 sm:py-20">
           <Container>
-            <div className="mb-8 flex items-end justify-between gap-4">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
               <h2 id="directions" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                 {t('directionsTitle')}
               </h2>
@@ -120,7 +120,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="courses" className="py-14 sm:py-20">
         <Container>
-          <div className="mb-8 flex items-end justify-between gap-4">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <h2 id="courses" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               {t('coursesTitle')}
             </h2>

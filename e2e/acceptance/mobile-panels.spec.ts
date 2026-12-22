@@ -95,6 +95,11 @@ const headerOverlaps = (page: Page) =>
   });
 
 async function expectFits(page: Page) {
+  // Our font has no Cyrillic, so its width depends on the phone. A wide font covers the worst case
+  // and gives the same result on every machine.
+  await page.addStyleTag({
+    content: 'body, body * { font-family: Verdana, "DejaVu Sans", sans-serif !important; }',
+  });
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await expect

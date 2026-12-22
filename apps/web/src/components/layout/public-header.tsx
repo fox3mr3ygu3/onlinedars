@@ -139,7 +139,7 @@ export function PublicHeader() {
               {panel ? (
                 <AccountRows panel={panel} profileHref={profileHref} />
               ) : (
-                <Button asChild className={cn('h-11 w-full', isLoading && 'invisible')}>
+                <Button asChild className={cn('min-h-11 w-full', isLoading && 'invisible')}>
                   <Link href="/login">{t('login')}</Link>
                 </Button>
               )}

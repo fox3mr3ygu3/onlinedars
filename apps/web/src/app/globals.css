@@ -108,6 +108,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* A word or link longer than the screen breaks instead of widening the page. */
+    overflow-wrap: break-word;
   }
   /* Everything that reacts to a click shows the hand cursor (Tailwind v4 leaves the arrow). */
   button:not(:disabled),
